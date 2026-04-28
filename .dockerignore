@@ -1,0 +1,7 @@
+.git
+.claw-runs
+tmp
+*.db
+*.db-shm
+*.db-wal
+node_modules

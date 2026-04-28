@@ -35,3 +35,24 @@ Marked remaining design-update task complete after committing the initial pi-bac
 
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/ttmp/2026/04/28/CLAW-AGENT-CONTAINER-SETUP--own-claw-agent-container-setup/tasks.md — Ticket task checklist now complete for this pass
 
+
+## 2026-04-28
+
+Added a Dockerfile and Makefile target for the pi-coding-agent image, and updated runtime/CLI start options to mount the host pi agent config/credential directory into /root/.pi/agent inside the container.
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/Dockerfile.pi-agent — Container image with Node
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/Makefile — Docker build target for claw-pi-agent image
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/commands/root.go — Glazed run start flags for pi home mount
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/runtime/runtime.go — Docker run mounts input DB
+
+
+## 2026-04-28
+
+Validated the Docker image build and pi installation with the mounted pi config directory; pi reported version 0.70.6 inside the container.
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/ttmp/2026/04/28/CLAW-AGENT-CONTAINER-SETUP--own-claw-agent-container-setup/log/01-implementation-diary.md — Docker validation and next validation notes
+

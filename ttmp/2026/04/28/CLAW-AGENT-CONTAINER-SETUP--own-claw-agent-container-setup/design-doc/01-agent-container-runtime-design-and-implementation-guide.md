@@ -11,6 +11,12 @@ DocType: design-doc
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: .dockerignore
+      Note: Keeps local DBs and run artifacts out of Docker build context
+    - Path: Dockerfile.pi-agent
+      Note: Builds the pi-coding-agent runtime image
+    - Path: Makefile
+      Note: Developer build/test/docker-build commands
     - Path: internal/api/server.go
       Note: HTTP API and simple dashboard UI
     - Path: internal/commands/root.go
@@ -27,6 +33,7 @@ LastUpdated: 2026-04-28T17:40:00-04:00
 WhatFor: Use this to onboard a new intern to the desired Claw/agent-container runtime, explain the parts, and guide implementation.
 WhenToUse: Use before implementing the Go service, CLI, Docker runtime, SQLite schemas, agent loop, and HTTP API.
 ---
+
 
 
 # Agent Container Runtime Design and Implementation Guide
@@ -528,23 +535,33 @@ The container should see these paths:
 -------------        -----------                         ----
 /data/input.db       absolute path to input SQLite DB     read-only
 /data/output.db      absolute path to output SQLite DB    read-write
-/config/agent.yaml   generated temporary config file      read-only
-/work                optional scratch directory           read-write
+/session             generated run session directory      read-write
+/root/.pi/agent      host pi config/credential directory  read-write by default
+/workspace           container working directory          image-local by default
 ```
 
-Example Docker command:
+For the current prototype we mount the host pi agent folder, usually `~/.pi/agent`, into `/root/.pi/agent` in the container. This carries pi settings, model configuration, auth tokens/keys, MCP configuration, and other pi runtime state into the container. The CLI exposes this as `--pi-home`; it defaults to `~/.pi/agent`. The `--pi-home-readonly` flag can make the mount read-only, but the default is writable for now because pi may update auth/config caches.
+
+Important: do not bake real credentials into source control. The runtime may mount credentials at execution time, and a local developer image may contain credentials during prototyping, but Dockerfiles, examples, and committed files must not include secrets.
+
+Example Docker command for the pi-backed prototype:
 
 ```bash
 docker run --rm \
-  --name claw-agent-run_01JZEXAMPLE \
   --mount type=bind,src=/abs/path/input.db,dst=/data/input.db,readonly \
   --mount type=bind,src=/abs/path/output.db,dst=/data/output.db \
-  --mount type=bind,src=/tmp/claw-runs/run_01JZ/agent.yaml,dst=/config/agent.yaml,readonly \
-  --network none \
-  --memory 1g \
-  --cpus 1 \
-  ghcr.io/example/claw-agent:latest \
-  agent-loop --config /config/agent.yaml
+  --mount type=bind,src=/abs/path/.claw-runs/run_01JZ,dst=/session \
+  --mount type=bind,src=$HOME/.pi/agent,dst=/root/.pi/agent \
+  claw-pi-agent:latest \
+  --print \
+  --session /session/session.jsonl \
+  "Read /data/input.db for context and complete the requested task."
+```
+
+The image is built from `Dockerfile.pi-agent`:
+
+```bash
+make docker-build
 ```
 
 If the model endpoint is outside the container, `--network none` will not work. In that case use a controlled network mode and route model calls through a local proxy:

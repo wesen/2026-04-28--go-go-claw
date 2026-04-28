@@ -21,6 +21,37 @@ WhenToUse: "Read before continuing implementation of the Go runtime, Glazed CLI,
 
 # Implementation Diary
 
+## 2026-04-28 - Docker image and pi home mount
+
+- Added `Dockerfile.pi-agent` for a local `claw-pi-agent:latest` image.
+- The image is based on `node:22-bookworm-slim` and installs:
+  - `@mariozechner/pi-coding-agent`,
+  - `git`,
+  - `ripgrep`,
+  - `sqlite3`,
+  - CA certificates and shell basics.
+- Added `Makefile` targets:
+  - `make docker-build`,
+  - `make test`,
+  - `make build`,
+  - `make run-help`.
+- Added `.dockerignore` so local DBs, run directories, and Git internals are not sent into Docker build context.
+- Updated the Docker run orchestration to mount:
+  - input DB to `/data/input.db` read-only,
+  - output DB to `/data/output.db` read-write,
+  - run/session directory to `/session`,
+  - host pi config/credential directory to `/root/.pi/agent`.
+- Added CLI/API settings for the pi home mount:
+  - `--pi-home`, defaulting to `~/.pi/agent`,
+  - `--pi-home-readonly`, defaulting to false for now so pi can update auth/config caches if needed.
+- Validation performed:
+  - `gofmt -w internal`,
+  - `go test ./...`,
+  - `go run ./cmd/claw-agent run start --help`,
+  - `make docker-build`,
+  - `docker run --rm --mount type=bind,src=$HOME/.pi/agent,dst=/root/.pi/agent claw-pi-agent:latest --version` returned `0.70.6`.
+- Did not run a real model-backed `run start` yet to avoid an accidental LLM call; the next safe validation should use either an explicit low-risk prompt/model or a pi test mode if available.
+
 ## 2026-04-28 - Pi-loop simplification and first Go runtime scaffold
 
 - Updated the design guide to reflect the new direction: the actual agent loop is the existing `pi-coding-agent`, not a custom Go agent loop.

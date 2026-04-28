@@ -16,12 +16,14 @@ import (
 type Service struct{ RunsDir string }
 
 type StartRequest struct {
-	InputDBPath  string `json:"input_db_path"`
-	OutputDBPath string `json:"output_db_path"`
-	AgentImage   string `json:"agent_image"`
-	Prompt       string `json:"prompt"`
-	SessionPath  string `json:"session_path"`
-	NoDocker     bool   `json:"no_docker"`
+	InputDBPath    string `json:"input_db_path"`
+	OutputDBPath   string `json:"output_db_path"`
+	AgentImage     string `json:"agent_image"`
+	Prompt         string `json:"prompt"`
+	SessionPath    string `json:"session_path"`
+	PiHomePath     string `json:"pi_home_path"`
+	PiHomeReadOnly bool   `json:"pi_home_read_only"`
+	NoDocker       bool   `json:"no_docker"`
 }
 
 func New(runsDir string) *Service {
@@ -40,6 +42,11 @@ func (s *Service) StartRun(ctx context.Context, req StartRequest) (*store.Run, e
 	}
 	if req.AgentImage == "" {
 		req.AgentImage = "claw-pi-agent:latest"
+	}
+	if req.PiHomePath == "" {
+		if home, err := os.UserHomeDir(); err == nil {
+			req.PiHomePath = filepath.Join(home, ".pi", "agent")
+		}
 	}
 	if req.Prompt == "" {
 		req.Prompt = "Read /data/input.db for context, complete the requested task, and explain progress clearly."
@@ -85,7 +92,7 @@ func (s *Service) execute(ctx context.Context, req StartRequest, runID string) {
 	_ = st.AddEvent(ctx, runID, "info", "container_starting", "Starting pi container", map[string]any{"image": req.AgentImage})
 	var cmd *exec.Cmd
 	if req.NoDocker {
-		cmd = exec.CommandContext(ctx, "sh", "-lc", fmt.Sprintf("pi --print %q --session %q", req.Prompt, req.SessionPath))
+		cmd = exec.CommandContext(ctx, "pi", "--print", "--session", req.SessionPath, req.Prompt)
 	} else {
 		absIn, _ := filepath.Abs(req.InputDBPath)
 		absOut, _ := filepath.Abs(req.OutputDBPath)
@@ -94,8 +101,16 @@ func (s *Service) execute(ctx context.Context, req StartRequest, runID string) {
 		args := []string{"run", "--rm",
 			"--mount", "type=bind,src=" + absIn + ",dst=/data/input.db,readonly",
 			"--mount", "type=bind,src=" + absOut + ",dst=/data/output.db",
-			"--mount", "type=bind,src=" + filepath.Dir(absSess) + ",dst=/session",
-			req.AgentImage, "pi", "--print", req.Prompt, "--session", "/session/" + filepath.Base(absSess)}
+			"--mount", "type=bind,src=" + filepath.Dir(absSess) + ",dst=/session"}
+		if req.PiHomePath != "" {
+			absPiHome, _ := filepath.Abs(req.PiHomePath)
+			piMount := "type=bind,src=" + absPiHome + ",dst=/root/.pi/agent"
+			if req.PiHomeReadOnly {
+				piMount += ",readonly"
+			}
+			args = append(args, "--mount", piMount)
+		}
+		args = append(args, req.AgentImage, "--print", "--session", "/session/"+filepath.Base(absSess), req.Prompt)
 		cmd = exec.CommandContext(ctx, "docker", args...)
 	}
 	out, err := cmd.CombinedOutput()
