@@ -1,0 +1,93 @@
+---
+Title: Implementation Diary
+Ticket: CLAW-AGENT-CONTAINER-SETUP
+Status: active
+Topics:
+    - claw
+    - agents
+    - containers
+    - architecture
+DocType: log
+Intent: long-term
+Owners: []
+RelatedFiles:
+    - /home/manuel/code/wesen/2026-04-28--go-go-claw/ttmp/2026/04/28/CLAW-AGENT-CONTAINER-SETUP--own-claw-agent-container-setup/design-doc/01-agent-container-runtime-design-and-implementation-guide.md:Main design deliverable
+ExternalSources: []
+Summary: "Chronological notes for the Claw agent container setup design ticket."
+LastUpdated: 2026-04-28T17:31:00-04:00
+WhatFor: "Use this to resume the design/implementation work and remember what was generated/uploaded."
+WhenToUse: "Read before continuing implementation of the Go runtime, Glazed CLI, HTTP API, Docker runner, or SQLite schemas."
+---
+
+# Implementation Diary
+
+## 2026-04-28 - Pi-loop simplification and first Go runtime scaffold
+
+- Updated the design guide to reflect the new direction: the actual agent loop is the existing `pi-coding-agent`, not a custom Go agent loop.
+- Simplified the v1 output database to only:
+  - `events` for status/progress polling,
+  - `messages` for front-end dashboard display.
+- Documented that detailed tool calls, turns, costs, and internal pi state remain in the pi JSONL session log, which can be ingested or parsed later.
+- Added ticket tasks for the design update, Go/Glazed scaffold, output DB, Docker/pi orchestration, simple UI, validation, diary, and commits.
+- Implemented a first Go scaffold:
+  - `go.mod` with Glazed and SQLite dependencies.
+  - `cmd/claw-agent/main.go` CLI entrypoint.
+  - `internal/commands/root.go` Glazed/Cobra root, `serve`, `run start`, and `db init-output`.
+  - `internal/store/store.go` output DB schema and query helpers.
+  - `internal/runtime/runtime.go` pi/Docker run orchestration.
+  - `internal/session/ingest.go` pi JSONL session ingestion into dashboard messages.
+  - `internal/api/server.go` HTTP API and static dashboard UI.
+- Validation performed:
+  - `gofmt -w cmd internal`
+  - `go mod tidy`
+  - `go test ./...`
+  - `go run ./cmd/claw-agent --help`
+  - `go run ./cmd/claw-agent db init-output --output-db tmp/output.db --output json`
+- Created a temporary smoke-test DB under `tmp/`; this should not be committed.
+
+## 2026-04-28 - Initial design deliverable created and uploaded
+
+- Created ticket `CLAW-AGENT-CONTAINER-SETUP` for designing Manuel's own Claw / agent container setup.
+- Read the provided sketch image via the file reader and interpreted it as a runtime where project state is materialized into a read-only SQLite database, an agent runs inside a Docker container, and generated actions/events are written into a separate read-write SQLite database.
+- Asked initial architecture questions in chat, then narrowed the design based on the requested build:
+  - input RO SQLite,
+  - output RW SQLite,
+  - Docker container,
+  - configurable agent loop prompt,
+  - HTTP API around it,
+  - Go implementation,
+  - Glazed CLI commands.
+- Created the detailed design document at:
+  - `ttmp/2026/04/28/CLAW-AGENT-CONTAINER-SETUP--own-claw-agent-container-setup/design-doc/01-agent-container-runtime-design-and-implementation-guide.md`
+- The guide includes:
+  - executive summary,
+  - source sketch interpretation,
+  - problem statement,
+  - glossary,
+  - architecture diagrams,
+  - run lifecycle,
+  - input/output SQLite schemas,
+  - agent loop pseudocode,
+  - Docker runtime design,
+  - Go package layout,
+  - HTTP API reference,
+  - Glazed CLI design and command skeletons,
+  - implementation phases,
+  - error handling,
+  - security notes,
+  - testing strategy,
+  - intern onboarding sequence,
+  - design decisions and alternatives.
+- Validated the design document frontmatter successfully with `docmgr validate frontmatter`.
+- Uploaded the design document to reMarkable as:
+  - remote directory: `/ai/2026/04/28/CLAW-AGENT-CONTAINER-SETUP`
+  - document name: `Claw Agent Container Runtime Design.pdf`
+
+## Next continuation point
+
+Start implementation with Phase 0 from the design guide:
+
+1. Create `go.mod`.
+2. Add a `cmd/claw-agent/main.go` entrypoint.
+3. Add `internal/commands/root.go` using the Glazed root command pattern.
+4. Confirm `go run ./cmd/claw-agent --help` works.

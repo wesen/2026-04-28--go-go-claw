@@ -1,0 +1,4 @@
+tmp/
+.claw-runs/
+*.db-shm
+*.db-wal
