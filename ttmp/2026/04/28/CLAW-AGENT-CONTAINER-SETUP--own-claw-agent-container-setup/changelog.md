@@ -26,3 +26,12 @@ Updated the design for pi-coding-agent as the loop owner, simplified output DB t
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/session/ingest.go — Pi session JSONL ingestion into messages
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/store/store.go — Output SQLite schema and query helpers
 
+
+## 2026-04-28
+
+Marked remaining design-update task complete after committing the initial pi-backed runtime scaffold in commit 40a782ccb736444dc6d3af228bd930b3979f66d7.
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/ttmp/2026/04/28/CLAW-AGENT-CONTAINER-SETUP--own-claw-agent-container-setup/tasks.md — Ticket task checklist now complete for this pass
+

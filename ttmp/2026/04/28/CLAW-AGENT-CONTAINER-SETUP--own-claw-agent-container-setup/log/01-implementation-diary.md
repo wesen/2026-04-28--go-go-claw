@@ -43,7 +43,9 @@ WhenToUse: "Read before continuing implementation of the Go runtime, Glazed CLI,
   - `go test ./...`
   - `go run ./cmd/claw-agent --help`
   - `go run ./cmd/claw-agent db init-output --output-db tmp/output.db --output json`
-- Created a temporary smoke-test DB under `tmp/`; this should not be committed.
+- Created a temporary smoke-test DB under `tmp/`; this was ignored by `.gitignore` and not committed.
+- Committed the initial implementation and ticket docs as `40a782ccb736444dc6d3af228bd930b3979f66d7` (`Build initial pi-backed agent runtime`).
+- Follow-up bookkeeping marked all ticket tasks complete and recorded the commit in the changelog.
 
 ## 2026-04-28 - Initial design deliverable created and uploaded
 
