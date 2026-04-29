@@ -19,3 +19,4 @@
 - [x] Update dashboard to start runs and select runs without manually entering output DB/run ID
 - [x] Validate default-DB server run and streamed output polling
 - [x] Persist pi npm package installs under mounted pi home to reduce container startup time
+- [x] Bake pinned configured pi npm packages into Dockerfile instead of installing at container start

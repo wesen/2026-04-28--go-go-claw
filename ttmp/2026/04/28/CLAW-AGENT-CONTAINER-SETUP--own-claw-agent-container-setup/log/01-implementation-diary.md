@@ -30,10 +30,15 @@ WhenToUse: "Read before continuing implementation of the Go runtime, Glazed CLI,
   - `npm:@imsus/pi-extension-minimax-coding-plan-mcp`,
   - `npm:pi-provider-kimi-code`.
 - Pi's package manager installs missing npm package sources on startup. Since the container is ephemeral, global npm installs inside the container are lost after each run unless persisted or baked into the image.
-- Added Docker environment variables to make pi package installs land under the mounted pi home instead of the container's throwaway global npm prefix:
-  - `NPM_CONFIG_PREFIX=/root/.pi/agent/npm-global`,
-  - `PATH=/root/.pi/agent/npm-global/bin:...`.
-- This means the first run may still install packages, but subsequent runs can reuse the mounted `~/.pi/agent/npm-global` cache. A later improvement can bake common packages into the image or pin package versions to avoid registry checks.
+- Initially tried Docker environment variables to make pi package installs land under the mounted pi home instead of the container's throwaway global npm prefix.
+- Revised the approach after deciding the packages should be installed in the Docker image instead.
+- Pinned and baked the current pi package set into `Dockerfile.pi-agent`:
+  - `@mariozechner/pi-coding-agent@0.70.6`,
+  - `claude-agent-sdk-pi@1.0.20`,
+  - `@thesethrose/pi-zai-provider@1.0.0`,
+  - `@imsus/pi-extension-minimax-coding-plan-mcp@1.0.2`,
+  - `pi-provider-kimi-code@0.3.0`.
+- Removed the runtime `NPM_CONFIG_PREFIX` override so pi sees the globally installed packages directly in the image.
 
 ## 2026-04-29 - Server defaults and live stdout/stderr streaming
 

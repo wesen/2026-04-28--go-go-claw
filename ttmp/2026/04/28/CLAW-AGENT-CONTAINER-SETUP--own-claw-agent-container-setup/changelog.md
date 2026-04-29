@@ -88,3 +88,13 @@ Diagnosed slow Dockerized pi startup as pi package npm installs from mounted set
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/runtime/runtime.go — Docker environment now persists pi npm package installs in mounted pi home
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/ttmp/2026/04/28/CLAW-AGENT-CONTAINER-SETUP--own-claw-agent-container-setup/log/01-implementation-diary.md — Startup slowness investigation notes
 
+
+## 2026-04-29
+
+Pinned and baked the configured pi npm packages into Dockerfile.pi-agent, removed the runtime npm prefix workaround, rebuilt the image, verified package versions, and validated a run without repeated npm install stderr noise.
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/Dockerfile.pi-agent — Pinned pi and provider/package versions installed at image build time
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/runtime/runtime.go — Removed runtime npm prefix workaround now that packages are baked into image
+

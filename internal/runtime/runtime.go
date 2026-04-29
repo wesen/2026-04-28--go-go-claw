@@ -156,8 +156,6 @@ func (s *Service) buildCommand(ctx context.Context, req StartRequest) *exec.Cmd 
 	absSess, _ := filepath.Abs(req.SessionPath)
 	_ = os.MkdirAll(filepath.Dir(absSess), 0o755)
 	args := []string{"run", "--rm",
-		"-e", "NPM_CONFIG_PREFIX=/root/.pi/agent/npm-global",
-		"-e", "PATH=/root/.pi/agent/npm-global/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
 		"--mount", "type=bind,src=" + absIn + ",dst=/data/input.db,readonly",
 		"--mount", "type=bind,src=" + absOut + ",dst=/data/output.db",
 		"--mount", "type=bind,src=" + filepath.Dir(absSess) + ",dst=/session"}

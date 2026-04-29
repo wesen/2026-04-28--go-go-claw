@@ -9,7 +9,15 @@ RUN apt-get update \
         sqlite3 \
     && rm -rf /var/lib/apt/lists/*
 
-RUN npm install -g @mariozechner/pi-coding-agent
+# Install pi and the pi packages currently configured in ~/.pi/agent/settings.json.
+# Baking these into the image avoids repeated npm installs in every ephemeral
+# container run. If settings.json changes, update this list and rebuild.
+RUN npm install -g \
+    @mariozechner/pi-coding-agent@0.70.6 \
+    claude-agent-sdk-pi@1.0.20 \
+    @thesethrose/pi-zai-provider@1.0.0 \
+    @imsus/pi-extension-minimax-coding-plan-mcp@1.0.2 \
+    pi-provider-kimi-code@0.3.0
 
 WORKDIR /workspace
 
