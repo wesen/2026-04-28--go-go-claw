@@ -14,3 +14,7 @@
 - [x] Add wait mode for CLI end-to-end Docker smoke tests
 - [x] Run Dockerized pi smoke test against mounted input SQLite DB
 - [x] Fix and validate HTTP API event/message polling from output DB
+- [x] Default server/API to a managed output DB under runs-dir
+- [x] Stream Docker/pi stdout and stderr into dashboard messages while runs execute
+- [x] Update dashboard to start runs and select runs without manually entering output DB/run ID
+- [x] Validate default-DB server run and streamed output polling

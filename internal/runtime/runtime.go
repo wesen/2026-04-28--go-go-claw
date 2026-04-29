@@ -1,19 +1,25 @@
 package runtime
 
 import (
+	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-go-golems/claw-agent-runtime/internal/session"
 	"github.com/go-go-golems/claw-agent-runtime/internal/store"
 )
 
-type Service struct{ RunsDir string }
+type Service struct {
+	RunsDir         string
+	DefaultOutputDB string
+}
 
 type StartRequest struct {
 	InputDBPath    string `json:"input_db_path"`
@@ -31,13 +37,18 @@ func New(runsDir string) *Service {
 	if runsDir == "" {
 		runsDir = ".claw-runs"
 	}
-	return &Service{RunsDir: runsDir}
+	return &Service{RunsDir: runsDir, DefaultOutputDB: filepath.Join(runsDir, "claw-output.db")}
+}
+
+func (s *Service) ResolveOutputDB(path string) string {
+	if path != "" {
+		return path
+	}
+	return s.DefaultOutputDB
 }
 
 func (s *Service) StartRun(ctx context.Context, req StartRequest) (*store.Run, error) {
-	if req.OutputDBPath == "" {
-		return nil, fmt.Errorf("output_db_path is required")
-	}
+	req.OutputDBPath = s.ResolveOutputDB(req.OutputDBPath)
 	if req.InputDBPath == "" {
 		return nil, fmt.Errorf("input_db_path is required")
 	}
@@ -98,33 +109,28 @@ func (s *Service) execute(ctx context.Context, req StartRequest, runID string) {
 	defer st.Close()
 	_ = st.UpdateRun(ctx, runID, "running", req.SessionPath, "", false)
 	_ = st.AddEvent(ctx, runID, "info", "container_starting", "Starting pi container", map[string]any{"image": req.AgentImage})
-	var cmd *exec.Cmd
-	if req.NoDocker {
-		cmd = exec.CommandContext(ctx, "pi", "--print", "--session", req.SessionPath, req.Prompt)
-	} else {
-		absIn, _ := filepath.Abs(req.InputDBPath)
-		absOut, _ := filepath.Abs(req.OutputDBPath)
-		absSess, _ := filepath.Abs(req.SessionPath)
-		_ = os.MkdirAll(filepath.Dir(absSess), 0o755)
-		args := []string{"run", "--rm",
-			"--mount", "type=bind,src=" + absIn + ",dst=/data/input.db,readonly",
-			"--mount", "type=bind,src=" + absOut + ",dst=/data/output.db",
-			"--mount", "type=bind,src=" + filepath.Dir(absSess) + ",dst=/session"}
-		if req.PiHomePath != "" {
-			absPiHome, _ := filepath.Abs(req.PiHomePath)
-			piMount := "type=bind,src=" + absPiHome + ",dst=/root/.pi/agent"
-			if req.PiHomeReadOnly {
-				piMount += ",readonly"
-			}
-			args = append(args, "--mount", piMount)
-		}
-		args = append(args, req.AgentImage, "--print", "--session", "/session/"+filepath.Base(absSess), req.Prompt)
-		cmd = exec.CommandContext(ctx, "docker", args...)
+	cmd := s.buildCommand(ctx, req)
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, err.Error(), true)
+		return
 	}
-	out, err := cmd.CombinedOutput()
-	if len(out) > 0 {
-		_ = st.AddMessage(ctx, store.Message{RunID: runID, Role: "process", Content: string(out)})
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, err.Error(), true)
+		return
 	}
+	if err := cmd.Start(); err != nil {
+		_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, err.Error(), true)
+		_ = st.AddEvent(ctx, runID, "error", "run_failed", err.Error(), nil)
+		return
+	}
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go streamLines(ctx, &wg, stdout, st, runID, "process_stdout")
+	go streamLines(ctx, &wg, stderr, st, runID, "process_stderr")
+	err = cmd.Wait()
+	wg.Wait()
 	if _, ingestErr := os.Stat(req.SessionPath); ingestErr == nil {
 		if n, err := session.IngestFile(ctx, st, runID, req.SessionPath); err != nil {
 			_ = st.AddEvent(ctx, runID, "warn", "session_ingest_failed", err.Error(), nil)
@@ -139,6 +145,43 @@ func (s *Service) execute(ctx context.Context, req StartRequest, runID string) {
 	}
 	_ = st.UpdateRun(ctx, runID, "succeeded", req.SessionPath, "", true)
 	_ = st.AddEvent(ctx, runID, "info", "run_succeeded", "Run completed", nil)
+}
+
+func (s *Service) buildCommand(ctx context.Context, req StartRequest) *exec.Cmd {
+	if req.NoDocker {
+		return exec.CommandContext(ctx, "pi", "--print", "--session", req.SessionPath, req.Prompt)
+	}
+	absIn, _ := filepath.Abs(req.InputDBPath)
+	absOut, _ := filepath.Abs(req.OutputDBPath)
+	absSess, _ := filepath.Abs(req.SessionPath)
+	_ = os.MkdirAll(filepath.Dir(absSess), 0o755)
+	args := []string{"run", "--rm",
+		"--mount", "type=bind,src=" + absIn + ",dst=/data/input.db,readonly",
+		"--mount", "type=bind,src=" + absOut + ",dst=/data/output.db",
+		"--mount", "type=bind,src=" + filepath.Dir(absSess) + ",dst=/session"}
+	if req.PiHomePath != "" {
+		absPiHome, _ := filepath.Abs(req.PiHomePath)
+		piMount := "type=bind,src=" + absPiHome + ",dst=/root/.pi/agent"
+		if req.PiHomeReadOnly {
+			piMount += ",readonly"
+		}
+		args = append(args, "--mount", piMount)
+	}
+	args = append(args, req.AgentImage, "--print", "--session", "/session/"+filepath.Base(absSess), req.Prompt)
+	return exec.CommandContext(ctx, "docker", args...)
+}
+
+func streamLines(ctx context.Context, wg *sync.WaitGroup, r io.Reader, st *store.Store, runID, role string) {
+	defer wg.Done()
+	s := bufio.NewScanner(r)
+	s.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	for s.Scan() {
+		line := s.Text()
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		_ = st.AddMessage(ctx, store.Message{RunID: runID, Role: role, Content: line})
+	}
 }
 
 func OpenStore(path string) (*store.Store, error) { return store.Open(path) }

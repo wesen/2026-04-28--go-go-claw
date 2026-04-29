@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/go-go-golems/claw-agent-runtime/internal/runtime"
 )
@@ -15,7 +14,9 @@ func New(rt *runtime.Service) *Server { return &Server{runtime: rt} }
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, map[string]any{"ok": true}) })
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, 200, map[string]any{"ok": true, "default_output_db": s.runtime.DefaultOutputDB})
+	})
 	mux.HandleFunc("GET /", s.ui)
 	mux.HandleFunc("GET /app.js", s.js)
 	mux.HandleFunc("POST /v1/runs", s.startRun)
@@ -40,7 +41,9 @@ func (s *Server) startRun(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 202, run)
 }
 
-func outputDB(r *http.Request) string { return r.URL.Query().Get("output_db") }
+func (s *Server) outputDB(r *http.Request) string {
+	return s.runtime.ResolveOutputDB(r.URL.Query().Get("output_db"))
+}
 func limit(r *http.Request) int {
 	n, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	if n == 0 {
@@ -54,12 +57,7 @@ func after(r *http.Request) int64 {
 }
 
 func (s *Server) listRuns(w http.ResponseWriter, r *http.Request) {
-	db := outputDB(r)
-	if db == "" {
-		writeErrText(w, 400, "output_db query parameter is required")
-		return
-	}
-	st, err := runtime.OpenStore(db)
+	st, err := runtime.OpenStore(s.outputDB(r))
 	if err != nil {
 		writeErr(w, 500, err)
 		return
@@ -70,15 +68,10 @@ func (s *Server) listRuns(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 500, err)
 		return
 	}
-	writeJSON(w, 200, map[string]any{"runs": runs})
+	writeJSON(w, 200, map[string]any{"runs": runs, "default_output_db": s.runtime.DefaultOutputDB})
 }
 func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
-	db := outputDB(r)
-	if db == "" {
-		writeErrText(w, 400, "output_db query parameter is required")
-		return
-	}
-	st, err := runtime.OpenStore(db)
+	st, err := runtime.OpenStore(s.outputDB(r))
 	if err != nil {
 		writeErr(w, 500, err)
 		return
@@ -92,12 +85,7 @@ func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, run)
 }
 func (s *Server) events(w http.ResponseWriter, r *http.Request) {
-	db := outputDB(r)
-	if db == "" {
-		writeErrText(w, 400, "output_db query parameter is required")
-		return
-	}
-	st, err := runtime.OpenStore(db)
+	st, err := runtime.OpenStore(s.outputDB(r))
 	if err != nil {
 		writeErr(w, 500, err)
 		return
@@ -111,12 +99,7 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"events": rows})
 }
 func (s *Server) messages(w http.ResponseWriter, r *http.Request) {
-	db := outputDB(r)
-	if db == "" {
-		writeErrText(w, 400, "output_db query parameter is required")
-		return
-	}
-	st, err := runtime.OpenStore(db)
+	st, err := runtime.OpenStore(s.outputDB(r))
 	if err != nil {
 		writeErr(w, 500, err)
 		return
@@ -149,8 +132,6 @@ func (s *Server) js(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(appJS))
 }
 
-const indexHTML = `<!doctype html><html><head><meta charset="utf-8"><title>Claw Agent Dashboard</title><style>body{font-family:system-ui;margin:2rem;background:#0f172a;color:#e2e8f0}input,button{font:inherit;padding:.5rem}section{margin:1rem 0;padding:1rem;background:#111827;border-radius:8px}.event{color:#93c5fd}.msg{white-space:pre-wrap;border-left:3px solid #22c55e;padding:.5rem;margin:.5rem}.role{font-weight:700;color:#fbbf24}</style></head><body><h1>Claw Agent Dashboard</h1><p>Polls a run's events and messages from the output SQLite DB through the Go API.</p><label>Output DB <input id="db" size="70" placeholder="./tmp/output.db"></label> <label>Run ID <input id="run" size="30"></label> <button id="start">Start polling</button><section><h2>Events</h2><div id="events"></div></section><section><h2>Messages</h2><div id="messages"></div></section><script src="/app.js"></script></body></html>`
+const indexHTML = `<!doctype html><html><head><meta charset="utf-8"><title>Claw Agent Dashboard</title><style>body{font-family:system-ui;margin:2rem;background:#0f172a;color:#e2e8f0}input,textarea,button{font:inherit;padding:.5rem;margin:.25rem}textarea{width:100%;height:7rem}section{margin:1rem 0;padding:1rem;background:#111827;border-radius:8px}.event{color:#93c5fd}.msg{white-space:pre-wrap;border-left:3px solid #22c55e;padding:.5rem;margin:.5rem}.role{font-weight:700;color:#fbbf24}.run{cursor:pointer;padding:.25rem}.run:hover{background:#1f2937}</style></head><body><h1>Claw Agent Dashboard</h1><p>Server uses a default output DB, so you usually only choose an input DB and prompt.</p><section><h2>Start run</h2><label>Input DB <input id="input" size="70" placeholder="tmp/input.db"></label><br><label>Output DB override <input id="db" size="70" placeholder="default: .claw-runs/claw-output.db"></label><textarea id="prompt">Use bash to inspect /data/input.db and summarize what you found.</textarea><br><button id="newrun">Start Dockerized pi run</button> <button id="refresh">Refresh runs</button><div id="status"></div></section><section><h2>Runs</h2><div id="runs"></div></section><section><h2>Events</h2><div id="events"></div></section><section><h2>Messages / streamed stdout</h2><div id="messages"></div></section><script src="/app.js"></script></body></html>`
 
-const appJS = `let lastEvent=0,lastMsg=0,timer=null;function el(id){return document.getElementById(id)}async function poll(){const db=encodeURIComponent(el('db').value),run=el('run').value;if(!db||!run)return;let e=await fetch('/v1/runs/'+run+'/events?output_db='+db+'&after_id='+lastEvent).then(r=>r.json());(e.events||[]).forEach(x=>{lastEvent=x.id;let d=document.createElement('div');d.className='event';d.textContent='['+x.ts+'] '+x.level+' '+x.type+': '+x.message;el('events').appendChild(d)});let m=await fetch('/v1/runs/'+run+'/messages?output_db='+db+'&after_id='+lastMsg).then(r=>r.json());(m.messages||[]).forEach(x=>{lastMsg=x.id;let d=document.createElement('div');d.className='msg';d.innerHTML='<span class="role">'+x.role+'</span><br>'+escapeHtml(x.content);el('messages').appendChild(d)})}function escapeHtml(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}el('start').onclick=()=>{clearInterval(timer);poll();timer=setInterval(poll,1500)};`
-
-var _ = strings.Builder{}
+const appJS = `let currentRun='',lastEvent=0,lastMsg=0,timer=null;function el(id){return document.getElementById(id)}function qs(){const db=el('db').value;return db?'?output_db='+encodeURIComponent(db):''}async function refreshRuns(){let r=await fetch('/v1/runs'+qs()).then(r=>r.json());el('runs').innerHTML='';(r.runs||[]).forEach(x=>{let d=document.createElement('div');d.className='run';d.textContent=x.id+' '+x.status+' '+x.started_at;d.onclick=()=>selectRun(x.id);el('runs').appendChild(d)});if(r.default_output_db&&!el('db').placeholder.includes(r.default_output_db))el('db').placeholder='default: '+r.default_output_db}async function startRun(){let body={input_db_path:el('input').value,prompt:el('prompt').value};if(el('db').value)body.output_db_path=el('db').value;let r=await fetch('/v1/runs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());if(r.error){el('status').textContent=r.error;return}el('status').textContent='started '+r.id+' output '+r.output_db_path;selectRun(r.id);refreshRuns()}function selectRun(id){currentRun=id;lastEvent=0;lastMsg=0;el('events').innerHTML='';el('messages').innerHTML='';clearInterval(timer);poll();timer=setInterval(poll,1000)}async function poll(){if(!currentRun)return;let suffix=qs();suffix+=(suffix?'&':'?')+'after_id='+lastEvent;let e=await fetch('/v1/runs/'+currentRun+'/events'+suffix).then(r=>r.json());(e.events||[]).forEach(x=>{lastEvent=x.id;let d=document.createElement('div');d.className='event';d.textContent='['+x.ts+'] '+x.level+' '+x.type+': '+x.message;el('events').appendChild(d)});let msuffix=qs();msuffix+=(msuffix?'&':'?')+'after_id='+lastMsg;let m=await fetch('/v1/runs/'+currentRun+'/messages'+msuffix).then(r=>r.json());(m.messages||[]).forEach(x=>{lastMsg=x.id;let d=document.createElement('div');d.className='msg';d.innerHTML='<span class="role">'+x.role+'</span><br>'+escapeHtml(x.content);el('messages').appendChild(d)})}function escapeHtml(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}el('newrun').onclick=startRun;el('refresh').onclick=refreshRuns;refreshRuns();`

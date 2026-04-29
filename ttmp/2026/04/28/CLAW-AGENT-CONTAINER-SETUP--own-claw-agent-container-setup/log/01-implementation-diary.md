@@ -21,6 +21,28 @@ WhenToUse: "Read before continuing implementation of the Go runtime, Glazed CLI,
 
 # Implementation Diary
 
+## 2026-04-29 - Server defaults and live stdout/stderr streaming
+
+- Answered the UX issue that the dashboard should not require manually entering an output DB and run ID for normal use.
+- Added a managed default output DB on the runtime service:
+  - default path: `<runs-dir>/claw-output.db`,
+  - default serve setup: `.claw-runs/claw-output.db`,
+  - override: `claw-agent serve --output-db <path>`.
+- Updated API handlers so `output_db` is now optional. If omitted, the server uses its default output DB.
+- Updated the dashboard UI so it can:
+  - start a run from the browser with input DB + prompt,
+  - use the server default output DB automatically,
+  - refresh/list runs,
+  - click a run to poll its events and messages.
+- Replaced `cmd.CombinedOutput()` with `StdoutPipe` / `StderrPipe` readers in `internal/runtime/runtime.go`.
+- Process stdout/stderr are now streamed into the `messages` table during execution with roles:
+  - `process_stdout`,
+  - `process_stderr`.
+- Pi JSONL session ingestion still runs at the end and imports structured user/assistant/tool messages.
+- Validated by serving with `--runs-dir .claw-runs/server-test`, starting a run via `POST /v1/runs` with no `output_db_path`, and polling without `output_db` query parameters.
+- Run `run_20260429T125343.175356834` succeeded using default DB `.claw-runs/server-test/claw-output.db` and returned final assistant answer `SERVER DEFAULT OK server-default-db`.
+- Confirmed streamed process messages were written before final session-ingested messages; most were npm setup/deprecation logs on stderr.
+
 ## 2026-04-28 - End-to-end Dockerized pi smoke test
 
 - Added a `--wait` option to `claw-agent run start` so CLI smoke tests can block until the Dockerized pi run finishes. Without this, the CLI process could exit before the background goroutine completed.

@@ -59,14 +59,18 @@ func build(c cmds.Command) (*cobra.Command, error) {
 }
 
 func newServeCommand() *cobra.Command {
-	var addr, runsDir string
+	var addr, runsDir, outputDB string
 	cmd := &cobra.Command{Use: "serve", Short: "Serve HTTP API and dashboard", RunE: func(cmd *cobra.Command, args []string) error {
 		rt := runtime.New(runsDir)
+		if outputDB != "" {
+			rt.DefaultOutputDB = outputDB
+		}
 		srv := &http.Server{Addr: addr, Handler: api.New(rt).Handler(), ReadHeaderTimeout: 5 * time.Second}
 		return srv.ListenAndServe()
 	}}
 	cmd.Flags().StringVar(&addr, "addr", ":8787", "listen address")
 	cmd.Flags().StringVar(&runsDir, "runs-dir", ".claw-runs", "run scratch directory")
+	cmd.Flags().StringVar(&outputDB, "output-db", "", "default output SQLite DB for API/UI (default: <runs-dir>/claw-output.db)")
 	return cmd
 }
 

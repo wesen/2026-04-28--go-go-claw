@@ -67,3 +67,14 @@ Added CLI wait mode, ran a real Dockerized pi smoke test against /data/input.db 
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/runtime/runtime.go — Wait mode and synchronous smoke-test execution
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/store/store.go — Fixed JSON column scanning for API polling
 
+
+## 2026-04-29
+
+Updated the server to manage a default output DB under runs-dir, made API polling use that DB by default, added a dashboard start/run selection flow, streamed Docker/pi stdout and stderr into messages while runs execute, and validated a default-DB server run end-to-end.
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/api/server.go — Default DB API behavior and dashboard start/list/poll UI
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/commands/root.go — Serve --output-db default override
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/runtime/runtime.go — Default output DB resolution and live process stream ingestion
+
