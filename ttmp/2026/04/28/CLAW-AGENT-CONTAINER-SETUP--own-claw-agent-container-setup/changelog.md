@@ -98,3 +98,15 @@ Pinned and baked the configured pi npm packages into Dockerfile.pi-agent, remove
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/Dockerfile.pi-agent — Pinned pi and provider/package versions installed at image build time
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/runtime/runtime.go — Removed runtime npm prefix workaround now that packages are baked into image
 
+
+## 2026-04-29
+
+Added a devctl startup system with a repo-local plugin that validates prerequisites, runs Go tests, builds the pinned pi Docker image, and supervises the dashboard server with an HTTP health check; validated devctl up/status/health and a smoke run through the devctl-managed server.
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/.devctl.yaml — devctl plugin wiring
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/.gitignore — Ignore devctl runtime state
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/DEVCTL.md — Developer workflow for devctl up/status/logs/down
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/scripts/devctl-plugin.py — Repo-specific devctl plugin for validation
+

@@ -20,3 +20,6 @@
 - [x] Validate default-DB server run and streamed output polling
 - [x] Persist pi npm package installs under mounted pi home to reduce container startup time
 - [x] Bake pinned configured pi npm packages into Dockerfile instead of installing at container start
+- [x] Add devctl plugin/config to build Docker image and supervise dashboard server
+- [x] Validate devctl up/status/health and a dashboard-backed smoke run
+- [x] Document devctl startup workflow

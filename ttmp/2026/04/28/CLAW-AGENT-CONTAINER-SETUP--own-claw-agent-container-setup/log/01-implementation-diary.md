@@ -21,6 +21,37 @@ WhenToUse: "Read before continuing implementation of the Go runtime, Glazed CLI,
 
 # Implementation Diary
 
+## 2026-04-29 - devctl startup system
+
+- Ran `devctl help --all` and read the devctl user/scripting/plugin-authoring guidance.
+- Added `.devctl.yaml` pointing to `scripts/devctl-plugin.py`.
+- Implemented a repo-local devctl plugin with protocol v2 handshake and ops:
+  - `config.mutate`,
+  - `validate.run`,
+  - `build.run`,
+  - `launch.plan`.
+- The plugin validates `go`, `docker`, `make`, Docker daemon availability, and warns if `~/.pi/agent` is missing.
+- `build.run` runs:
+  - `go test ./...`,
+  - `make docker-build`.
+- `launch.plan` returns a `claw-dashboard` service supervised by devctl:
+  - `go run ./cmd/claw-agent serve --addr :8787 --runs-dir .claw-runs/devctl`,
+  - HTTP health check: `http://127.0.0.1:8787/healthz`.
+- Added `DEVCTL.md` with the daily workflow:
+  - `devctl up --force --timeout 900s`,
+  - `devctl status`,
+  - `devctl logs --service claw-dashboard`,
+  - `devctl down`.
+- Added `.devctl/` to `.gitignore` because devctl state/logs are local runtime artifacts.
+- Stopped the old manually launched server on port 8787 and restarted the dashboard through `devctl up --force --timeout 900s`.
+- Validated:
+  - `devctl plugins list`,
+  - `devctl plan --timeout 60s`,
+  - `devctl up --force --timeout 900s`,
+  - `devctl status`,
+  - `curl http://127.0.0.1:8787/healthz`.
+- Ran a smoke request against the devctl-managed server; run `run_20260429T134923.327016951` succeeded with final assistant answer `DEVCTL OK server-default-db` and default output DB `.claw-runs/devctl/claw-output.db`.
+
 ## 2026-04-29 - Diagnosed slow startup from pi package installs
 
 - Investigated why Dockerized pi startup is slow and why npm output appears in streamed stderr.

@@ -1,0 +1,6 @@
+plugins:
+  - id: claw-agent-runtime
+    path: python3
+    args:
+      - ./scripts/devctl-plugin.py
+    priority: 10
