@@ -21,6 +21,20 @@ WhenToUse: "Read before continuing implementation of the Go runtime, Glazed CLI,
 
 # Implementation Diary
 
+## 2026-04-29 - Diagnosed slow startup from pi package installs
+
+- Investigated why Dockerized pi startup is slow and why npm output appears in streamed stderr.
+- Found that `~/.pi/agent/settings.json` configures pi packages:
+  - `npm:claude-agent-sdk-pi`,
+  - `npm:@thesethrose/pi-zai-provider`,
+  - `npm:@imsus/pi-extension-minimax-coding-plan-mcp`,
+  - `npm:pi-provider-kimi-code`.
+- Pi's package manager installs missing npm package sources on startup. Since the container is ephemeral, global npm installs inside the container are lost after each run unless persisted or baked into the image.
+- Added Docker environment variables to make pi package installs land under the mounted pi home instead of the container's throwaway global npm prefix:
+  - `NPM_CONFIG_PREFIX=/root/.pi/agent/npm-global`,
+  - `PATH=/root/.pi/agent/npm-global/bin:...`.
+- This means the first run may still install packages, but subsequent runs can reuse the mounted `~/.pi/agent/npm-global` cache. A later improvement can bake common packages into the image or pin package versions to avoid registry checks.
+
 ## 2026-04-29 - Server defaults and live stdout/stderr streaming
 
 - Answered the UX issue that the dashboard should not require manually entering an output DB and run ID for normal use.

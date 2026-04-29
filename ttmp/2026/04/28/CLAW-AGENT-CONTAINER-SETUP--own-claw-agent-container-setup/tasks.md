@@ -18,3 +18,4 @@
 - [x] Stream Docker/pi stdout and stderr into dashboard messages while runs execute
 - [x] Update dashboard to start runs and select runs without manually entering output DB/run ID
 - [x] Validate default-DB server run and streamed output polling
+- [x] Persist pi npm package installs under mounted pi home to reduce container startup time

@@ -78,3 +78,13 @@ Updated the server to manage a default output DB under runs-dir, made API pollin
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/commands/root.go — Serve --output-db default override
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/runtime/runtime.go — Default output DB resolution and live process stream ingestion
 
+
+## 2026-04-29
+
+Diagnosed slow Dockerized pi startup as pi package npm installs from mounted settings, and configured docker runs to persist global npm installs under the mounted pi home via NPM_CONFIG_PREFIX=/root/.pi/agent/npm-global.
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/runtime/runtime.go — Docker environment now persists pi npm package installs in mounted pi home
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/ttmp/2026/04/28/CLAW-AGENT-CONTAINER-SETUP--own-claw-agent-container-setup/log/01-implementation-diary.md — Startup slowness investigation notes
+
