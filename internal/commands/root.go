@@ -80,6 +80,7 @@ type RunStartSettings struct {
 	PiHomePath     string `glazed:"pi-home"`
 	PiHomeReadOnly bool   `glazed:"pi-home-readonly"`
 	NoDocker       bool   `glazed:"no-docker"`
+	Wait           bool   `glazed:"wait"`
 	RunsDir        string `glazed:"runs-dir"`
 }
 
@@ -92,7 +93,7 @@ func NewRunStartCommand() (*RunStartCommand, error) {
 	if err != nil {
 		return nil, err
 	}
-	d := cmds.NewCommandDescription("start", cmds.WithShort("Start a Dockerized pi agent run"), cmds.WithLong("Starts pi-coding-agent in a Docker container, mounts the input DB read-only, mounts the host pi config/credential folder at /root/.pi/agent, writes dashboard events/messages to the output DB, and stores detailed turns in the pi session JSONL log."), cmds.WithFlags(fields.New("input-db", fields.TypeString, fields.WithRequired(true), fields.WithHelp("Input SQLite DB mounted read-only")), fields.New("output-db", fields.TypeString, fields.WithRequired(true), fields.WithHelp("Output SQLite DB for events/messages")), fields.New("agent-image", fields.TypeString, fields.WithDefault("claw-pi-agent:latest"), fields.WithHelp("Docker image containing pi-coding-agent")), fields.New("prompt", fields.TypeString, fields.WithHelp("Prompt passed to pi --print")), fields.New("session-path", fields.TypeString, fields.WithHelp("Host path for pi JSONL session log")), fields.New("pi-home", fields.TypeString, fields.WithHelp("Host pi agent config/credential directory mounted to /root/.pi/agent; defaults to ~/.pi/agent")), fields.New("pi-home-readonly", fields.TypeBool, fields.WithDefault(false), fields.WithHelp("Mount pi home read-only; default false because auth/config caches may be updated")), fields.New("no-docker", fields.TypeBool, fields.WithDefault(false), fields.WithHelp("Run local pi instead of Docker, useful for development")), fields.New("runs-dir", fields.TypeString, fields.WithDefault(".claw-runs"), fields.WithHelp("Scratch directory for generated session logs"))), cmds.WithSections(gs, cs))
+	d := cmds.NewCommandDescription("start", cmds.WithShort("Start a Dockerized pi agent run"), cmds.WithLong("Starts pi-coding-agent in a Docker container, mounts the input DB read-only, mounts the host pi config/credential folder at /root/.pi/agent, writes dashboard events/messages to the output DB, and stores detailed turns in the pi session JSONL log."), cmds.WithFlags(fields.New("input-db", fields.TypeString, fields.WithRequired(true), fields.WithHelp("Input SQLite DB mounted read-only")), fields.New("output-db", fields.TypeString, fields.WithRequired(true), fields.WithHelp("Output SQLite DB for events/messages")), fields.New("agent-image", fields.TypeString, fields.WithDefault("claw-pi-agent:latest"), fields.WithHelp("Docker image containing pi-coding-agent")), fields.New("prompt", fields.TypeString, fields.WithHelp("Prompt passed to pi --print")), fields.New("session-path", fields.TypeString, fields.WithHelp("Host path for pi JSONL session log")), fields.New("pi-home", fields.TypeString, fields.WithHelp("Host pi agent config/credential directory mounted to /root/.pi/agent; defaults to ~/.pi/agent")), fields.New("pi-home-readonly", fields.TypeBool, fields.WithDefault(false), fields.WithHelp("Mount pi home read-only; default false because auth/config caches may be updated")), fields.New("no-docker", fields.TypeBool, fields.WithDefault(false), fields.WithHelp("Run local pi instead of Docker, useful for development")), fields.New("wait", fields.TypeBool, fields.WithDefault(false), fields.WithHelp("Wait for the container to finish before returning")), fields.New("runs-dir", fields.TypeString, fields.WithDefault(".claw-runs"), fields.WithHelp("Scratch directory for generated session logs"))), cmds.WithSections(gs, cs))
 	return &RunStartCommand{d}, nil
 }
 
@@ -102,7 +103,7 @@ func (c *RunStartCommand) RunIntoGlazeProcessor(ctx context.Context, vals *value
 		return err
 	}
 	rt := runtime.New(s.RunsDir)
-	run, err := rt.StartRun(ctx, runtime.StartRequest{InputDBPath: s.InputDB, OutputDBPath: s.OutputDB, AgentImage: s.AgentImage, Prompt: s.Prompt, SessionPath: s.SessionPath, PiHomePath: s.PiHomePath, PiHomeReadOnly: s.PiHomeReadOnly, NoDocker: s.NoDocker})
+	run, err := rt.StartRun(ctx, runtime.StartRequest{InputDBPath: s.InputDB, OutputDBPath: s.OutputDB, AgentImage: s.AgentImage, Prompt: s.Prompt, SessionPath: s.SessionPath, PiHomePath: s.PiHomePath, PiHomeReadOnly: s.PiHomeReadOnly, NoDocker: s.NoDocker, Wait: s.Wait})
 	if err != nil {
 		return err
 	}

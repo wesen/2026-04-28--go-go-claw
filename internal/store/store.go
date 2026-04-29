@@ -188,11 +188,12 @@ func (s *Store) ListEvents(ctx context.Context, runID string, afterID int64, lim
 	var out []Event
 	for rows.Next() {
 		var e Event
-		var ts string
-		if err := rows.Scan(&e.ID, &e.RunID, &ts, &e.Level, &e.Type, &e.Message, &e.PayloadJSON); err != nil {
+		var ts, payload string
+		if err := rows.Scan(&e.ID, &e.RunID, &ts, &e.Level, &e.Type, &e.Message, &payload); err != nil {
 			return nil, err
 		}
 		e.TS, _ = time.Parse(time.RFC3339Nano, ts)
+		e.PayloadJSON = json.RawMessage(payload)
 		out = append(out, e)
 	}
 	return out, rows.Err()
@@ -210,11 +211,12 @@ func (s *Store) ListMessages(ctx context.Context, runID string, afterID int64, l
 	var out []Message
 	for rows.Next() {
 		var m Message
-		var ts string
-		if err := rows.Scan(&m.ID, &m.RunID, &m.SessionEntryID, &m.ParentEntryID, &ts, &m.Role, &m.Content, &m.RawJSON); err != nil {
+		var ts, raw string
+		if err := rows.Scan(&m.ID, &m.RunID, &m.SessionEntryID, &m.ParentEntryID, &ts, &m.Role, &m.Content, &raw); err != nil {
 			return nil, err
 		}
 		m.TS, _ = time.Parse(time.RFC3339Nano, ts)
+		m.RawJSON = json.RawMessage(raw)
 		out = append(out, m)
 	}
 	return out, rows.Err()

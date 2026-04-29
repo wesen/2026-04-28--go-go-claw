@@ -21,6 +21,30 @@ WhenToUse: "Read before continuing implementation of the Go runtime, Glazed CLI,
 
 # Implementation Diary
 
+## 2026-04-28 - End-to-end Dockerized pi smoke test
+
+- Added a `--wait` option to `claw-agent run start` so CLI smoke tests can block until the Dockerized pi run finishes. Without this, the CLI process could exit before the background goroutine completed.
+- Ran a real Dockerized pi smoke test using:
+  - input DB: `tmp/input.db`,
+  - output DB: `tmp/e2e-output.db`,
+  - session log: `tmp/e2e-session.jsonl`,
+  - mounted pi home: default `~/.pi/agent` to `/root/.pi/agent`,
+  - image: `claw-pi-agent:latest`.
+- Prompt instructed pi to run `sqlite3 /data/input.db "select name from project limit 1;"` and answer with `SMOKE TEST OK: <name>`.
+- The run succeeded with run ID `run_20260429T021950.663264501`.
+- Output DB showed:
+  - run status `succeeded`,
+  - events `run_created`, `container_starting`, `session_ingested`, `run_succeeded`,
+  - messages imported from the pi session log, including the user prompt, assistant bash tool call, tool result `docker-pi-e2e`, and final assistant answer `SMOKE TEST OK: docker-pi-e2e`.
+- The pi session log contained 7 JSONL entries and showed provider/model `zai` / `glm-5.1` from the mounted pi config.
+- While validating the HTTP API, `/messages` and `/events` initially failed because SQLite returned JSON columns as strings and the code scanned directly into `json.RawMessage`.
+- Fixed `internal/store/store.go` to scan JSON columns into strings and convert to `json.RawMessage` afterward.
+- Re-ran `go test ./...` and validated:
+  - `GET /healthz`,
+  - `GET /v1/runs/{id}/events?output_db=tmp/e2e-output.db`,
+  - `GET /v1/runs/{id}/messages?output_db=tmp/e2e-output.db`.
+- Note: pi printed npm install/deprecation output into process stdout because the mounted pi config appears to trigger package/extension setup inside the container. This is harmless for the smoke test but should be cleaned up later so process logs do not clutter dashboard messages.
+
 ## 2026-04-28 - Docker image and pi home mount
 
 - Added `Dockerfile.pi-agent` for a local `claw-pi-agent:latest` image.

@@ -24,6 +24,7 @@ type StartRequest struct {
 	PiHomePath     string `json:"pi_home_path"`
 	PiHomeReadOnly bool   `json:"pi_home_read_only"`
 	NoDocker       bool   `json:"no_docker"`
+	Wait           bool   `json:"wait"`
 }
 
 func New(runsDir string) *Service {
@@ -78,7 +79,14 @@ func (s *Service) StartRun(ctx context.Context, req StartRequest) (*store.Run, e
 		return nil, err
 	}
 	_ = st.AddEvent(ctx, runID, "info", "run_created", "Run created", map[string]any{"input_db": req.InputDBPath, "output_db": req.OutputDBPath})
-	go s.execute(context.Background(), req, runID)
+	if req.Wait {
+		s.execute(ctx, req, runID)
+		if completed, err := st.GetRun(ctx, runID); err == nil {
+			return completed, nil
+		}
+	} else {
+		go s.execute(context.Background(), req, runID)
+	}
 	return &r, nil
 }
 

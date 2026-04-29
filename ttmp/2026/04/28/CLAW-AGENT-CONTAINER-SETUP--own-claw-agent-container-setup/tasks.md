@@ -11,3 +11,6 @@
 - [x] Add Dockerfile and build target for pi-coding-agent container image
 - [x] Mount host pi config/credentials folder into the container with CLI/API options
 - [x] Validate Docker command wiring and update design diary
+- [x] Add wait mode for CLI end-to-end Docker smoke tests
+- [x] Run Dockerized pi smoke test against mounted input SQLite DB
+- [x] Fix and validate HTTP API event/message polling from output DB

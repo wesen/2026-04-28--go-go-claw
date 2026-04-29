@@ -56,3 +56,14 @@ Validated the Docker image build and pi installation with the mounted pi config 
 
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/ttmp/2026/04/28/CLAW-AGENT-CONTAINER-SETUP--own-claw-agent-container-setup/log/01-implementation-diary.md — Docker validation and next validation notes
 
+
+## 2026-04-28
+
+Added CLI wait mode, ran a real Dockerized pi smoke test against /data/input.db with mounted ~/.pi/agent credentials, ingested the pi session log into output SQLite, and fixed HTTP API scanning for JSON payload/raw message columns.
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/commands/root.go — Glazed --wait flag for run start
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/runtime/runtime.go — Wait mode and synchronous smoke-test execution
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/store/store.go — Fixed JSON column scanning for API polling
+
