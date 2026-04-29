@@ -43,6 +43,15 @@ type Message struct {
 	RawJSON        json.RawMessage `json:"raw_json,omitempty"`
 }
 
+type RPCEvent struct {
+	ID            int64           `json:"id"`
+	RunID         string          `json:"run_id"`
+	TS            time.Time       `json:"ts"`
+	EventType     string          `json:"event_type"`
+	CorrelationID string          `json:"correlation_id,omitempty"`
+	RawJSON       json.RawMessage `json:"raw_json"`
+}
+
 type Store struct{ db *sql.DB }
 
 func Open(path string) (*Store, error) {
@@ -98,6 +107,17 @@ CREATE TABLE IF NOT EXISTS messages (
 CREATE INDEX IF NOT EXISTS idx_events_run_id_ts ON events(run_id, ts);
 CREATE INDEX IF NOT EXISTS idx_messages_run_id_ts ON messages(run_id, ts);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_run_entry ON messages(run_id, session_entry_id) WHERE session_entry_id IS NOT NULL;
+CREATE TABLE IF NOT EXISTS rpc_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  run_id TEXT NOT NULL,
+  ts TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  correlation_id TEXT,
+  raw_json TEXT NOT NULL,
+  FOREIGN KEY(run_id) REFERENCES runs(id)
+);
+CREATE INDEX IF NOT EXISTS idx_rpc_events_run_id_id ON rpc_events(run_id, id);
+CREATE INDEX IF NOT EXISTS idx_rpc_events_run_id_type ON rpc_events(run_id, event_type);
 `
 
 func (s *Store) InsertRun(ctx context.Context, r Run) error {
@@ -218,6 +238,37 @@ func (s *Store) ListMessages(ctx context.Context, runID string, afterID int64, l
 		m.TS, _ = time.Parse(time.RFC3339Nano, ts)
 		m.RawJSON = json.RawMessage(raw)
 		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) AddRPCEvent(ctx context.Context, e RPCEvent) error {
+	if e.TS.IsZero() {
+		e.TS = time.Now().UTC()
+	}
+	_, err := s.db.ExecContext(ctx, `INSERT INTO rpc_events(run_id,ts,event_type,correlation_id,raw_json) VALUES(?,?,?,?,?)`, e.RunID, e.TS.Format(time.RFC3339Nano), e.EventType, nullable(e.CorrelationID), string(e.RawJSON))
+	return err
+}
+
+func (s *Store) ListRPCEvents(ctx context.Context, runID string, afterID int64, limit int) ([]RPCEvent, error) {
+	if limit <= 0 || limit > 1000 {
+		limit = 200
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT id,run_id,ts,event_type,COALESCE(correlation_id,''),raw_json FROM rpc_events WHERE run_id=? AND id>? ORDER BY id ASC LIMIT ?`, runID, afterID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []RPCEvent
+	for rows.Next() {
+		var e RPCEvent
+		var ts, raw string
+		if err := rows.Scan(&e.ID, &e.RunID, &ts, &e.EventType, &e.CorrelationID, &raw); err != nil {
+			return nil, err
+		}
+		e.TS, _ = time.Parse(time.RFC3339Nano, ts)
+		e.RawJSON = json.RawMessage(raw)
+		out = append(out, e)
 	}
 	return out, rows.Err()
 }

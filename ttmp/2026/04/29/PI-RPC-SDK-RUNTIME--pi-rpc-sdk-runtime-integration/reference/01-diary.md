@@ -29,6 +29,127 @@ WhenToUse: "Read before implementing RPC client, SDK worker, event mapping, stre
 
 This diary records the design work for the new `PI-RPC-SDK-RUNTIME` ticket. The goal is to move the Claw/pi runtime from opaque `pi --print` execution toward managed pi RPC/SDK integration with live structured events, better streaming, and explicit control commands.
 
+## Step 2: Implement RPC JSONL primitives and raw event persistence
+
+This step began the implementation path described by the design guide. Instead of immediately changing the running Docker orchestration, it created the small, testable foundation needed for RPC mode: reading pi JSONL frames, writing pi commands, classifying response versus event frames, and storing raw RPC events in SQLite.
+
+The important design choice was to keep the RPC package deliberately thin. It does not try to understand every pi event yet. It preserves the raw JSON and exposes only discriminator fields such as `type`, `id`, and `command`. Higher layers can map those frames into dashboard events, messages, tool executions, and extension UI rows later.
+
+### Prompt Context
+
+**User prompt (verbatim):** "continue"
+
+**Assistant interpretation:** Continue from the documented next step: start implementing the pi RPC client foundation described in the new ticket.
+
+**Inferred user intent:** The user wants progress beyond documentation, beginning with a safe implementation slice that can be tested without running a real model.
+
+**Commit (code):** pending at diary update time.
+
+### What I did
+
+- Added `internal/pi/rpc_types.go` with:
+  - `Frame`,
+  - `Command`,
+  - helper constructors for prompt, abort, and get_state commands.
+- Added `internal/pi/jsonl.go` with:
+  - `ReadFrame`,
+  - `WriteCommand`,
+  - LF/CRLF-aware JSONL parsing,
+  - large-frame support without `bufio.Scanner` token limits.
+- Added `internal/pi/rpc_client.go` with:
+  - `RPCClient`,
+  - process start,
+  - stdin command writing,
+  - stdout JSONL reading,
+  - stderr line handling,
+  - lifecycle `Done()` channel.
+- Added `internal/pi/jsonl_test.go` covering:
+  - response frame classification,
+  - event frame classification,
+  - CRLF stripping,
+  - long frame parsing,
+  - malformed JSON as protocol error,
+  - command serialization.
+- Extended `internal/store/store.go` with:
+  - `RPCEvent` type,
+  - `rpc_events` table,
+  - `AddRPCEvent`,
+  - `ListRPCEvents`.
+- Added `internal/store/store_test.go` with an RPC event round-trip test.
+- Ran:
+
+```bash
+gofmt -w internal
+go test ./...
+```
+
+### Why
+
+RPC mode's first hard requirement is a robust JSONL boundary. If the parser is fragile, every later feature will inherit that fragility. Pi's RPC docs specifically warn about newline framing and large message/tool-result payloads, so the implementation avoids `bufio.Scanner` for stdout RPC frames.
+
+Raw event persistence is equally important. The mapper will evolve, and early versions will miss details. Storing raw frames means future code can replay or re-map events without losing information.
+
+### What worked
+
+- The parser tests passed, including the long-frame case.
+- Store migration remained idempotent because the new table uses `CREATE TABLE IF NOT EXISTS` and `CREATE INDEX IF NOT EXISTS`.
+- The full Go test suite passed.
+
+### What didn't work
+
+- The first RPC client sketch closed `frames` and `errs` from the process wait goroutine. That could race with stdout/stderr reader goroutines still draining pipes. I changed the lifecycle contract so `Done()` is the process lifecycle signal and the frame/error channels are not closed by `wait()`.
+
+### What I learned
+
+- It is better to treat the pi RPC client as a transport adapter, not an event semantics package.
+- `json.RawMessage` should be preserved at the boundary because downstream schema choices are still evolving.
+- The previous SQLite JSON scan issue is a useful reminder: store JSON as text, scan as string, then convert to `json.RawMessage` when returning API structs.
+
+### What was tricky to build
+
+The channel lifecycle is the sharp edge. A process can exit while stdout/stderr goroutines are still draining buffered output. Closing shared channels too early would create a panic. The current implementation uses `Done()` as the stable signal and leaves channel closing for a later, coordinated design if consumers need it.
+
+### What warrants a second pair of eyes
+
+- `RPCClient.Close()` currently kills the process if it exists. That is acceptable for an early client, but the final supervisor should decide graceful abort versus hard kill.
+- The current command struct covers only common fields. Future commands may need a more flexible raw map or per-command structs.
+- The frame size limit is 64 MiB. This is intentionally generous, but it should be reviewed against expected tool outputs and memory behavior.
+
+### What should be done in the future
+
+- Add a fake RPC subprocess integration test around `RPCClient`, not just `ReadFrame`.
+- Wire `RPCClient` behind a runtime mode flag such as `pi_mode=rpc`.
+- Map raw RPC events into dashboard `events`, `messages`, and future `tool_executions` rows.
+- Add HTTP endpoints for abort, steer, follow-up, and get state.
+
+### Code review instructions
+
+Start with `internal/pi/jsonl.go`, because the JSONL boundary is the correctness-critical piece. Then read `internal/pi/rpc_client.go` for process lifecycle and `internal/store/store.go` for raw event persistence.
+
+Validate with:
+
+```bash
+go test ./...
+```
+
+### Technical details
+
+The parser reads frames with `ReadBytes('\n')`, trims only `\n` and optional `\r`, unmarshals discriminator fields, and preserves the raw frame.
+
+The new persistence table is:
+
+```sql
+CREATE TABLE IF NOT EXISTS rpc_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  run_id TEXT NOT NULL,
+  ts TEXT NOT NULL,
+  event_type TEXT NOT NULL,
+  correlation_id TEXT,
+  raw_json TEXT NOT NULL,
+  FOREIGN KEY(run_id) REFERENCES runs(id)
+);
+```
+
 ## Step 1: Create ticket and research pi RPC/SDK integration
 
 This step created the ticket workspace and gathered the pi documentation needed to design the next runtime architecture. The current implementation already works with Dockerized `pi --print`, but the user wants a more manageable integration for live events and streaming.
