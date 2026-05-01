@@ -45,3 +45,15 @@ Implemented first RPC runtime primitives: added internal/pi JSONL frame parsing,
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/store/store.go — rpc_events schema and persistence helpers
 - /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/store/store_test.go — rpc_events round-trip test
 
+
+## 2026-05-01
+
+Wired an opt-in pi_mode=rpc run path through the runtime and CLI, added an API endpoint for raw RPC events, fixed Docker RPC stdin with -i, and validated a real Dockerized pi --mode rpc smoke run that persisted raw RPC events and final messages.
+
+### Related Files
+
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/api/server.go — Raw RPC events API endpoint
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/commands/root.go — Glazed --pi-mode flag
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/runtime/rpc_mapping.go — Minimal RPC event-to-message mapping helpers
+- /home/manuel/code/wesen/2026-04-28--go-go-claw/internal/runtime/runtime.go — Opt-in RPC execution path and Docker RPC command construction
+

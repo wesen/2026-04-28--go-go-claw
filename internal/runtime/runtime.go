@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	pirpc "github.com/go-go-golems/claw-agent-runtime/internal/pi"
 	"github.com/go-go-golems/claw-agent-runtime/internal/session"
 	"github.com/go-go-golems/claw-agent-runtime/internal/store"
 )
@@ -30,6 +31,7 @@ type StartRequest struct {
 	PiHomePath     string `json:"pi_home_path"`
 	PiHomeReadOnly bool   `json:"pi_home_read_only"`
 	NoDocker       bool   `json:"no_docker"`
+	PiMode         string `json:"pi_mode"`
 	Wait           bool   `json:"wait"`
 }
 
@@ -62,6 +64,9 @@ func (s *Service) StartRun(ctx context.Context, req StartRequest) (*store.Run, e
 	}
 	if req.Prompt == "" {
 		req.Prompt = "Read /data/input.db for context, complete the requested task, and explain progress clearly."
+	}
+	if req.PiMode == "" {
+		req.PiMode = "print"
 	}
 	if err := store.ValidateInput(ctx, req.InputDBPath); err != nil {
 		return nil, fmt.Errorf("validate input DB: %w", err)
@@ -108,7 +113,11 @@ func (s *Service) execute(ctx context.Context, req StartRequest, runID string) {
 	}
 	defer st.Close()
 	_ = st.UpdateRun(ctx, runID, "running", req.SessionPath, "", false)
-	_ = st.AddEvent(ctx, runID, "info", "container_starting", "Starting pi container", map[string]any{"image": req.AgentImage})
+	if req.PiMode == "rpc" {
+		s.executeRPC(ctx, st, req, runID)
+		return
+	}
+	_ = st.AddEvent(ctx, runID, "info", "container_starting", "Starting pi container", map[string]any{"image": req.AgentImage, "pi_mode": req.PiMode})
 	cmd := s.buildCommand(ctx, req)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -145,6 +154,123 @@ func (s *Service) execute(ctx context.Context, req StartRequest, runID string) {
 	}
 	_ = st.UpdateRun(ctx, runID, "succeeded", req.SessionPath, "", true)
 	_ = st.AddEvent(ctx, runID, "info", "run_succeeded", "Run completed", nil)
+}
+
+func (s *Service) executeRPC(ctx context.Context, st *store.Store, req StartRequest, runID string) {
+	_ = st.AddEvent(ctx, runID, "info", "rpc_starting", "Starting pi RPC container", map[string]any{"image": req.AgentImage, "pi_mode": "rpc"})
+	name, args := s.buildRPCCommandArgs(req)
+	client := pirpc.NewRPCClient(ctx, name, args...)
+	client.SetStderrHandler(func(line string) {
+		if strings.TrimSpace(line) != "" {
+			_ = st.AddMessage(ctx, store.Message{RunID: runID, Role: "process_stderr", Content: line})
+		}
+	})
+	if err := client.Start(); err != nil {
+		_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, err.Error(), true)
+		_ = st.AddEvent(ctx, runID, "error", "rpc_start_failed", err.Error(), nil)
+		return
+	}
+	_ = st.AddEvent(ctx, runID, "info", "rpc_started", "pi RPC process started", nil)
+	if err := client.Send(pirpc.PromptCommand("initial-prompt", req.Prompt)); err != nil {
+		_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, err.Error(), true)
+		_ = st.AddEvent(ctx, runID, "error", "rpc_prompt_failed", err.Error(), nil)
+		_ = client.Close()
+		return
+	}
+
+	succeeded := false
+	for {
+		select {
+		case frame := <-client.Frames():
+			if frame.Raw == nil {
+				continue
+			}
+			s.handleRPCFrame(ctx, st, runID, frame)
+			if frame.Type == "agent_end" {
+				succeeded = true
+				_ = client.Close()
+			}
+		case err := <-client.Errors():
+			if err != nil && !succeeded {
+				_ = st.AddEvent(ctx, runID, "warn", "rpc_client_error", err.Error(), nil)
+			}
+		case <-client.Done():
+			if succeeded {
+				_ = st.UpdateRun(ctx, runID, "succeeded", req.SessionPath, "", true)
+				_ = st.AddEvent(ctx, runID, "info", "run_succeeded", "RPC run completed", nil)
+			} else {
+				_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, "pi RPC process exited before agent_end", true)
+				_ = st.AddEvent(ctx, runID, "error", "run_failed", "pi RPC process exited before agent_end", nil)
+			}
+			return
+		case <-ctx.Done():
+			_ = client.Close()
+			_ = st.UpdateRun(ctx, runID, "cancelled", req.SessionPath, ctx.Err().Error(), true)
+			_ = st.AddEvent(ctx, runID, "warn", "run_cancelled", ctx.Err().Error(), nil)
+			return
+		}
+	}
+}
+
+func (s *Service) buildRPCCommandArgs(req StartRequest) (string, []string) {
+	if req.NoDocker {
+		return "pi", []string{"--mode", "rpc", "--session", req.SessionPath}
+	}
+	absIn, _ := filepath.Abs(req.InputDBPath)
+	absOut, _ := filepath.Abs(req.OutputDBPath)
+	absSess, _ := filepath.Abs(req.SessionPath)
+	_ = os.MkdirAll(filepath.Dir(absSess), 0o755)
+	// RPC mode requires an open stdin. Without docker -i, Docker closes stdin
+	// immediately and pi exits before it can receive the prompt command.
+	args := []string{"run", "--rm", "-i",
+		"--mount", "type=bind,src=" + absIn + ",dst=/data/input.db,readonly",
+		"--mount", "type=bind,src=" + absOut + ",dst=/data/output.db",
+		"--mount", "type=bind,src=" + filepath.Dir(absSess) + ",dst=/session"}
+	if req.PiHomePath != "" {
+		absPiHome, _ := filepath.Abs(req.PiHomePath)
+		piMount := "type=bind,src=" + absPiHome + ",dst=/root/.pi/agent"
+		if req.PiHomeReadOnly {
+			piMount += ",readonly"
+		}
+		args = append(args, "--mount", piMount)
+	}
+	args = append(args, req.AgentImage, "--mode", "rpc", "--session", "/session/"+filepath.Base(absSess))
+	return "docker", args
+}
+
+func (s *Service) handleRPCFrame(ctx context.Context, st *store.Store, runID string, frame pirpc.Frame) {
+	_ = st.AddRPCEvent(ctx, store.RPCEvent{RunID: runID, EventType: frame.Type, CorrelationID: firstNonEmpty(frame.ID, frame.Command), RawJSON: frame.Raw})
+	if frame.IsResponse() {
+		_ = st.AddEvent(ctx, runID, "debug", "rpc_response", "RPC command response: "+frame.Command, map[string]any{"id": frame.ID, "command": frame.Command})
+		return
+	}
+	switch frame.Type {
+	case "agent_start":
+		_ = st.AddEvent(ctx, runID, "info", "agent_start", "Agent started", nil)
+	case "agent_end":
+		_ = st.AddEvent(ctx, runID, "info", "agent_end", "Agent finished", nil)
+		for _, m := range messagesFromAgentEnd(runID, frame.Raw) {
+			_ = st.AddMessage(ctx, m)
+		}
+	case "message_end":
+		// Keep the raw message_end frame in rpc_events. For this first RPC slice,
+		// derived dashboard messages are inserted from agent_end to avoid duplicate
+		// transcript rows while we do not yet maintain streaming message upserts.
+		_ = st.AddEvent(ctx, runID, "debug", frame.Type, "pi RPC event: "+frame.Type, nil)
+	case "tool_execution_start", "tool_execution_update", "tool_execution_end", "turn_start", "turn_end", "message_start", "message_update", "queue_update", "compaction_start", "compaction_end", "auto_retry_start", "auto_retry_end", "extension_ui_request", "extension_error":
+		_ = st.AddEvent(ctx, runID, "debug", frame.Type, "pi RPC event: "+frame.Type, nil)
+	default:
+		_ = st.AddEvent(ctx, runID, "debug", "rpc_event", "pi RPC event: "+frame.Type, nil)
+	}
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 func (s *Service) buildCommand(ctx context.Context, req StartRequest) *exec.Cmd {

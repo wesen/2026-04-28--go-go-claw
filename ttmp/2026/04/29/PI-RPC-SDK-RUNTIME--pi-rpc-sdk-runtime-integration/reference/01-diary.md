@@ -29,6 +29,155 @@ WhenToUse: "Read before implementing RPC client, SDK worker, event mapping, stre
 
 This diary records the design work for the new `PI-RPC-SDK-RUNTIME` ticket. The goal is to move the Claw/pi runtime from opaque `pi --print` execution toward managed pi RPC/SDK integration with live structured events, better streaming, and explicit control commands.
 
+## Step 3: Wire opt-in RPC mode and validate a real Dockerized run
+
+This step connected the RPC primitives to the runtime without removing print mode. A new `pi_mode` request field and `--pi-mode` CLI flag allow a run to choose `print` or `rpc`. In RPC mode the runtime starts `pi --mode rpc`, sends the initial prompt over stdin, stores every RPC frame in `rpc_events`, maps basic lifecycle events into the dashboard events table, and derives final transcript messages from `agent_end`.
+
+The first real RPC smoke test exposed an important Docker detail: RPC mode requires an open stdin. Without `docker run -i`, Docker closes stdin immediately and pi exits before receiving the prompt. Adding `-i` to the Docker RPC command fixed the run.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 2)
+
+**Assistant interpretation:** Continue implementation by wiring the first usable RPC execution path, not just parser primitives.
+
+**Inferred user intent:** The user wants the documented RPC design to become a working, validated code path.
+
+**Commit (code):** pending at diary update time.
+
+### What I did
+
+- Added `PiMode string` to `runtime.StartRequest` with default `print`.
+- Added a Glazed CLI flag:
+  - `--pi-mode print|rpc`
+- Added `executeRPC` in `internal/runtime/runtime.go`.
+- Added Docker RPC command construction:
+
+```bash
+docker run --rm -i \
+  --mount type=bind,src=<input>,dst=/data/input.db,readonly \
+  --mount type=bind,src=<output>,dst=/data/output.db \
+  --mount type=bind,src=<session-dir>,dst=/session \
+  --mount type=bind,src=<pi-home>,dst=/root/.pi/agent \
+  claw-pi-agent:latest \
+  --mode rpc \
+  --session /session/session.jsonl
+```
+
+- Added `internal/runtime/rpc_mapping.go` for minimal conversion from RPC frames to final dashboard messages.
+- Added `GET /v1/runs/{run_id}/rpc-events` to inspect raw RPC frames through the API.
+- Ran a real smoke test:
+
+```bash
+go run ./cmd/claw-agent run start \
+  --input-db tmp/input.db \
+  --output-db tmp/rpc-output.db \
+  --session-path tmp/rpc-session.jsonl \
+  --pi-mode rpc \
+  --wait \
+  --prompt 'Use bash to run: sqlite3 /data/input.db "select name from project limit 1;". Then answer exactly: RPC MODE OK <name>' \
+  --output json
+```
+
+- Validated the output database contained:
+  - run status `succeeded`,
+  - raw RPC event types including `agent_start`, `message_update`, `tool_execution_start`, `tool_execution_update`, `tool_execution_end`, and `agent_end`,
+  - final dashboard messages for user, assistant, tool result, and final answer.
+- Validated the new API endpoint by serving on port `8877` and calling:
+
+```bash
+GET /v1/runs/<run-id>/rpc-events?limit=3
+GET /v1/runs/<run-id>/messages
+```
+
+### Why
+
+This establishes the first real bridge from the Go runtime to pi RPC mode. It keeps print mode as the stable default while proving that Dockerized RPC execution works and produces the structured events needed by the next dashboard iteration.
+
+### What worked
+
+- A real Dockerized pi RPC run completed successfully.
+- The runtime persisted every raw frame in `rpc_events`.
+- The smoke prompt successfully ran `sqlite3 /data/input.db` inside the container and returned `RPC MODE OK rpc-mode-smoke`.
+- The API could return raw RPC events as JSON.
+
+### What didn't work
+
+- The first RPC run failed with status `failed` and error `pi RPC process exited before agent_end`.
+- The output database showed only an `extension_ui_request` frame before the process exited.
+- Root cause: Docker closed stdin because the RPC docker command did not include `-i`.
+- Fix: add `-i` to `docker run` only for RPC mode.
+- A second issue produced duplicate messages because the mapper inserted messages from both `message_end` and `agent_end`. The current fix stores raw `message_end` frames but only derives transcript messages from `agent_end` until streaming upserts are implemented.
+
+### What I learned
+
+- RPC mode is viable in the current container image and mounted pi config setup.
+- Docker stdin handling is part of the RPC protocol boundary. If stdin is closed, RPC mode exits cleanly but prematurely.
+- `extension_ui_request` events can be frequent even for fire-and-forget notifications, so the dashboard should not treat every extension UI request as a blocking modal.
+
+### What was tricky to build
+
+The tricky part was deciding when to consider a run complete. In print mode, process exit means completion. In RPC mode, process exit can mean failure because the RPC server is long-lived. The current prototype treats `agent_end` as success and then closes the client. This is appropriate for one-prompt one-run semantics but will need to change when we support multi-prompt sessions.
+
+### What warrants a second pair of eyes
+
+- The client is killed after `agent_end`; this may surface as a benign process error internally. Review whether graceful stdin close or RPC abort/exit should be used instead.
+- Message derivation currently happens only from `agent_end`, so live assistant deltas are persisted raw but not yet upserted into `messages`.
+- The new `rpc-events` endpoint returns raw pi payloads. That is good for debugging but may need filtering or access control later.
+
+### What should be done in the future
+
+- Implement streaming message upserts from `message_update` and `message_end`.
+- Add `tool_executions` persistence for tool start/update/end events.
+- Add control endpoints for abort, steer, follow-up, and get_state.
+- Add SSE streaming so the browser does not need to poll raw events.
+
+### Code review instructions
+
+Review in this order:
+
+1. `internal/runtime/runtime.go` for mode selection and Docker RPC command construction.
+2. `internal/runtime/rpc_mapping.go` for minimal message derivation.
+3. `internal/api/server.go` for the raw RPC events endpoint.
+4. `internal/commands/root.go` for the `--pi-mode` CLI flag.
+
+Validate with:
+
+```bash
+go test ./...
+go run ./cmd/claw-agent run start --input-db tmp/input.db --output-db tmp/rpc-output.db --session-path tmp/rpc-session.jsonl --pi-mode rpc --wait --prompt 'Use bash to run: sqlite3 /data/input.db "select name from project limit 1;". Then answer exactly: RPC MODE OK <name>' --output json
+```
+
+### Technical details
+
+The runtime stores every RPC frame before mapping it:
+
+```go
+_ = st.AddRPCEvent(ctx, store.RPCEvent{
+    RunID: runID,
+    EventType: frame.Type,
+    CorrelationID: firstNonEmpty(frame.ID, frame.Command),
+    RawJSON: frame.Raw,
+})
+```
+
+The successful smoke test produced these event classes:
+
+```text
+agent_end
+agent_start
+extension_ui_request
+message_end
+message_start
+message_update
+response
+tool_execution_end
+tool_execution_start
+tool_execution_update
+turn_end
+turn_start
+```
+
 ## Step 2: Implement RPC JSONL primitives and raw event persistence
 
 This step began the implementation path described by the design guide. Instead of immediately changing the running Docker orchestration, it created the small, testable foundation needed for RPC mode: reading pi JSONL frames, writing pi commands, classifying response versus event frames, and storing raw RPC events in SQLite.

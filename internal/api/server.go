@@ -24,6 +24,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/runs/{id}", s.getRun)
 	mux.HandleFunc("GET /v1/runs/{id}/events", s.events)
 	mux.HandleFunc("GET /v1/runs/{id}/messages", s.messages)
+	mux.HandleFunc("GET /v1/runs/{id}/rpc-events", s.rpcEvents)
 	return mux
 }
 
@@ -111,6 +112,20 @@ func (s *Server) messages(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, map[string]any{"messages": rows})
+}
+func (s *Server) rpcEvents(w http.ResponseWriter, r *http.Request) {
+	st, err := runtime.OpenStore(s.outputDB(r))
+	if err != nil {
+		writeErr(w, 500, err)
+		return
+	}
+	defer st.Close()
+	rows, err := st.ListRPCEvents(r.Context(), r.PathValue("id"), after(r), limit(r))
+	if err != nil {
+		writeErr(w, 500, err)
+		return
+	}
+	writeJSON(w, 200, map[string]any{"rpc_events": rows})
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
