@@ -6,21 +6,21 @@ Frontend work is intentionally deferred. These tasks cover the backend contract 
 
 ## Phase 0 — Documentation and safety baseline
 
-- [ ] Record backend-only implementation scope in the ticket tasks.
-- [ ] Confirm git working tree and avoid staging unrelated files.
-- [ ] Keep the investigation diary updated after each implementation slice.
-- [ ] Commit the V2 architecture docs and backend task plan before code work.
+- [x] Record backend-only implementation scope in the ticket tasks.
+- [x] Confirm git working tree and avoid staging unrelated files.
+- [x] Keep the investigation diary updated after each implementation slice.
+- [x] Commit the V2 architecture docs and backend task plan before code work.
 
 ## Phase 1 — Protobuf schema and code generation
 
-- [ ] Create `proto/claw/dashboard/v1/dashboard.proto` with backend commands, events, timeline entities, and entity-wrapper UI events.
-- [ ] Add `buf.yaml` for the claw module.
-- [ ] Add `buf.gen.yaml` for Go protobuf generation into `internal/pb`.
-- [ ] Generate Go protobuf code via `buf generate`.
-- [ ] Add generated code to the repo and ensure it compiles.
-- [ ] Add or update `.gitignore` only if generation creates unwanted build artifacts.
-- [ ] Validate: `buf lint` and `go test ./...`.
-- [ ] Commit Phase 1.
+- [x] Create `proto/claw/dashboard/v1/dashboard.proto` with backend commands, events, timeline entities, and entity-wrapper UI events.
+- [x] Add `buf.yaml` for the claw module.
+- [x] Add `buf.gen.yaml` for Go protobuf generation into `internal/pb`.
+- [x] Generate Go protobuf code via `buf generate`.
+- [x] Add generated code to the repo and ensure it compiles.
+- [x] Add or update `.gitignore` only if generation creates unwanted build artifacts.
+- [x] Validate: `buf lint` and `go test ./...`.
+- [x] Commit Phase 1.
 
 ## Phase 2 — Dashboard package skeleton and schema registration
 

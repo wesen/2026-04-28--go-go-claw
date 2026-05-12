@@ -31,3 +31,12 @@ Replaced mixed frontend/backend tasks with a backend-only phased implementation 
 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/tasks.md — Backend-only phased task plan
 
+
+## 2026-05-12
+
+Phase 1 complete: added claw dashboard protobuf schema, buf config, generated Go protobuf code, and validated with buf lint plus go test ./....
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/proto/claw/dashboard/v1/dashboard.proto — Backend protobuf contract for dashboard commands
+

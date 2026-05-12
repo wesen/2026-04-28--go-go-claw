@@ -231,3 +231,74 @@ The task split needed to preserve legacy behavior while adding sessionstream. Th
 
 - Ticket task file: `tasks.md`
 - Current branch: `task/pi-agent-dashboard`
+
+## Step 4: Phase 1 Protobuf Schema and Go Generation
+
+This step implemented Phase 1 of the backend plan: the protobuf contract and Go code generation. The schema now exists in the repository and generated Go types compile with the existing backend.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 3)
+
+**Assistant interpretation:** Continue backend implementation task-by-task, keeping the diary and committing appropriate milestones.
+
+**Inferred user intent:** Land small, validated backend foundations before wiring sessionstream behavior.
+
+### What I did
+
+- Created `proto/claw/dashboard/v1/dashboard.proto`.
+- Added backend command messages: `StartRunCommand`, `StopRunCommand`, `AbortRunCommand`, `GetRunStateCommand`.
+- Added typed backend events for run lifecycle, agent lifecycle, text, thinking, tool execution, turns, bash execution, process output, and raw frame fallback.
+- Added timeline entity messages and entity-wrapper UI events.
+- Added `buf.yaml` and `buf.gen.yaml` for Go protobuf generation.
+- Ran `buf lint` and fixed the package-directory lint mismatch by excepting `PACKAGE_DIRECTORY_MATCH`, matching the repo's `proto/...` layout.
+- Ran `buf generate` and generated `internal/pb/proto/claw/dashboard/v1/dashboard.pb.go`.
+- Ran `go test ./...` successfully.
+- Marked Phase 0 and Phase 1 tasks complete.
+
+### Why
+
+The rest of the backend work depends on concrete `proto.Message` types. sessionstream validates payload types against registered protobuf prototypes, so schema generation has to land before schema registration and projection code.
+
+### What worked
+
+- `buf` and the remote Go plugin were available locally.
+- Generated code compiled without changing existing application code.
+- `go test ./...` passed after generation.
+
+### What didn't work
+
+- First `buf lint` failed with:
+  - `Files with package "claw.dashboard.v1" must be within a directory "claw/dashboard/v1" relative to root but were in directory "proto/claw/dashboard/v1".`
+- I fixed this by adding `PACKAGE_DIRECTORY_MATCH` to the lint exceptions in `buf.yaml`, consistent with the repo's chosen `proto/...` source layout.
+
+### What I learned
+
+- The project can keep generated Go code under `internal/pb/proto/...` using `paths=source_relative`, which mirrors the pinocchio layout.
+
+### What was tricky to build
+
+Choosing the proto field numbers matters because changing them later becomes a compatibility concern. I kept the V2 design's ordering and explicitly included `pi_mode`, process output, raw frames, and entity-wrapper UI events up front.
+
+### What warrants a second pair of eyes
+
+- Protobuf field names and numbering before downstream code depends on them.
+- Whether `ClawRawFrameEntity` should be included in all snapshots or only debug snapshots.
+
+### What should be done in the future
+
+- Phase 2 should add schema name constants and registry tests.
+- Consider TypeScript generation later when frontend work starts.
+
+### Code review instructions
+
+- Review `proto/claw/dashboard/v1/dashboard.proto` first.
+- Then inspect generated `internal/pb/proto/claw/dashboard/v1/dashboard.pb.go` only for package path sanity; do not hand-edit generated code.
+- Re-run `buf lint && buf generate && go test ./...`.
+
+### Technical details
+
+Commands run:
+
+- `buf lint` (failed first due to package directory match)
+- `buf lint && buf generate && find internal/pb -type f -maxdepth 8 | sort && go test ./...` (passed)
