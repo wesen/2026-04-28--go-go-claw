@@ -5,6 +5,26 @@ topics:
       description: Backend services
     - slug: websocket
       description: WebSocket lifecycle & events
+    - slug: dashboard
+      description: Dashboard UI for monitoring agent runs
+    - slug: os-core
+      description: go-go-os-frontend os-core desktop widget library
+    - slug: protobuf
+      description: Protocol Buffers for typed event schemas
+    - slug: react
+      description: React frontend framework
+    - slug: rtk-query
+      description: Redux Toolkit Query for REST API
+    - slug: sessionstream
+      description: Sessionstream event streaming substrate
+    - slug: storybook
+      description: Storybook for component development
+    - slug: streaming
+      description: Real-time event streaming
+    - slug: claw
+      description: Claw agent runtime and dashboard
+    - slug: pi-rpc
+      description: Pi CLI JSONL RPC mode and frame protocol
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes

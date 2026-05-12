@@ -1,0 +1,233 @@
+---
+title: Investigation Diary
+ticket: CLAW-STREAMING-DASHBOARD
+doc_type: reference
+status: active
+intent: long-term
+topics:
+  - sessionstream
+  - protobuf
+  - react
+  - rtk-query
+  - storybook
+  - streaming
+  - dashboard
+  - os-core
+created: "2026-05-12"
+---
+
+# Diary
+
+## Goal
+
+Chronological record of the investigation and design process for the streaming agent dashboard ticket (CLAW-STREAMING-DASHBOARD).
+
+## Step 1: Codebase Survey and Architecture Mapping
+
+This step maps the existing architecture of the go-go-claw project, the sessionstream framework, the pinocchio chatapp reference, the GEC-RAG coinvault reference, and the os-core/os-chat frontend packages. The goal is to produce an evidence-backed understanding of how each component works and how they fit together before designing the claw dashboard.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Create a new docmgr ticket to add a streaming agent dashboard to ./2026-04-28--go-go-claw/. We plan to use ./sessionstream/ (see an example in ./pinocchio/cmd/web-chat/ and its chatapp framework), with another example at /home/manuel/code/gec/2026-03-16--gec-rag. Analyze the situation, what the agent can emit in terms of streaming and how, the documentation that is relevant, if you need more documentation about a subject, and analyze also using protobuf for comm, a react / rtk-query / storybook based setup. Create a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet points and pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and then upload to remarkable. We also plan to use /home/manuel/code/wesen/go-go-golems/go-go-os-frontend os-core as a framework for UI (see package on npm : https://www.npmjs.com/package/@go-go-golems/os-core)"
+
+**Assistant interpretation:** Create a comprehensive intern-facing design doc for adding a streaming agent dashboard to go-go-claw, using sessionstream as the backend substrate, protobuf for typed events, and os-core + RTK Query + Storybook for the frontend.
+
+**Inferred user intent:** Produce a production-ready design that an intern can follow to implement a real-time streaming dashboard, with enough context that they don't need to reverse-engineer the existing codebases.
+
+### What I did
+
+- Read all core sessionstream Go packages: hub.go, types.go, schema.go, bus.go, handler.go, consumer.go, projection.go, fanout.go, hydration.go, ws/server.go.
+- Read the pinocchio cmd/web-chat implementation: main.go, app/server.go, projections.go, chat.proto.
+- Read the go-go-claw internals: runtime.go, rpc_mapping.go, rpc_client.go, jsonl.go, rpc_types.go, store.go, api/server.go.
+- Read the GEC-RAG coinvault proto and sessionstream handlers.
+- Read os-core package.json, index.ts, parts.ts, types.ts, and the desktop/features directory structure.
+- Read os-chat's conversation manager, ws manager, and timeline slice.
+- Read the docmgr, diary, remarkable-upload, and ticket-research skill files.
+
+### Why
+
+Need a complete understanding of all five layers (pi RPC, claw runtime, sessionstream, protobuf, React/os-core) before writing the design.
+
+### What worked
+
+- The sessionstream codebase is clean, well-documented, and the types are small enough to read in full.
+- The pinocchio web-chat is an excellent reference: it demonstrates the exact wiring pattern (schema registration → hub → projections → WebSocket → timeline slice).
+- The GEC-RAG coinvault shows how to add domain-specific protobuf entities beyond chat messages.
+
+### What didn't work
+
+- The os-core npm page (https://www.npmjs.com/package/@go-go-golems/os-core) is private/empty on the public registry — it's published to the GitHub npm registry. I had to read the local source instead.
+
+### What I learned
+
+- The pi RPC frame taxonomy is richer than the current claw mapping preserves. `message_update` carries structured content blocks (text, thinking, toolCall), but claw's current `handleRPCFrame` collapses everything to debug events.
+- The sessionstream WebSocket transport is already a `UIFanout`, so no custom fanout code is needed.
+- os-chat's `WsManager` and `ConversationManager` are reusable patterns that just need URL and event-name adaptation.
+- The `timelineSlice` from os-chat is the exact Redux pattern needed: `upsertEntity` with version-aware merge.
+
+### What was tricky to build
+
+- Determining the right granularity for the protobuf schema. Too fine (one event per pi content block type) vs. too coarse (a single `PiFrameEvent`). I chose a middle ground: explicit events for the most important frame types (`message_update` → `ClawAgentTextDelta`, `tool_execution_start` → `ClawToolExecutionStarted`) and a `ClawRawFrameEvent` catch-all for everything else.
+- Mapping the `message_update` content blocks, which can be a plain string or an array of typed blocks. The RPC bridge must parse both formats.
+
+### What warrants a second pair of eyes
+
+- The protobuf schema's field naming and numbering — once generated code is in use, changes are breaking.
+- The RPC bridge's frame dispatch logic — especially the `message_update` content block parsing.
+- The projection accumulation logic for text deltas — must read current entity from `TimelineView` and append, not overwrite.
+
+### What should be done in the future
+
+- Add explicit protobuf types for `compaction_start`/`compaction_end` if the dashboard needs to show compaction progress.
+- Consider a JavaScript SEM reducer runtime for runtime projection customization.
+- Consider the Watermill Redis bus path for multi-instance deployments.
+- Add auth/authorization once the dashboard is used beyond local labs.
+
+### Code review instructions
+
+- Start with the design doc at `ttmp/.../design/01-streaming-agent-dashboard-architecture-and-implementation-guide.md`.
+- Verify that the protobuf schema (section 5.3) covers all pi RPC frame types.
+- Verify that the projection pseudocode (section 5.5) correctly handles the `TimelineView` read-modify-write pattern.
+- Cross-reference the pi RPC frame types with `internal/pi/rpc_types.go` and `internal/runtime/rpc_mapping.go`.
+
+### Technical details
+
+- docmgr ticket: CLAW-STREAMING-DASHBOARD
+- Design doc path: `ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--.../design/01-streaming-agent-dashboard-architecture-and-implementation-guide.md`
+- Key Go packages examined: `sessionstream/pkg/sessionstream/*.go`, `pinocchio/cmd/web-chat/app/server.go`, `pinocchio/pkg/chatapp/projections.go`
+- Key TS files examined: `pinocchio/cmd/web-chat/web/src/ws/protocol.ts`, `pinocchio/cmd/web-chat/web/src/store/timelineSlice.ts`, `os-chat/src/chat/runtime/conversationManager.ts`, `os-chat/src/chat/ws/wsManager.ts`
+
+## Step 2: V2 Architecture Review and Big-Brother Corrections
+
+This step reviewed the first design document against a second independent draft and converted the useful differences into V2 architecture decisions. The goal was to reduce implementation risk before interns start coding, especially around session identity, projection consistency, protobuf message shape, and reconnect semantics.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Your little brothers were bothd oing a design. It's time for you the big brother to step in, and assess the design they are about to implement / how to improve it / what was good. 
+
+Assess, then update the document and upload to remarkable as v2"
+
+**Assistant interpretation:** Act as a senior reviewer, assess both draft designs, preserve what is good, correct weak spots, update the primary design document, and deliver a v2 PDF to reMarkable.
+
+**Inferred user intent:** Prevent the team from implementing a merely plausible design when a few architectural corrections can make the implementation clearer, safer, and easier to test.
+
+### What I did
+
+- Added a new V2 assessment section to the design doc explaining what was good, what changes, and why.
+- Updated the protobuf design to include:
+  - `run_id == session_id` as an invariant.
+  - `pi_mode` and `GetRunStateCommand`.
+  - separate run lifecycle (`ClawRunCreated`, `ClawRunStatusChanged`) and agent lifecycle (`ClawAgentStarted`, `ClawAgentEnded`) events.
+  - entity-wrapper UI events (`ClawRunUpsert`, `ClawMessageUpsert`, etc.).
+  - `ClawProcessOutput` and `ClawRawFrameEntity`/`ClawRawFrameUpsert` for debug and protocol-evolution safety.
+- Replaced the old flattened UI event model with entity-wrapper live upserts.
+- Added a shared pure projector pattern so UI and timeline projections cannot drift.
+- Updated the frame mapping table with lifecycle, raw-frame, coalescing, and dashboard-session notes.
+- Added open questions for reconnect replay depth, WebSocket command ingress, and os-chat import-vs-adapt strategy.
+
+### Why
+
+The first design had strong domain modeling but overcomplicated UI events with flattened deltas. The second design had simpler entity-wrapper UI events and better open questions. V2 keeps the stronger domain model while adopting the simpler and safer reducer contract.
+
+### What worked
+
+- The entity-wrapper UI event approach makes snapshots and live updates share the same frontend reducer path.
+- The shared projector pattern resolves a subtle sessionstream issue: both UI and timeline projections are computed before the store applies timeline changes.
+- The hybrid session model clarifies how the dashboard sidebar updates without subscribing to every run.
+
+### What didn't work
+
+- The original V1 design still had stale references to flattened UI event names (`ClawTextDeltaUpdate`, `ClawToolStatusUpdate`) after the schema change. I searched and removed those stale references.
+
+### What I learned
+
+- It is not enough to say "UI projection wraps entities"; because of sessionstream's ordering, the implementation must explicitly share projection logic.
+- Reconnect semantics must be stated precisely. The current WebSocket adapter snapshots state but does not replay missed UI deltas.
+
+### What was tricky to build
+
+The trickiest part was choosing where accumulation lives. V2 assigns accumulation to the backend projector/bridge, not the frontend reducer. The frontend reducer should upsert complete entity payloads; it should not concatenate token deltas itself. This makes reconnect snapshots, live UI updates, and Storybook examples all use the same entity shape.
+
+### What warrants a second pair of eyes
+
+- The protobuf field numbering in the revised schema.
+- Whether to include `ClawRawFrameEntity` in default timeline snapshots or gate it behind debug mode.
+- The hybrid dashboard-session + run-session model, especially how `ClawRunListChanged` is populated.
+
+### What should be done in the future
+
+- Decide if strict replay is required beyond snapshot hydration.
+- Decide if WebSocket command ingress should be designed after V1.
+- Evaluate whether os-chat is stable enough to import directly.
+
+### Code review instructions
+
+- Start with section 1.1 of the design document for V2 decisions.
+- Then review sections 5.3, 5.4, and 5.5 together; they now define the implementation contract.
+- Validate that implementation uses constants for all schema names and that projection tests assert UI/timeline parity.
+
+### Technical details
+
+- Updated design doc: `design/01-streaming-agent-dashboard-architecture-and-implementation-guide.md`
+- V2 upload name: `CLAW-STREAMING-DASHBOARD Streaming Agent Dashboard Design v2`
+
+## Step 3: Backend-Only Task Plan and Implementation Start
+
+This step narrows the ticket from full-stack design to a backend-only implementation plan. Frontend work remains documented in the architecture guide, but the actionable ticket tasks now focus on protobuf generation, sessionstream schema registration, projection logic, RPC frame mapping, runtime hooks, dashboard service wiring, HTTP/WebSocket routes, and CLI/server integration.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, Add detailed tasks split in phases to the ticket for all the backend work. We'll do frontend later. 
+
+Then work on them, task by task, keep a diary as you work (see skill), commit at appropriate intervals"
+
+**Assistant interpretation:** Replace broad mixed frontend/backend tasks with a backend-only phased task breakdown, then start implementing those tasks incrementally with diary updates and focused commits.
+
+**Inferred user intent:** Move from architecture into implementation while preserving auditability: each phase should be clear, testable, and committable.
+
+### What I did
+
+- Inspected the git state before editing.
+- Read the git commit workflow instructions.
+- Replaced `tasks.md` with backend-only phases 0 through 8.
+- Deferred all frontend tasks into a separate deferred section.
+
+### Why
+
+The existing task list still included React, Storybook, and os-core work. The user explicitly wants backend work first, so the ticket needed a task plan that an implementer can execute without jumping across frontend concerns.
+
+### What worked
+
+- The current repo already has a clean backend entrypoint (`internal/api`, `internal/runtime`, `internal/pi`, `internal/store`) that maps well to the backend phases.
+- `buf` and `protoc` are installed locally, so Phase 1 protobuf generation is feasible in this environment.
+
+### What didn't work
+
+- N/A so far.
+
+### What I learned
+
+- The parent workspace has a `go.work` including `./sessionstream`, which should make local sessionstream development possible, but `go.mod` still needs a proper `require` entry once imports are added.
+
+### What was tricky to build
+
+The task split needed to preserve legacy behavior while adding sessionstream. The key decision is to dual-write in the runtime observer phase rather than rewrite the runtime and store all at once.
+
+### What warrants a second pair of eyes
+
+- Whether Phase 5 observer hooks should live in `internal/runtime` or be entirely hidden behind `internal/dashboard` wrappers.
+- Whether Phase 6 should use the sessionstream SQLite hydration store or an in-memory store by default for first server integration.
+
+### What should be done in the future
+
+- After backend Phase 8, re-open frontend tasks as a new implementation pass.
+
+### Code review instructions
+
+- Review `tasks.md` first to understand the implementation order.
+- Ensure commits are phase-sized and do not mix frontend work into backend phases.
+
+### Technical details
+
+- Ticket task file: `tasks.md`
+- Current branch: `task/pi-agent-dashboard`

@@ -1,0 +1,33 @@
+# Changelog
+
+## 2026-05-12
+
+- Initial workspace created
+
+
+## 2026-05-12
+
+Created comprehensive design doc for streaming agent dashboard: protobuf schema, sessionstream hub integration, React/RTK Query/Storybook frontend, phased implementation plan. Created investigation diary with evidence-backed architecture mapping.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/design/01-streaming-agent-dashboard-architecture-and-implementation-guide.md — Primary design deliverable
+
+
+## 2026-05-12
+
+Updated design document to V2 after senior architecture review: added run_id==session_id invariant, hybrid dashboard/run sessions, entity-wrapper UI events, shared projector pattern, pi_mode/GetRunStateCommand, run-vs-agent lifecycle split, raw-frame entity, replay and os-chat reuse open questions.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/design/01-streaming-agent-dashboard-architecture-and-implementation-guide.md — V2 architecture review and schema corrections
+
+
+## 2026-05-12
+
+Replaced mixed frontend/backend tasks with a backend-only phased implementation plan and started implementation diary Step 3.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/tasks.md — Backend-only phased task plan
+
