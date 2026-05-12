@@ -24,12 +24,12 @@ Frontend work is intentionally deferred. These tasks cover the backend contract 
 
 ## Phase 2 — Dashboard package skeleton and schema registration
 
-- [ ] Add `github.com/go-go-golems/sessionstream` dependency to `go.mod`.
-- [ ] Add `internal/dashboard/names.go` with constants for command names, event names, UI event names, entity kinds, and dashboard session id.
-- [ ] Add `internal/dashboard/schema.go` that registers all generated protobuf command/event/UI/entity types with `sessionstream.SchemaRegistry`.
-- [ ] Add unit test `internal/dashboard/schema_test.go` verifying every name registers and decodes/marshals as expected.
-- [ ] Validate: `go test ./internal/dashboard ./...`.
-- [ ] Commit Phase 2.
+- [x] Add `github.com/go-go-golems/sessionstream` dependency to `go.mod`.
+- [x] Add `internal/dashboard/names.go` with constants for command names, event names, UI event names, entity kinds, and dashboard session id.
+- [x] Add `internal/dashboard/schema.go` that registers all generated protobuf command/event/UI/entity types with `sessionstream.SchemaRegistry`.
+- [x] Add unit test `internal/dashboard/schema_test.go` verifying every name registers and decodes/marshals as expected.
+- [x] Validate: `go test ./internal/dashboard ./...`.
+- [x] Commit Phase 2.
 
 ## Phase 3 — Shared projector and projection adapters
 

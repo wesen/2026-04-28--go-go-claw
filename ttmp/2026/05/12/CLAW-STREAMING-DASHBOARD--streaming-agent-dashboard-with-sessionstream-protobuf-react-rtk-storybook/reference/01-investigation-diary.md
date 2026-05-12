@@ -302,3 +302,87 @@ Commands run:
 
 - `buf lint` (failed first due to package directory match)
 - `buf lint && buf generate && find internal/pb -type f -maxdepth 8 | sort && go test ./...` (passed)
+
+## Step 5: Phase 2 Dashboard Schema Registration
+
+This step implemented the backend dashboard package skeleton for schema names and registration. The code now has one canonical place for command/event/UI-event/entity names and one function that populates a `sessionstream.SchemaRegistry` with every generated protobuf payload type.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 3)
+
+**Assistant interpretation:** Continue backend implementation task-by-task with tests and commits at phase boundaries.
+
+**Inferred user intent:** Build the sessionstream integration from typed, tested foundations rather than ad-hoc string literals.
+
+### What I did
+
+- Added `github.com/go-go-golems/sessionstream` as a Go dependency.
+- Chose `sessionstream v0.0.3` instead of `v0.0.5` to reduce unrelated dependency churn; `v0.0.5` pulled in a newer direct `glazed` requirement.
+- Created `internal/dashboard/names.go` with constants for:
+  - dashboard session id,
+  - command names,
+  - backend event names,
+  - UI event names,
+  - timeline entity kinds.
+- Created `internal/dashboard/schema.go` with `RegisterSchemas` and `NewSchemaRegistry`.
+- Created `internal/dashboard/schema_test.go` covering:
+  - all command schemas,
+  - all event schemas,
+  - all UI event schemas,
+  - all timeline entity schemas,
+  - nil registry rejection,
+  - command JSON decode,
+  - proto JSON marshal,
+  - clone behavior from the schema registry.
+- Ran `gofmt`.
+- Ran `go test ./internal/dashboard ./...` successfully.
+- Marked Phase 2 tasks complete.
+
+### Why
+
+The next phases depend on stable names and a populated schema registry. Centralizing names avoids brittle string literals in projectors, command handlers, and frame mappers.
+
+### What worked
+
+- The generated protobuf package imported cleanly from `internal/pb/proto/claw/dashboard/v1`.
+- `sessionstream.SchemaRegistry` provided the needed command/event/UI/entity registration and protojson helpers.
+- Tests verified JSON naming (`runId`, `inputDbPath`, `piMode`) through `DecodeCommandJSON`.
+
+### What didn't work
+
+- `go get github.com/go-go-golems/sessionstream@v0.0.5` initially caused broad dependency upgrades, including `glazed v1.2.7`. Since this repo already depends on `glazed v1.0.5`, I downgraded sessionstream to `v0.0.3`, which still contains the required APIs and avoids the direct glazed upgrade.
+- Some transitive dependency updates remain because sessionstream requires them (`go-sqlite3 v1.14.42`, `goldmark v1.8.2`, Watermill, protobuf).
+
+### What I learned
+
+- Published sessionstream versions have different dependency shapes than the local workspace copy. Choosing the smallest compatible version keeps this phase focused.
+
+### What was tricky to build
+
+Avoiding dependency noise was the tricky part. The first `go get` was functionally correct but too broad for a focused phase commit, so I checked published sessionstream versions and selected v0.0.3.
+
+### What warrants a second pair of eyes
+
+- Whether depending on sessionstream v0.0.3 is acceptable or whether the project should intentionally absorb v0.0.5 and its newer glazed dependency later.
+- Whether the constants should exactly match protobuf message names or use lower snake-case wire names; current design uses lower snake-case for commands and protobuf-style names for events/entities.
+
+### What should be done in the future
+
+- Phase 3 should implement the shared projector and parity tests using these constants.
+
+### Code review instructions
+
+- Review `internal/dashboard/names.go` first.
+- Review `internal/dashboard/schema.go` second and confirm every proto message is registered once.
+- Run `go test ./internal/dashboard ./...`.
+
+### Technical details
+
+Commands run:
+
+- `go get github.com/go-go-golems/sessionstream@v0.0.5` (too much dependency churn)
+- `go get github.com/go-go-golems/sessionstream@v0.0.3 ...` (reduced dependency churn)
+- `go mod tidy`
+- `gofmt -w internal/dashboard/names.go internal/dashboard/schema.go internal/dashboard/schema_test.go`
+- `go test ./internal/dashboard ./...`

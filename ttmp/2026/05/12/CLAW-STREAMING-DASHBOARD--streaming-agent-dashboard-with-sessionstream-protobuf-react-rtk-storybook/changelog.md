@@ -40,3 +40,12 @@ Phase 1 complete: added claw dashboard protobuf schema, buf config, generated Go
 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/proto/claw/dashboard/v1/dashboard.proto — Backend protobuf contract for dashboard commands
 
+
+## 2026-05-12
+
+Phase 2 complete: added dashboard schema name constants, schema registration, registry tests, and sessionstream dependency with validation via go test ./internal/dashboard ./....
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/schema.go — Registers dashboard protobuf payloads with sessionstream
+
