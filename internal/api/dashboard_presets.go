@@ -4,9 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"path/filepath"
 	"strings"
 
+	dashboardv1 "github.com/go-go-golems/claw-agent-runtime/internal/pb/proto/claw/dashboard/v1"
 	"github.com/go-go-golems/claw-agent-runtime/internal/presets"
+	sessionstream "github.com/go-go-golems/sessionstream/pkg/sessionstream"
 )
 
 func (s *Server) presetMaterializer() *presets.Materializer {
@@ -55,6 +58,10 @@ func (s *Server) previewPreset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) startPreset(w http.ResponseWriter, r *http.Request) {
+	if s == nil || s.dashboard == nil {
+		writeErrText(w, http.StatusServiceUnavailable, "dashboard service not initialized")
+		return
+	}
 	m := s.presetMaterializer()
 	presetID := strings.TrimSpace(r.PathValue("presetId"))
 	var req presets.StartPresetRunRequest
@@ -67,11 +74,28 @@ func (s *Server) startPreset(w http.ResponseWriter, r *http.Request) {
 		writePresetErr(w, err)
 		return
 	}
+	runID := result.RunID
+	cmd := &dashboardv1.StartRunCommand{
+		RunId:          runID,
+		InputDbPath:    result.InputDBPath,
+		OutputDbPath:   result.OutputDBPath,
+		AgentImage:     strings.TrimSpace(req.AgentImage),
+		Prompt:         result.Prompt,
+		SessionPath:    filepath.Join(filepath.Dir(result.PromptPath), "session.jsonl"),
+		PiHomePath:     strings.TrimSpace(req.PiHomePath),
+		PiHomeReadOnly: req.PiHomeReadOnly,
+		NoDocker:       req.NoDocker,
+		PiMode:         strings.TrimSpace(req.PiMode),
+	}
+	if err := s.dashboard.SubmitStartRun(r.Context(), sessionstream.SessionId(runID), cmd); err != nil {
+		writeErr(w, http.StatusBadRequest, err)
+		return
+	}
 	writeJSON(w, http.StatusAccepted, presets.StartPresetRunResponse{
-		SessionID: "",
-		RunID:     result.RunID,
+		SessionID: runID,
+		RunID:     runID,
 		Accepted:  true,
-		Status:    "materialized",
+		Status:    "starting",
 		Preset:    result.ToSummary(),
 	})
 }

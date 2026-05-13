@@ -164,20 +164,20 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 9 — Start-run integration
 
-- [ ] In `POST /api/dashboard/presets/{presetId}/start`, call materializer first.
-- [ ] Build `dashboardv1.StartRunCommand` using materialized `InputDBPath`, `OutputDBPath`, and rendered prompt.
-- [ ] Preserve `run_id == sessionstream.SessionId` invariant.
-- [ ] Support request options:
-  - [ ] `run_id`,
-  - [ ] `pi_mode`,
-  - [ ] `no_docker`,
-  - [ ] `agent_image`,
-  - [ ] optional `pi_home_path`/`pi_home_read_only` if needed.
-- [ ] Return existing dashboard session response plus preset materialization metadata.
-- [ ] Add integration test proving preset start creates DB files and returns `202` accepted.
+- [x] In `POST /api/dashboard/presets/{presetId}/start`, call materializer first.
+- [x] Build `dashboardv1.StartRunCommand` using materialized `InputDBPath`, `OutputDBPath`, and rendered prompt.
+- [x] Preserve `run_id == sessionstream.SessionId` invariant.
+- [x] Support request options:
+  - [x] `run_id`,
+  - [x] `pi_mode`,
+  - [x] `no_docker`,
+  - [x] `agent_image`,
+  - [x] optional `pi_home_path`/`pi_home_read_only` if needed.
+- [x] Return existing dashboard session response plus preset materialization metadata.
+- [x] Add integration test proving preset start creates DB files and returns `202` accepted.
 - [ ] Add WebSocket smoke test if feasible: subscribe to returned run id and verify snapshot frames.
-- [ ] Validate: `go test ./internal/api ./internal/dashboard ./internal/presets ./...`.
-- [ ] Commit Phase 9.
+- [x] Validate: `go test ./internal/api ./internal/dashboard ./internal/presets ./...`.
+- [x] Commit Phase 9.
 
 ## Phase 10 — Additional backend scenarios
 

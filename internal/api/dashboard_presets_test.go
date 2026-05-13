@@ -8,14 +8,20 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/go-go-golems/claw-agent-runtime/internal/dashboard"
 	"github.com/go-go-golems/claw-agent-runtime/internal/presets"
 	"github.com/go-go-golems/claw-agent-runtime/internal/runtime"
+	"github.com/go-go-golems/claw-agent-runtime/internal/store"
 	"github.com/stretchr/testify/require"
 )
 
 func TestDashboardPresetRoutesListDetailPreviewAndStart(t *testing.T) {
 	runsDir := t.TempDir()
-	srv := New(runtime.New(runsDir), WithPresetMaterializer(presets.NewMaterializer(runsDir, presets.DefaultCatalog())))
+	rt := runtime.New(runsDir)
+	dash, err := dashboard.NewService(dashboard.WithRuntime(rt))
+	require.NoError(t, err)
+	defer dash.Close()
+	srv := New(rt, WithDashboard(dash), WithPresetMaterializer(presets.NewMaterializer(runsDir, presets.DefaultCatalog())))
 	h := srv.Handler()
 
 	resp := doJSON(t, h, http.MethodGet, "/api/dashboard/presets", nil)
@@ -37,20 +43,34 @@ func TestDashboardPresetRoutesListDetailPreviewAndStart(t *testing.T) {
 	require.True(t, preview.Valid)
 	require.Contains(t, preview.RenderedPrompt, "Audit invoices now.")
 
-	resp = doJSON(t, h, http.MethodPost, "/api/dashboard/presets/invoice-audit-v1/start", map[string]any{"run_id": "api-run", "parameters": map[string]any{"task": "Audit via API."}})
+	resp = doJSON(t, h, http.MethodPost, "/api/dashboard/presets/invoice-audit-v1/start", map[string]any{"run_id": "api-run", "no_docker": true, "parameters": map[string]any{"task": "Audit via API."}})
 	require.Equal(t, http.StatusAccepted, resp.Code)
 	var start presets.StartPresetRunResponse
 	require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &start))
 	require.True(t, start.Accepted)
-	require.Equal(t, "materialized", start.Status)
+	require.Equal(t, "starting", start.Status)
 	require.Equal(t, "api-run", start.RunID)
-	require.FileExists(t, filepath.Join(runsDir, "preset-runs", "api-run", "input.db"))
-	require.FileExists(t, filepath.Join(runsDir, "preset-runs", "api-run", "output.db"))
+	require.Equal(t, "api-run", start.SessionID)
+	inputPath := filepath.Join(runsDir, "preset-runs", "api-run", "input.db")
+	outputPath := filepath.Join(runsDir, "preset-runs", "api-run", "output.db")
+	require.FileExists(t, inputPath)
+	require.FileExists(t, outputPath)
+	st, err := store.Open(outputPath)
+	require.NoError(t, err)
+	defer st.Close()
+	run, err := st.GetRun(t.Context(), "api-run")
+	require.NoError(t, err)
+	require.Equal(t, inputPath, run.InputDBPath)
+	require.Equal(t, outputPath, run.OutputDBPath)
 }
 
 func TestDashboardPresetRoutesErrors(t *testing.T) {
 	runsDir := t.TempDir()
-	srv := New(runtime.New(runsDir), WithPresetMaterializer(presets.NewMaterializer(runsDir, presets.DefaultCatalog())))
+	rt := runtime.New(runsDir)
+	dash, err := dashboard.NewService(dashboard.WithRuntime(rt))
+	require.NoError(t, err)
+	defer dash.Close()
+	srv := New(rt, WithDashboard(dash), WithPresetMaterializer(presets.NewMaterializer(runsDir, presets.DefaultCatalog())))
 	h := srv.Handler()
 
 	resp := doJSON(t, h, http.MethodGet, "/api/dashboard/presets/missing", nil)
@@ -60,9 +80,9 @@ func TestDashboardPresetRoutesErrors(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, resp.Code)
 	require.Contains(t, resp.Body.String(), "fieldErrors")
 
-	resp = doJSON(t, h, http.MethodPost, "/api/dashboard/presets/invoice-audit-v1/start", map[string]any{"run_id": "dup", "parameters": map[string]any{"task": "Audit."}})
+	resp = doJSON(t, h, http.MethodPost, "/api/dashboard/presets/invoice-audit-v1/start", map[string]any{"run_id": "dup", "no_docker": true, "parameters": map[string]any{"task": "Audit."}})
 	require.Equal(t, http.StatusAccepted, resp.Code)
-	resp = doJSON(t, h, http.MethodPost, "/api/dashboard/presets/invoice-audit-v1/start", map[string]any{"run_id": "dup", "parameters": map[string]any{"task": "Audit."}})
+	resp = doJSON(t, h, http.MethodPost, "/api/dashboard/presets/invoice-audit-v1/start", map[string]any{"run_id": "dup", "no_docker": true, "parameters": map[string]any{"task": "Audit."}})
 	require.Equal(t, http.StatusConflict, resp.Code)
 }
 
