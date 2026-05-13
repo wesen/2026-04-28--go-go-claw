@@ -243,29 +243,29 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 12 — Go protobuf adapter layer
 
-- [ ] Add `internal/presets/proto.go` or `internal/presets/adapter_proto.go`.
-- [ ] Implement domain → protobuf conversions:
-  - [ ] `Preset` → `presetv1.Preset`,
-  - [ ] `PresetSummary` → `presetv1.PresetSummary`,
-  - [ ] `DBSchema`/`TableSpec`/`ColumnSpec`/`IndexSpec`/`ViewSpec`,
-  - [ ] `PreviewResult`,
-  - [ ] `MaterializeResult`/`MaterializeSummary`,
-  - [ ] `FieldError`.
-- [ ] Implement protobuf request → domain conversions:
-  - [ ] `presetv1.PreviewRequest` → `presets.PreviewRequest`,
-  - [ ] `presetv1.StartPresetRunRequest` → `presets.StartPresetRunRequest` / `MaterializeRequest`,
-  - [ ] `google.protobuf.Struct` parameters → `map[string]any` accepted by existing validation.
-- [ ] Implement normalized parameter conversion back to `google.protobuf.Struct`.
-- [ ] Add helper functions for `google.protobuf.Value` defaults.
-- [ ] Add tests for conversion edge cases:
-  - [ ] string/textarea defaults,
-  - [ ] numeric defaults and JS-safe representation,
-  - [ ] booleans,
-  - [ ] select/multiselect arrays,
-  - [ ] date strings,
-  - [ ] field errors.
-- [ ] Validate: `go test ./internal/presets ./...`.
-- [ ] Commit Phase 12.
+- [x] Add `internal/presets/proto.go` or `internal/presets/adapter_proto.go`.
+- [x] Implement domain → protobuf conversions:
+  - [x] `Preset` → `presetv1.Preset`,
+  - [x] `PresetSummary` → `presetv1.PresetSummary`,
+  - [x] `DBSchema`/`TableSpec`/`ColumnSpec`/`IndexSpec`/`ViewSpec`,
+  - [x] `PreviewResult`,
+  - [x] `MaterializeResult`/`MaterializeSummary`,
+  - [x] `FieldError`.
+- [x] Implement protobuf request → domain conversions:
+  - [x] `presetv1.PreviewRequest` → `presets.PreviewRequest`,
+  - [x] `presetv1.StartPresetRunRequest` → `presets.StartPresetRunRequest` / `MaterializeRequest`,
+  - [x] `google.protobuf.Struct` parameters → `map[string]any` accepted by existing validation.
+- [x] Implement normalized parameter conversion back to `google.protobuf.Struct`.
+- [x] Add helper functions for `google.protobuf.Value` defaults.
+- [x] Add tests for conversion edge cases:
+  - [x] string/textarea defaults,
+  - [x] numeric defaults and JS-safe representation,
+  - [x] booleans,
+  - [x] select/multiselect arrays,
+  - [x] date strings,
+  - [x] field errors.
+- [x] Validate: `go test ./internal/presets ./...`.
+- [x] Commit Phase 12.
 
 ## Phase 13 — REST API migration to protojson payloads
 
