@@ -187,3 +187,12 @@ Cleanup: Removed backend-only legacy preset API DTO wrappers and old JSON DTO te
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/proto.go — Direct protobuf response adapters
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/types.go — Removed redundant API response DTOs
 
+
+## 2026-05-13
+
+Docs: Expanded protobuf API handoff with concrete frontend/backend integration sequence and acceptance checklist
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/design/02-protobuf-api-handoff-to-ui.md — Frontend/backend integration sequence
+

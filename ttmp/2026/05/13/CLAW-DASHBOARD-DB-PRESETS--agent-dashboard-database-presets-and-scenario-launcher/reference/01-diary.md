@@ -1665,3 +1665,76 @@ Command run:
 ```bash
 go test ./internal/presets ./internal/api ./...
 ```
+
+## Step 17: Frontend/Backend Integration Handoff Update
+
+This step updated the protobuf API handoff document with a concrete sequence for bringing the React frontend and Go backend together. The new section starts from `devctl up`, verifies the Vite proxy, describes RTK Query hook usage, explains preview/start behavior, and ends with selecting the returned `runId` so the existing sessionstream WebSocket path shows live progress.
+
+The document now also includes an acceptance checklist and known integration caveats so frontend implementers can validate the real backend path without guessing which pieces are mocked, protobuf-generated, or sessionstream-driven.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, how do we bring fronend and backend together now? can you update the handoff document?"
+
+**Assistant interpretation:** Explain the concrete integration path and update the existing UI handoff document with actionable steps.
+
+**Inferred user intent:** Give the frontend/UI team a practical runbook for switching from MSW/storybook work to the real backend preset endpoints and live sessionstream progress.
+
+### What I did
+
+- Updated `design/02-protobuf-api-handoff-to-ui.md`.
+- Added a new “Bringing frontend and backend together” section.
+- Documented:
+  - devctl fullstack/backend startup commands,
+  - Vite proxy smoke check,
+  - RTK Query hook usage,
+  - preview request/response handling,
+  - field error mapping,
+  - start request handling,
+  - selecting/subscribing to returned `runId`,
+  - generated artifact path display,
+  - sessionstream/WebSocket live progress behavior,
+  - Storybook/MSW vs real-backend testing boundaries.
+- Added an integration acceptance checklist.
+- Added known caveats around legacy generic errors, `Struct` form state, protobuf enum helpers, and avoiding hand-written mirror interfaces.
+
+### Why
+
+The backend contract is now ready, but the frontend team needs a concrete “how to wire it” guide rather than just endpoint definitions. This update bridges that gap.
+
+### What worked
+
+- The existing handoff doc already had endpoint examples, so the new integration section could focus on workflow and acceptance criteria.
+- The current frontend already has most hooks and MSW/protobuf infrastructure in place, so the doc can reference real file paths and hooks.
+
+### What didn't work
+
+- N/A; documentation-only update.
+
+### What I learned
+
+- The key integration concept to emphasize is that preset `/start` is not the progress channel; it returns the session id, then the existing dashboard WebSocket/sessionstream path carries progress.
+
+### What was tricky to build
+
+The tricky part was describing the boundary between Storybook/MSW design work and real backend integration. The doc now recommends keeping Storybook mocked and using the Vite app plus backend profile for live integration testing.
+
+### What warrants a second pair of eyes
+
+- Whether frontend implementers want the acceptance checklist mirrored into the UI ticket tasks.
+- Whether generic error normalization should be done before UI integration begins.
+
+### What should be done in the future
+
+- If the UI team asks for it, copy the acceptance checklist into `CLAW-DASHBOARD-PRESET-UI/tasks.md`.
+- Consider adding a short screenshot-based manual QA checklist after the first live integration pass.
+
+### Code review instructions
+
+- Review `design/02-protobuf-api-handoff-to-ui.md`, especially “Bringing frontend and backend together”.
+- Confirm the documented hook names match `web/src/services/dashboardApi.ts`.
+- Confirm the sessionstream invariant `sessionId == runId` remains true.
+
+### Technical details
+
+No code validation was needed; this was a documentation-only change.

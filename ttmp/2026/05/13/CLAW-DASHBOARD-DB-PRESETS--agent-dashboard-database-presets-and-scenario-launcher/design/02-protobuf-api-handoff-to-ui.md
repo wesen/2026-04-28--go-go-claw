@@ -67,6 +67,186 @@ transformResponse: (response: unknown) =>
 
 Do not normalize protobuf messages in Redux. Keep generated message shapes in RTK Query cache and derive widget props inside components.
 
+## Bringing frontend and backend together
+
+The integration goal is:
+
+```text
+ScenarioLauncher selection
+  -> preview endpoint
+  -> start endpoint
+  -> returned sessionId/runId selected in dashboard
+  -> existing sessionstream WebSocket shows live progress
+```
+
+Current backend status:
+
+- The backend exposes all preset endpoints under `/api/dashboard/presets`.
+- All three catalog presets are materializable and startable.
+- `/start` creates generated DB files and then launches through `dashboard.SubmitStartRun`.
+- Live progress uses the existing dashboard/sessionstream WebSocket path.
+- The response invariant is `sessionId == runId == sessionstream.SessionId`.
+
+Current frontend status:
+
+- `web/src/services/dashboardApi.ts` already has preset RTK Query endpoints.
+- Preset responses are decoded with generated protobuf schemas using `fromJson`.
+- `web/src/types/presets.ts` keeps small UI helpers around generated protobuf types.
+- `web/src/services/msw/presetFixtures.ts` and `presetHandlers.ts` are protobuf-shaped and Storybook-build validated.
+
+### Recommended integration sequence
+
+1. **Run backend and frontend together**
+
+   ```bash
+   devctl up --force --timeout 900s
+   ```
+
+   Or run backend only plus a separate frontend:
+
+   ```bash
+   devctl up --profile backend --force --timeout 900s
+   cd web && pnpm dev --host 127.0.0.1 --port 5173
+   ```
+
+2. **Confirm Vite proxy reaches backend**
+
+   In the browser app or terminal:
+
+   ```bash
+   curl -s http://127.0.0.1:5173/api/dashboard/presets | jq '.presets[].id'
+   ```
+
+   Expected ids:
+
+   ```text
+   inventory-reorder-v1
+   invoice-audit-v1
+   support-triage-v1
+   ```
+
+3. **Use RTK Query preset hooks in the launcher**
+
+   The app-level flow should use:
+
+   ```ts
+   const { data: presetList, isLoading } = useGetPresetsQuery();
+   const [previewPreset] = usePreviewPresetMutation();
+   const [startPresetRun] = useStartPresetRunMutation();
+   ```
+
+   Pass `presetList?.presets ?? []` into `ScenarioLauncher`.
+
+4. **Preview with plain form-state parameters**
+
+   UI form state should remain a plain object:
+
+   ```ts
+   Record<string, unknown>
+   ```
+
+   Send it as protojson-compatible JSON:
+
+   ```ts
+   await previewPreset({
+     presetId,
+     body: { parameters },
+   }).unwrap();
+   ```
+
+   RTK Query decodes the response with `fromJson(PreviewResultSchema, ...)`.
+
+5. **Render preview errors and summaries**
+
+   Preview validation failures return HTTP `400` but still have `PreviewResult` shape:
+
+   ```text
+   valid: false
+   fieldErrors: [{ field, code, message }]
+   inputSummary/outputSummary present when available
+   ```
+
+   The UI should map `fieldErrors` by `field` and show them next to matching `ParameterField` controls.
+
+6. **Start the preset run**
+
+   Start with the same parameter object:
+
+   ```ts
+   const result = await startPresetRun({
+     presetId,
+     body: {
+       parameters,
+       piMode: 'rpc',
+       noDocker: false,
+     },
+   }).unwrap();
+   ```
+
+   Optional request fields:
+
+   - `runId`
+   - `agentImage`
+   - `piMode`
+   - `noDocker`
+   - `piHomePath`
+   - `piHomeReadOnly`
+
+7. **Select the returned run/session**
+
+   After start succeeds:
+
+   ```ts
+   wsManager.selectRun(result.runId, dispatch);
+   ```
+
+   Use `result.sessionId` and `result.runId` interchangeably for subscription identity; they are intentionally equal.
+
+8. **Show generated artifact paths**
+
+   `result.preset` contains:
+
+   - `inputDbPath`
+   - `outputDbPath`
+   - `presetJsonPath`
+   - `promptPath`
+
+   Show these in a compact debug/details panel so designers and operators can verify the generated run directory.
+
+9. **Rely on the existing WebSocket for live progress**
+
+   Do not poll preset endpoints after start. The live timeline comes from:
+
+   ```text
+   GET /api/dashboard/ws
+   ```
+
+   The returned `runId` should become the active dashboard run, and the existing WebSocket manager/reducer should process sessionstream events.
+
+10. **Switch Storybook/MSW to backend only when needed**
+
+   Storybook should continue using MSW for design work. For backend integration testing, use the Vite app with the backend profile instead of trying to make Storybook hit the live backend.
+
+### Integration acceptance checklist
+
+- [ ] `GET /api/dashboard/presets` from the Vite app returns the three preset ids.
+- [ ] Scenario cards render from generated protobuf `PresetSummary` values.
+- [ ] Selecting Invoice Audit populates parameter defaults.
+- [ ] Preview returns `PreviewResult.valid === true` and displays input/output summaries.
+- [ ] Empty required `task` displays a field-level validation error.
+- [ ] Start returns `accepted === true`, `status === "starting"`, and `sessionId === runId`.
+- [ ] Generated artifact paths are visible in the UI or debug pane.
+- [ ] The returned run becomes selected in the dashboard.
+- [ ] WebSocket/sessionstream updates appear in the existing timeline/run list.
+- [ ] Duplicate `runId` conflicts are displayed as a user-visible error.
+
+### Known integration caveats
+
+- Generic non-preview errors may still be legacy `{ "error": "..." }` JSON rather than protobuf `PresetApiError`. The UI should handle both a top-level `error` string and protobuf `fieldErrors`.
+- `google.protobuf.Struct` parameters decode as plain JS objects; keep form state plain and avoid trying to store generated `Struct` messages in component state.
+- Generated protobuf enum values are numeric after `fromJson`; use UI helpers such as `parameterTypeName` and `difficultyLabel` instead of comparing strings directly.
+- Do not reintroduce hand-written 1:1 API mirror interfaces for preset responses.
+
 ## Endpoints
 
 Base path:
