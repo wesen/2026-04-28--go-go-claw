@@ -7,6 +7,8 @@ DocType: ""
 Intent: ""
 Owners: []
 RelatedFiles:
+    - Path: .devctl.yaml
+      Note: devctl profiles (commit 324f50a)
     - Path: internal/api/dashboard.go
       Note: Dashboard HTTP handlers added in Phase 7 (commit 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2)
     - Path: internal/api/dashboard_ws_test.go
@@ -17,6 +19,8 @@ RelatedFiles:
       Note: |-
         Serve command initializes dashboard service (commit 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2)
         Glazed serve command flags and dashboard DB/DSN wiring (commit a09e8265ee38b16de9a000dd9f9eae4c20640a5b)
+    - Path: scripts/devctl-plugin.py
+      Note: devctl profile-aware plugin (commit 324f50a)
     - Path: ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/design/02-frontend-designer-handoff.md
       Note: Frontend handoff written after backend route/serve completion
     - Path: web/src/app/macos1-bridge.css
@@ -31,6 +35,7 @@ LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 
 
@@ -1443,4 +1448,119 @@ Commands run:
 ```bash
 gofmt -w internal/api/dashboard_ws_test.go
 go test ./internal/api ./...
+```
+
+## Step 17: devctl Profiles for Full Stack, Backend, and Storybook
+
+This step replaced the older backend-only devctl setup with profile-aware orchestration for the real dashboard development modes. The default `fullstack` profile now runs both the Go backend and the Vite dashboard frontend, while the new `storybook` profile runs Storybook alone against MSW mocks.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Create a devctl setup, with a profile for storybook as well. (see skill)"
+
+**Assistant interpretation:** Update the repository's devctl integration following the devctl plugin-authoring skill: read the installed devctl docs, add profiles, extend the plugin to plan services for fullstack/backend/storybook modes, validate the plan, and document the workflow.
+
+**Inferred user intent:** Make the project easy to run with one command in multiple local modes: real full-stack dashboard development and isolated Storybook design/development.
+
+**Commit (code):** 324f50a — "Add devctl fullstack and storybook profiles"
+
+### What I did
+
+- Read the devctl skill and installed docs:
+  - `devctl help --all`,
+  - `devctl help user-guide`,
+  - `devctl help scripting-guide`,
+  - `devctl help plugin-authoring`,
+  - `devctl help profiles-guide`.
+- Updated `.devctl.yaml` with profile support:
+  - `fullstack` (active default): backend + Vite frontend,
+  - `backend`: backend API/WebSocket server only,
+  - `storybook`: Storybook only.
+- Reworked `scripts/devctl-plugin.py`:
+  - added `CLAW_DEVCTL_MODE` mode selection,
+  - added `CLAW_WEB_PORT` and `CLAW_STORYBOOK_PORT`,
+  - added `CLAW_DASHBOARD_DB`,
+  - added `prepare.run` for `pnpm install --frozen-lockfile` when web assets are needed,
+  - made validation mode-aware (backend tools vs web/storybook tools),
+  - made build mode-aware (`go test`, optional docker build, web typecheck),
+  - planned `claw-dashboard`, `claw-web`, and `claw-storybook` services as appropriate.
+- Updated `web/vite.config.ts` so the dev proxy target can be configured via `VITE_BACKEND_TARGET`, while still defaulting to `http://127.0.0.1:8787`.
+- Updated `DEVCTL.md` with the new profile workflow, URLs, logs commands, override examples, and smoke-test commands.
+- Updated `.gitignore` for `.devctl.override.yaml`, `__pycache__/`, and `*.pyc`.
+- Validated:
+  - `python3 -m py_compile scripts/devctl-plugin.py`,
+  - `devctl profiles list`,
+  - `devctl profiles active`,
+  - `devctl plugins list`,
+  - `devctl plan --timeout 60s`,
+  - `devctl plan --profile storybook --timeout 60s`,
+  - `go test ./...`,
+  - `web npx tsc --noEmit`,
+  - `web pnpm build`.
+
+### Why
+
+The previous devctl setup started only the backend dashboard service. After adding the React frontend and Storybook, local development needs distinct workflows: full-stack app development, backend-only API testing, and Storybook-only component design. devctl profiles are the correct way to model those modes.
+
+### What worked
+
+- devctl profile env cleanly selects behavior inside a single repo plugin.
+- `launch.plan` can return different supervised service sets based on profile mode.
+- The storybook profile plans only one service and does not require Docker or the Go backend.
+- Vite proxy target is now configurable, which makes non-default backend ports possible through `.devctl.override.yaml`.
+
+### What didn't work
+
+- I initially ran TypeScript from the repository root with `npx tsc -p web/tsconfig.json --noEmit`; because TypeScript is installed under `web/node_modules`, this invoked the wrong `npx` path and failed with:
+
+```text
+This is not the tsc command you are looking for
+```
+
+I fixed validation by running from `web/` with `npx tsc --noEmit`.
+
+### What I learned
+
+- devctl profiles select plugins and inject profile env before plugin startup. A single plugin can therefore support multiple modes without duplicating plugin definitions.
+- `devctl plan` does not run validation/build/prepare; it is ideal for checking `config.mutate` and `launch.plan` quickly without side effects.
+- Plugin stdout discipline remains important even for Python scripts that run subprocesses; all subprocess output is logged to stderr through the plugin's `log()` helper.
+
+### What was tricky to build
+
+The tricky part was keeping modes distinct without making the plugin too clever. Backend mode should not require pnpm; storybook mode should not require Docker; fullstack mode should include both backend and web. The helper functions `mode_services()` and `needs_web()` keep those branches explicit.
+
+### What warrants a second pair of eyes
+
+- Whether fullstack should run `make docker-build` by default. It preserves the previous devctl behavior, but it can be slow; developers can override with `CLAW_DEVCTL_DOCKER_BUILD=0`.
+- Whether `prepare.run` should always run `pnpm install --frozen-lockfile` or only when `web/node_modules` is absent.
+- Whether the default active profile should be `fullstack` or `backend` for this repository.
+
+### What should be done in the future
+
+- Run `devctl up --profile storybook --force` after stopping any manually started Storybook sessions on port 6009.
+- Add dynamic devctl commands for common smoke tests (healthz, WebSocket subscribe, start demo run).
+- Consider a `web` profile for Vite-only frontend development against an externally managed backend.
+
+### Code review instructions
+
+- Review `.devctl.yaml` first to confirm profile env and service modes.
+- Review `scripts/devctl-plugin.py` for stdout protocol cleanliness and mode-aware validation/build/launch behavior.
+- Review `DEVCTL.md` for operator workflow accuracy.
+- Validate with:
+  - `devctl profiles list`,
+  - `devctl plan`,
+  - `devctl plan --profile storybook`,
+  - `go test ./...`,
+  - `cd web && npx tsc --noEmit && pnpm build`.
+
+### Technical details
+
+Useful commands:
+
+```bash
+devctl up --force --timeout 900s
+devctl up --profile backend --force --timeout 900s
+devctl up --profile storybook --force --timeout 300s
+devctl logs --service claw-web --follow
+devctl logs --service claw-storybook --follow
 ```
