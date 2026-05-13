@@ -75,6 +75,43 @@ printf '{"type":"subscribe","sessionId":"demo-run","sinceOrdinal":"0"}\n' \
   | websocat --max-messages-rev 3 ws://127.0.0.1:8787/api/dashboard/ws
 ```
 
+Preset API smoke checks:
+
+```bash
+# List protobuf-shaped preset catalog JSON.
+curl -s http://127.0.0.1:8787/api/dashboard/presets | jq '.presets[].id'
+
+# Preview the Invoice Audit prompt/schema without creating files.
+curl -s -X POST http://127.0.0.1:8787/api/dashboard/presets/invoice-audit-v1/preview \
+  -H 'Content-Type: application/json' \
+  -d '{"parameters":{"task":"Find overdue invoices above $750.","minimumAmountCents":75000}}' \
+  | jq '{valid, presetId, renderedPrompt: (.renderedPrompt | length), fieldErrors}'
+
+# Start a real dashboard/sessionstream run from generated preset DBs.
+# The response runId is also the sessionstream sessionId.
+curl -s -X POST http://127.0.0.1:8787/api/dashboard/presets/invoice-audit-v1/start \
+  -H 'Content-Type: application/json' \
+  -d '{"runId":"invoice-demo-001","parameters":{"task":"Find overdue invoices above $750.","minimumAmountCents":75000},"piMode":"rpc"}' \
+  | jq
+
+# Subscribe to live progress for the returned run/session id.
+printf '{"type":"subscribe","sessionId":"invoice-demo-001","sinceOrdinal":"0"}\n' \
+  | websocat --max-messages-rev 5 ws://127.0.0.1:8787/api/dashboard/ws
+```
+
+Generated preset run layout:
+
+```text
+.claw-runs/devctl/preset-runs/{runId}/
+  input.db      # deterministic scenario input data
+  output.db     # Claw run-log schema + preset provenance + scenario output tables
+  preset.json   # materialization metadata for debugging
+  prompt.md     # rendered prompt sent to pi
+  session.jsonl # pi session log path used by the runtime
+```
+
+Cleanup policy: generated preset runs are disposable local artifacts under `.claw-runs/`. Remove individual run directories or the whole `.claw-runs/devctl/preset-runs/` tree when you want a fresh scenario set. Reusing an existing `runId` returns a conflict unless overwrite support is added later.
+
 ## Storybook profile
 
 ```bash

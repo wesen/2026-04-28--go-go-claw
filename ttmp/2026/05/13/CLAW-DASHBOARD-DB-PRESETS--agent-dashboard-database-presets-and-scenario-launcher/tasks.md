@@ -357,12 +357,12 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 18 — Operational/devctl smoke support
 
-- [ ] Add devctl dynamic command or documented runbook for preset list/preview/start smoke tests.
-- [ ] Add backend-only curl examples to `DEVCTL.md` or ticket playbook.
+- [x] Add devctl dynamic command or documented runbook for preset list/preview/start smoke tests.
+- [x] Add backend-only curl examples to `DEVCTL.md` or ticket playbook.
 - [ ] Verify with `devctl up --profile backend --force` and curl commands if feasible.
-- [ ] Document generated DB file layout and cleanup policy.
-- [ ] Validate: `go test ./...`.
-- [ ] Commit Phase 18.
+- [x] Document generated DB file layout and cleanup policy.
+- [x] Validate: `go test ./...`.
+- [x] Commit Phase 18.
 
 ## Phase 19 — Backend handoff to UI ticket
 
