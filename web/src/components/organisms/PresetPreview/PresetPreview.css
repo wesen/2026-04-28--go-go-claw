@@ -35,6 +35,13 @@
   font-size: 11px;
 }
 
+.preset-preview__field-errors {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 10px;
+  list-style: disc;
+}
+
 .preset-preview__warnings {
   margin-bottom: 6px;
 }

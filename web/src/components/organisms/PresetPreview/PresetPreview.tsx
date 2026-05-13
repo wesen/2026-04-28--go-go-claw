@@ -26,6 +26,13 @@ export function PresetPreview({ preview, loading = false }: PresetPreviewProps) 
       {!preview.valid && (
         <div className="preset-preview__invalid">
           <span>⚠ Invalid parameters</span>
+          {preview.fieldErrors.length > 0 && (
+            <ul className="preset-preview__field-errors">
+              {preview.fieldErrors.map((fe, i) => (
+                <li key={i}>{fe.field}: {fe.message}</li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
