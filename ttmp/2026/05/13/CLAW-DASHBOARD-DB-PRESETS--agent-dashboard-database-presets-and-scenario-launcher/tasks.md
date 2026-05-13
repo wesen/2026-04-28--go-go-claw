@@ -88,29 +88,29 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 5 — Invoice Audit materializer
 
-- [ ] Add `internal/presets/scenarios/invoice_audit.go` or equivalent file.
-- [ ] Define input schema tables:
-  - [ ] `customers`,
-  - [ ] `contacts`,
-  - [ ] `invoices`,
-  - [ ] `payments`,
-  - [ ] `notes`.
-- [ ] Define output schema tables:
-  - [ ] `findings`,
-  - [ ] `recommended_actions`,
-  - [ ] `email_drafts`,
-  - [ ] `agent_notes`.
-- [ ] Add deterministic seed data with edge cases:
-  - [ ] paid invoices,
-  - [ ] overdue invoices above threshold,
-  - [ ] overdue invoices below threshold,
-  - [ ] disputed invoices,
-  - [ ] missing primary contact,
-  - [ ] high-risk customer notes.
-- [ ] Implement seed generation influenced by parameters where useful.
-- [ ] Add tests checking row counts and representative edge-case rows.
-- [ ] Validate: `go test ./internal/presets ./...`.
-- [ ] Commit Phase 5.
+- [x] Add `internal/presets/scenarios/invoice_audit.go` or equivalent file.
+- [x] Define input schema tables:
+  - [x] `customers`,
+  - [x] `contacts`,
+  - [x] `invoices`,
+  - [x] `payments`,
+  - [x] `notes`.
+- [x] Define output schema tables:
+  - [x] `findings`,
+  - [x] `recommended_actions`,
+  - [x] `email_drafts`,
+  - [x] `agent_notes`.
+- [x] Add deterministic seed data with edge cases:
+  - [x] paid invoices,
+  - [x] overdue invoices above threshold,
+  - [x] overdue invoices below threshold,
+  - [x] disputed invoices,
+  - [x] missing primary contact,
+  - [x] high-risk customer notes.
+- [x] Implement seed generation influenced by parameters where useful.
+- [x] Add tests checking row counts and representative edge-case rows.
+- [x] Validate: `go test ./internal/presets ./...`.
+- [x] Commit Phase 5.
 
 ## Phase 6 — Output DB initialization and run-log schema integration
 
