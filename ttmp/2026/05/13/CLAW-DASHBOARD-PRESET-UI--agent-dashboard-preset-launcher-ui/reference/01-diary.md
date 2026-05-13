@@ -263,3 +263,86 @@ The text wrapping bug was subtle. I added `overflow-wrap: break-word` and `overf
 ### Technical details
 
 Commit: `1369345`
+
+## Step 4: Verify Protobuf Migration — UI Components Work with Generated Types
+
+This step verified that the protobuf migration done by the backend team (commits `edd3cb6` through `a2ac07c`) is fully wired into the frontend. The handoff doc (`design/02-protobuf-api-handoff-to-ui.md`) specified that UI components should use generated protobuf types with `fromJson` decoding at the RTK Query boundary. I confirmed this is already done and added `fieldErrors` display to `PresetPreview`.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Ok, let's work on @2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/design/02-protobuf-api-handoff-to-ui.md ... commit at appropriate intervals, keep a diary"
+
+**Assistant interpretation:** Read the protobuf API handoff doc, verify the frontend migration is complete, fix any gaps between the handoff spec and actual implementation, commit and diary.
+
+**Inferred user intent:** Ensure the UI is correctly consuming the protobuf-generated types and the handoff contract is honored.
+
+**Commit (code):** 2d5ef43 — "feat(web): show protobuf fieldErrors in PresetPreview invalid state"
+
+### What I did
+
+- Read the protobuf handoff doc thoroughly
+- Verified the proto schema (`proto/claw/presets/v1/presets.proto`) and generated TS (`web/src/pb/proto/claw/presets/v1/presets_pb.ts`)
+- Confirmed `types/presets.ts` re-exports generated types with backward-compatible aliases (`PresetPreviewResponse` → `PreviewResult`, etc.)
+- Confirmed `dashboardApi.ts` uses `fromJson()` in `transformResponse` for all preset endpoints
+- Confirmed MSW fixtures use `fromJson(PresetListResponseSchema, rawJson)` to produce protobuf-typed fixtures
+- Confirmed `ParameterField` uses `parameterTypeName()` to map protobuf `ParameterType` enum to string
+- Confirmed `ScenarioCard` uses `difficultyLabel()` to map protobuf `Difficulty` enum to display strings
+- Fixed `PresetPreview` to display `fieldErrors` (protobuf `FieldError[]`) when `valid=false`, instead of just a generic banner
+- Added CSS for the field errors list
+
+### Why
+
+The handoff doc specifies that validation errors come back as `fieldErrors` (array of `{field, code, message}`). The old `PresetPreview` only showed "⚠ Invalid parameters" — it should show which specific fields failed.
+
+### What worked
+
+- `tsc --noEmit` passes clean
+- Storybook renders all stories correctly with protobuf-typed data
+- The full flow (select → fill → preview → start) works end-to-end
+- The `fromJson`/`toJson` integration at the RTK Query boundary is clean
+
+### What didn't work
+
+- Storybook process died during the session (stale HMR), required restart
+
+### What I learned
+
+- The backend team already completed a thorough protobuf migration (10+ commits). The handoff doc accurately describes what was done.
+- The key architectural decision: protobuf messages stay in RTK Query cache, components derive props from them. No normalization in Redux.
+- `fromJson` handles protojson (lowerCamelCase) automatically, so the JSON shape matches what components expect.
+
+### What was tricky to build
+
+Nothing tricky in this step — the migration was already done. The only gap was `PresetPreview` not showing individual `fieldErrors`.
+
+### What warrants a second pair of eyes
+
+- The `defaultValue` field in protobuf `ParameterSpec` is `google.protobuf.Value` (a JSON value), not a plain TypeScript primitive. The `buildInitialValues` helper accesses `p.defaultValue` directly. Verify this works when the backend sends `null` vs `undefined` vs missing.
+- The MSW fixtures use raw protojson objects with string enum values like `'DIFFICULTY_MEDIUM'`. Verify this matches what the real backend sends.
+
+### What should be done in the future
+
+- Test against real backend (`devctl up --profile fullstack`) to verify protojson shapes match exactly
+- Add error boundary for `fromJson` parse failures in RTK Query transforms
+- Consider adding `PresetDetailResponse` usage for richer preset detail views
+
+### Code review instructions
+
+- Review `web/src/types/presets.ts` — re-exports with aliases, helper functions
+- Review `web/src/services/dashboardApi.ts` — `transformResponse: fromJson(...)` pattern
+- Review `web/src/services/msw/presetFixtures.ts` — raw protojson fixtures
+- Review `web/src/components/organisms/PresetPreview/PresetPreview.tsx` — fieldErrors display
+- Run `cd web && npx tsc --noEmit`
+
+### Technical details
+
+Commit: `2d5ef43`
+
+Key protobuf types used by UI:
+```text
+PresetSummary    — catalog card data
+ParameterSpec    — form field definition (type is ParameterType enum)
+PreviewResult    — preview response (valid, warnings, fieldErrors, inputSummary, outputSummary)
+StartPresetRunResponse — run start result (sessionId, runId, preset with MaterializeSummary)
+FieldError       — validation error (field, code, message)
+```

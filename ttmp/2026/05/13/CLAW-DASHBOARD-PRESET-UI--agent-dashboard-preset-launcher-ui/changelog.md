@@ -32,3 +32,15 @@ Steps 2-3: Built complete preset UI component library (types, MSW fixtures/handl
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/services/msw/presetHandlers.ts — MSW preset handlers
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/types/presets.ts — Preset TypeScript types
 
+
+## 2026-05-13
+
+Step 4: Verified protobuf migration — all UI components work with generated protobuf types (PresetSummary, ParameterSpec, PreviewResult, etc). RTK Query uses fromJson transformResponse. MSW fixtures use protobuf schemas. Added fieldErrors display in PresetPreview. Commit: 2d5ef43
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/organisms/PresetPreview/PresetPreview.tsx — Now shows protobuf fieldErrors on invalid preview
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/services/dashboardApi.ts — RTK Query with fromJson transformResponse for protobuf endpoints
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/services/msw/presetFixtures.ts — MSW fixtures using fromJson/toJson with protobuf schemas
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/types/presets.ts — Re-exports protobuf generated types with UI aliases and helpers
+
