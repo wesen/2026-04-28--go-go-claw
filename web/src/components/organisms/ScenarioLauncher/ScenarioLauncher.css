@@ -1,0 +1,150 @@
+.scenario-launcher {
+  display: flex;
+  gap: 12px;
+  font-family: var(--hc-font-family, monospace);
+  font-size: 12px;
+  color: var(--hc-color-fg, #000);
+}
+
+.scenario-launcher--loading {
+  padding: 24px;
+  text-align: center;
+  opacity: 0.6;
+  font-style: italic;
+}
+
+/* Catalog sidebar */
+.scenario-launcher__catalog {
+  min-width: 180px;
+  max-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.scenario-launcher__category-heading {
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 0;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--hc-color-border, #000);
+  opacity: 0.6;
+}
+
+.scenario-launcher__category {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Form area */
+.scenario-launcher__form-area {
+  flex: 1;
+  min-width: 0;
+}
+
+.scenario-launcher__preset-header {
+  margin-bottom: 8px;
+}
+
+.scenario-launcher__preset-title {
+  font-size: 14px;
+  font-weight: bold;
+  margin: 0;
+}
+
+.scenario-launcher__preset-summary {
+  font-size: 11px;
+  opacity: 0.7;
+  margin: 2px 0 0;
+}
+
+.scenario-launcher__parameters {
+  margin-bottom: 10px;
+}
+
+/* Actions */
+.scenario-launcher__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.scenario-launcher__advanced-toggle {
+  font-size: 11px;
+  opacity: 0.7;
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+  margin-right: auto;
+}
+
+.scenario-launcher__advanced-toggle:hover {
+  opacity: 1;
+}
+
+/* Advanced paths */
+.scenario-launcher__advanced {
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px dashed var(--hc-color-border, #000);
+  opacity: 0.7;
+}
+
+.scenario-launcher__advanced-field {
+  margin-bottom: 4px;
+}
+
+.scenario-launcher__advanced-label {
+  font-size: 10px;
+  font-weight: bold;
+  display: block;
+}
+
+.scenario-launcher__advanced-input {
+  font-family: var(--hc-font-family, monospace);
+  font-size: 11px;
+  border: 1px solid var(--hc-color-border, #000);
+  background: var(--hc-color-bg, #fff);
+  color: var(--hc-color-fg, #000);
+  padding: 2px 4px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Empty state */
+.scenario-launcher__empty {
+  padding: 24px;
+  text-align: center;
+  opacity: 0.5;
+  font-style: italic;
+}
+
+/* Responsive: stack on narrow screens */
+@media (max-width: 600px) {
+  .scenario-launcher {
+    flex-direction: column;
+  }
+
+  .scenario-launcher__catalog {
+    max-width: none;
+    min-width: 0;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+
+  .scenario-launcher__category {
+    min-width: 160px;
+  }
+}

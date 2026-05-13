@@ -33,3 +33,13 @@ Step 2: Split backend and UI tracks; expanded backend-only phases and created CL
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/tasks.md — Backend-only phased implementation plan
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-PRESET-UI--agent-dashboard-preset-launcher-ui/design/01-graphic-designer-getting-started-guide.md — Parallel UI designer guide
 
+
+## 2026-05-13
+
+Phase 1: Added internal/presets type model, JSON DTO shape tests, and completed backend type foundation (commit 5960609)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/types.go — Core preset
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/types_test.go — JSON shape and error wrapping tests
+

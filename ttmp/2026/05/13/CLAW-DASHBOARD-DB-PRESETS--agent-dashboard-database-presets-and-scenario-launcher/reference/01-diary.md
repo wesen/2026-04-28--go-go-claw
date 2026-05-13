@@ -244,3 +244,129 @@ New UI ticket path:
 ```text
 ttmp/2026/05/13/CLAW-DASHBOARD-PRESET-UI--agent-dashboard-preset-launcher-ui
 ```
+
+## Step 3: Phase 1 Backend Preset Type Model
+
+This step started backend implementation by adding the `internal/presets` package and defining the core type model that the rest of the preset system will build on. The package now has explicit Go structs for presets, parameters, schema descriptions, preview/materialization requests, API response DTOs, and typed errors.
+
+The goal was to create a stable, frontend-friendly contract before adding catalog logic, validation, or SQLite generation. This lets the backend API and UI work converge around predictable JSON names such as `presetId`, `inputDbPath`, `outputTables`, and `fieldErrors`.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Ok, goa head, commit at appropriate intervals, and keep a detailed diary as you work"
+
+**Assistant interpretation:** Begin implementing the backend task plan phase by phase, committing at reasonable boundaries and updating the diary/changelog as work completes.
+
+**Inferred user intent:** Move from planning into backend implementation while preserving reviewability and project memory.
+
+**Commit (code):** 5960609 — "Add preset backend type model"
+
+### What I did
+
+- Created `internal/presets/types.go`.
+- Added sentinel errors:
+  - `ErrPresetNotFound`,
+  - `ErrInvalidParams`,
+  - `ErrUnsafePath`,
+  - `ErrDuplicatePreset`,
+  - `ErrMaterializeExist`.
+- Added parameter and difficulty enums.
+- Added core preset model:
+  - `Preset`,
+  - `ParameterSpec`,
+  - `ParameterOption`,
+  - `DBSchema`,
+  - `TableSpec`,
+  - `ColumnSpec`,
+  - `IndexSpec`,
+  - `ViewSpec`.
+- Added execution/preview model:
+  - `PreviewRequest`,
+  - `PreviewResult`,
+  - `MaterializeRequest`,
+  - `MaterializeResult`,
+  - `FieldError`,
+  - `ParameterValidationError`.
+- Added public API DTOs:
+  - `PresetSummary`,
+  - `PresetListResponse`,
+  - `PresetDetailResponse`,
+  - `StartPresetRunRequest`,
+  - `StartPresetRunResponse`,
+  - `MaterializeSummary`.
+- Added helper methods:
+  - `Preset.ToSummary()`,
+  - `DBSchema.TableNames()`,
+  - `DBSchema.Summary()`.
+- Added `internal/presets/types_test.go` covering:
+  - summary JSON shape,
+  - preview JSON shape,
+  - materialized start response JSON shape,
+  - validation error wrapping,
+  - schema summary helpers.
+- Marked Phase 1 tasks complete.
+- Ran `go test ./internal/presets ./...` successfully.
+
+### Why
+
+The preset launcher depends on a contract that both backend API handlers and frontend/MSW fixtures can share conceptually. Defining this first reduces churn later: catalog, preview, materializer, and API routes all have concrete types to return.
+
+### What worked
+
+- Keeping API DTOs separate from internal helpers makes it easy to preserve frontend-friendly JSON names.
+- `ParameterValidationError` wraps `ErrInvalidParams`, which will make later HTTP error mapping straightforward.
+- The type-only package compiles without introducing dependencies on runtime, dashboard, store, or API packages.
+
+### What didn't work
+
+- The first test run failed because I named a method `Preset.Summary()` while `Preset` already had a field named `Summary`.
+
+Exact failure:
+
+```text
+# github.com/go-go-golems/claw-agent-runtime/internal/presets [github.com/go-go-golems/claw-agent-runtime/internal/presets.test]
+internal/presets/types.go:223:17: field and method with the same name Summary
+	internal/presets/types.go:40:2: other declaration of Summary
+internal/presets/types.go:228:18: cannot use p.Summary (value of type func() PresetSummary) as string value in struct literal
+FAIL	github.com/go-go-golems/claw-agent-runtime/internal/presets [build failed]
+```
+
+I fixed this by renaming the method to `Preset.ToSummary()`.
+
+### What I learned
+
+- The package should avoid method names that collide with JSON-facing field names. `ToSummary()` is clearer anyway: it signals conversion to a DTO rather than returning the prose summary string.
+- Type-only tests are useful because they lock in JSON field naming before frontend code depends on it.
+
+### What was tricky to build
+
+The tricky part was deciding how much to include in Phase 1 without implementing validation or catalog behavior too early. I included shape-only fields and DTOs, but deferred catalog registration, parameter normalization, and materialization. That keeps Phase 1 focused while still allowing later phases to build without redesigning the type layer.
+
+### What warrants a second pair of eyes
+
+- Whether `StartPresetRunRequest` should use snake_case (`run_id`, `pi_mode`) to match the existing dashboard start API or lowerCamelCase to match frontend DTOs. Current design intentionally uses snake_case for incoming command-like request fields and lowerCamelCase for response fields.
+- Whether `ParameterSpec.Default any` should remain flexible or become a tagged union / `json.RawMessage` for stricter validation.
+- Whether `ViewSpec` should carry raw SQL later or remain documentation-only to avoid accepting arbitrary SQL.
+
+### What should be done in the future
+
+- Phase 2 should implement the catalog, uniqueness checks, default parameter expansion, and validation.
+- Phase 2 should add `invoice-audit-v1` metadata using these types.
+
+### Code review instructions
+
+- Start with `internal/presets/types.go` and review JSON tags carefully.
+- Then review `internal/presets/types_test.go`; these tests define the API shape expected by later handlers.
+- Validate with `go test ./internal/presets ./...`.
+
+### Technical details
+
+Commands run:
+
+```bash
+gofmt -w internal/presets/types.go internal/presets/types_test.go
+go test ./internal/presets ./...
+```
+
+Note: unrelated frontend/UI files were already present in the working tree while this backend phase was committed. They were intentionally left unstaged and untouched.
+
