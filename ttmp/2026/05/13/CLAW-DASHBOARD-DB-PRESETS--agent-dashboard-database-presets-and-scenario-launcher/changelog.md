@@ -43,3 +43,14 @@ Phase 1: Added internal/presets type model, JSON DTO shape tests, and completed 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/types.go — Core preset
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/types_test.go — JSON shape and error wrapping tests
 
+
+## 2026-05-13
+
+Phase 2: Added preset catalog, parameter validation, and initial scenario metadata for invoice/support/inventory (commit e3fcf07)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/catalog.go — Catalog registration/list/get helpers
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/scenarios.go — Initial preset metadata
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/validation.go — Parameter default expansion and validation
+

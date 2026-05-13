@@ -15,10 +15,16 @@ Owners: []
 RelatedFiles:
     - Path: internal/api/dashboard.go
       Note: Current dashboard start-run endpoint that preset start should reuse or wrap
+    - Path: internal/presets/catalog.go
+      Note: Phase 2 catalog helpers (commit e3fcf07)
+    - Path: internal/presets/scenarios.go
+      Note: Phase 2 scenario metadata (commit e3fcf07)
     - Path: internal/presets/types.go
       Note: Phase 1 type model (commit 5960609)
     - Path: internal/presets/types_test.go
       Note: Phase 1 JSON shape tests (commit 5960609)
+    - Path: internal/presets/validation.go
+      Note: Phase 2 parameter validation (commit e3fcf07)
     - Path: internal/runtime/runtime.go
       Note: Runtime input/output DB path handling and prompt defaults
     - Path: internal/store/store.go
@@ -33,6 +39,7 @@ LastUpdated: 2026-05-13T08:25:18.455125972-04:00
 WhatFor: Record design and implementation decisions for CLAW-DASHBOARD-DB-PRESETS.
 WhenToUse: Read before resuming implementation or reviewing the preset launcher design.
 ---
+
 
 
 # Diary
@@ -374,4 +381,108 @@ go test ./internal/presets ./...
 ```
 
 Note: unrelated frontend/UI files were already present in the working tree while this backend phase was committed. They were intentionally left unstaged and untouched.
+
+## Step 4: Phase 2 Preset Catalog and Parameter Validation
+
+This step made the preset type model useful by adding a catalog, parameter normalization/validation, and the first three scenario metadata definitions. The backend can now list stable preset summaries, look up a preset by id, reject duplicate ids, expand defaults, and return field-level validation errors for malformed user parameters.
+
+The catalog now includes `invoice-audit-v1`, `support-triage-v1`, and `inventory-reorder-v1` as metadata/schema definitions. They do not materialize SQLite seed data yet; that remains for later phases.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 3)
+
+**Assistant interpretation:** Continue backend implementation into Phase 2 after committing Phase 1, while keeping unrelated frontend work untouched.
+
+**Inferred user intent:** Build the backend preset foundation incrementally, validating and committing each phase.
+
+**Commit (code):** e3fcf07 — "Add preset catalog and validation"
+
+### What I did
+
+- Added `internal/presets/catalog.go`:
+  - `Catalog`,
+  - `NewCatalog`,
+  - `MustCatalog`,
+  - `DefaultCatalog`,
+  - `List`,
+  - `Summaries`,
+  - `Get`,
+  - `IsPresetNotFound`.
+- Added `internal/presets/validation.go`:
+  - `Preset.Defaults()`,
+  - `Preset.ValidateParameters()`,
+  - `Preset.NormalizeParameters()`,
+  - type validation for string/textarea/date/number/boolean/select/multiselect,
+  - min/max checks for numbers,
+  - YYYY-MM-DD validation for date parameters,
+  - unknown parameter rejection,
+  - option validation for select/multiselect.
+- Added `internal/presets/scenarios.go`:
+  - `InvoiceAuditPreset()`,
+  - `SupportTriagePreset()`,
+  - `InventoryReorderPreset()`,
+  - invoice output schema helper.
+- Added `internal/presets/catalog_test.go` covering:
+  - stable sorted default catalog list,
+  - summaries include output table names,
+  - missing preset typed error,
+  - duplicate preset id detection,
+  - invoice defaults validation,
+  - invalid invoice parameter field errors,
+  - select/multiselect validation,
+  - number validation for JSON floats and numeric strings.
+- Marked Phase 2 tasks complete.
+- Ran `go test ./internal/presets ./...` successfully.
+
+### Why
+
+The frontend and future API routes need a stable catalog before any DB files are generated. This phase establishes the backend contract for preset metadata and form parameters. The UI can use the same conceptual data shape in MSW fixtures while materialization is built in later phases.
+
+### What worked
+
+- A single `DefaultCatalog()` keeps initial scenario registration simple.
+- Parameter validation returns structured `FieldError` values, which should map cleanly to HTTP `400` and frontend field errors later.
+- Including Support Triage and Inventory Reorder as metadata now helps the UI ticket design with realistic catalog breadth, without forcing seed-data implementation yet.
+
+### What didn't work
+
+- No test/build failures in this phase.
+
+### What I learned
+
+- Normalizing integral numbers to `int64` makes JSON-float input deterministic for backend tests and later provenance writing.
+- Unknown parameter rejection is preferable for v1 because it catches frontend/backend drift quickly.
+- Support/Inventory can exist as catalog metadata before seed generation, as long as the materializer later clearly supports only complete materializable presets or implements all registered presets before start endpoints are exposed.
+
+### What was tricky to build
+
+The tricky part was validation strictness. Browser JSON will decode numbers as `float64`, but Go-side defaults may be `int`; users may also pass numeric strings from form controls. The validator accepts those input shapes but normalizes them to either `int64` for whole numbers or `float64` for decimal values.
+
+### What warrants a second pair of eyes
+
+- Whether `SupportTriagePreset` and `InventoryReorderPreset` should be returned from the API before their materializers exist. The API may need a `materializable` or `status` field if we want to show them as coming-soon.
+- Whether numeric strings should be accepted or rejected. Accepting them makes HTML form integration easier; rejecting them would make the API stricter.
+- Whether default dates such as `2026-05-13` should be fixed for deterministic demos or generated dynamically at preview/materialization time.
+
+### What should be done in the future
+
+- Phase 3 should add prompt rendering and preview responses with no filesystem side effects.
+- Phase 4/5 should decide whether all catalog presets are materializable immediately or whether incomplete presets are marked as unavailable.
+
+### Code review instructions
+
+- Review `internal/presets/validation.go` first for parameter semantics and field-error codes.
+- Review `internal/presets/scenarios.go` for scenario metadata realism.
+- Review `internal/presets/catalog_test.go` for expected catalog behavior.
+- Validate with `go test ./internal/presets ./...`.
+
+### Technical details
+
+Commands run:
+
+```bash
+gofmt -w internal/presets/catalog.go internal/presets/validation.go internal/presets/scenarios.go internal/presets/catalog_test.go
+go test ./internal/presets ./...
+```
 
