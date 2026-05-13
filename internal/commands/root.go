@@ -31,7 +31,15 @@ func NewRootCommand() (*cobra.Command, error) {
 		return nil, err
 	}
 	help_cmd.SetupCobraRootCommand(help.NewHelpSystem(), root)
-	root.AddCommand(newServeCommand())
+	serve, err := NewServeCommand()
+	if err != nil {
+		return nil, err
+	}
+	serveCobra, err := build(serve)
+	if err != nil {
+		return nil, err
+	}
+	root.AddCommand(serveCobra)
 	runGroup := &cobra.Command{Use: "run", Short: "Run lifecycle commands"}
 	start, err := NewRunStartCommand()
 	if err != nil {
@@ -61,28 +69,72 @@ func build(c cmds.Command) (*cobra.Command, error) {
 	return cli.BuildCobraCommandFromCommand(c, cli.WithParserConfig(cli.CobraParserConfig{ShortHelpSections: []string{schema.DefaultSlug}, MiddlewaresFunc: cli.CobraCommandDefaultMiddlewares}))
 }
 
-func newServeCommand() *cobra.Command {
-	var addr, runsDir, outputDB string
-	cmd := &cobra.Command{Use: "serve", Short: "Serve HTTP API and dashboard", RunE: func(cmd *cobra.Command, args []string) error {
-		rt := runtime.New(runsDir)
-		if outputDB != "" {
-			rt.DefaultOutputDB = outputDB
+type ServeCommand struct{ *cmds.CommandDescription }
+
+type ServeSettings struct {
+	Addr             string `glazed:"addr"`
+	RunsDir          string `glazed:"runs-dir"`
+	OutputDB         string `glazed:"output-db"`
+	DashboardDB      string `glazed:"dashboard-db"`
+	DashboardDSN     string `glazed:"dashboard-dsn"`
+	DisableDashboard bool   `glazed:"disable-dashboard"`
+}
+
+func NewServeCommand() (*ServeCommand, error) {
+	gs, err := settings.NewGlazedSchema()
+	if err != nil {
+		return nil, err
+	}
+	cs, err := cli.NewCommandSettingsSection()
+	if err != nil {
+		return nil, err
+	}
+	d := cmds.NewCommandDescription("serve", cmds.WithShort("Serve HTTP API and dashboard"), cmds.WithLong("Serves the legacy REST API and, by default, the sessionstream-backed dashboard API/WebSocket transport. The dashboard hydration database defaults to <runs-dir>/dashboard-sessionstream.db unless --dashboard-db or --dashboard-dsn is provided."), cmds.WithFlags(fields.New("addr", fields.TypeString, fields.WithDefault(":8787"), fields.WithHelp("Listen address")), fields.New("runs-dir", fields.TypeString, fields.WithDefault(".claw-runs"), fields.WithHelp("Run scratch directory")), fields.New("output-db", fields.TypeString, fields.WithHelp("Default output SQLite DB for API/UI (default: <runs-dir>/claw-output.db)")), fields.New("dashboard-db", fields.TypeString, fields.WithHelp("Dashboard sessionstream hydration SQLite DB path (default: <runs-dir>/dashboard-sessionstream.db)")), fields.New("dashboard-dsn", fields.TypeString, fields.WithHelp("Dashboard sessionstream hydration SQLite DSN; overrides --dashboard-db")), fields.New("disable-dashboard", fields.TypeBool, fields.WithDefault(false), fields.WithHelp("Disable dashboard sessionstream API/WebSocket routes and serve only legacy REST/UI endpoints"))), cmds.WithSections(gs, cs))
+	return &ServeCommand{d}, nil
+}
+
+func (c *ServeCommand) RunIntoGlazeProcessor(ctx context.Context, vals *values.Values, gp middlewares.Processor) error {
+	cfg := &ServeSettings{}
+	if err := vals.DecodeSectionInto(schema.DefaultSlug, cfg); err != nil {
+		return err
+	}
+	return serveHTTP(ctx, cfg)
+}
+
+func serveHTTP(_ context.Context, cfg *ServeSettings) error {
+	rt := runtime.New(cfg.RunsDir)
+	if cfg.OutputDB != "" {
+		rt.DefaultOutputDB = cfg.OutputDB
+	}
+	if err := os.MkdirAll(cfg.RunsDir, 0o755); err != nil {
+		return err
+	}
+
+	var opts []api.Option
+	if !cfg.DisableDashboard {
+		dashOpts := []dashboard.Option{dashboard.WithRuntime(rt)}
+		if cfg.DashboardDSN != "" {
+			dashOpts = append(dashOpts, dashboard.WithSQLiteDSN(cfg.DashboardDSN))
+		} else {
+			dashboardDB := cfg.DashboardDB
+			if dashboardDB == "" {
+				dashboardDB = filepath.Join(cfg.RunsDir, "dashboard-sessionstream.db")
+			}
+			if err := os.MkdirAll(filepath.Dir(dashboardDB), 0o755); err != nil {
+				return err
+			}
+			dashOpts = append(dashOpts, dashboard.WithSQLitePath(dashboardDB))
 		}
-		if err := os.MkdirAll(runsDir, 0o755); err != nil {
-			return err
-		}
-		dash, err := dashboard.NewService(dashboard.WithRuntime(rt), dashboard.WithSQLitePath(filepath.Join(runsDir, "dashboard-sessionstream.db")))
+		dash, err := dashboard.NewService(dashOpts...)
 		if err != nil {
 			return err
 		}
 		defer dash.Close()
-		srv := &http.Server{Addr: addr, Handler: api.New(rt, api.WithDashboard(dash)).Handler(), ReadHeaderTimeout: 5 * time.Second}
-		return srv.ListenAndServe()
-	}}
-	cmd.Flags().StringVar(&addr, "addr", ":8787", "listen address")
-	cmd.Flags().StringVar(&runsDir, "runs-dir", ".claw-runs", "run scratch directory")
-	cmd.Flags().StringVar(&outputDB, "output-db", "", "default output SQLite DB for API/UI (default: <runs-dir>/claw-output.db)")
-	return cmd
+		opts = append(opts, api.WithDashboard(dash))
+	}
+
+	srv := &http.Server{Addr: cfg.Addr, Handler: api.New(rt, opts...).Handler(), ReadHeaderTimeout: 5 * time.Second}
+	return srv.ListenAndServe()
 }
 
 type RunStartCommand struct{ *cmds.CommandDescription }
