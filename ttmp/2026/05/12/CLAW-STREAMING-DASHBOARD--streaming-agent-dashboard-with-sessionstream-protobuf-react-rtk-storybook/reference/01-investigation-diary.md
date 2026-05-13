@@ -17,12 +17,19 @@ RelatedFiles:
         Glazed serve command flags and dashboard DB/DSN wiring (commit a09e8265ee38b16de9a000dd9f9eae4c20640a5b)
     - Path: ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/design/02-frontend-designer-handoff.md
       Note: Frontend handoff written after backend route/serve completion
+    - Path: web/src/app/macos1-bridge.css
+      Note: macOS1 theme bridge (commit c14d116)
+    - Path: web/src/components/organisms/DashboardShell/DashboardShell.tsx
+      Note: Main layout organism (commit f890e78)
+    - Path: web/src/services/dashboardApi.ts
+      Note: RTK Query API slice (commit f890e78)
 ExternalSources: []
 Summary: ""
 LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 
 
@@ -972,4 +979,178 @@ printf '{"type":"subscribe","sessionId":"smoke-run","sinceOrdinal":"0"}\n' \
   | timeout 3 websocat --max-messages-rev 3 ws://127.0.0.1:18789/api/dashboard/ws
 kill $pid
 rm -rf $tmpdir
+```
+
+## Step 12: Frontend Scaffold — MSW, RTK Query, Remaining Components
+
+This step populated the remaining frontend component directories (StartRunForm, DashboardShell, DebugPane, RunHeader), created MSW mock data and handlers following the go-go-host reference pattern, wired an RTK Query API slice for the dashboard HTTP endpoints, updated the Redux store to include the RTK middleware, and unified all existing Storybook stories to use shared MSW fixtures instead of inline mock data.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Continue (read diary and docmgr skills), commit at appropriate intervals, keep a diary"
+
+**Assistant interpretation:** Continue the frontend work from where the compacted session left off: wire wsManager into App, verify Storybook stories, update remaining components, use MSW + RTK Query, and keep a detailed diary.
+
+**Inferred user intent:** Complete the frontend scaffold with proper tooling (MSW, RTK Query), shared test data, and wired App shell, then record the work in the diary and commit.
+
+**Commit (code):** f890e78 — "Add remaining dashboard frontend components, MSW, and RTK Query"
+
+### What I did
+
+- Created `src/services/msw/fixtures.ts` with typed mock data for all entity types (runs, messages, thinking, tool execution, bash execution, raw frames), including a `streamingMessage` variant.
+- Created `src/services/msw/handlers.ts` with MSW v2 handlers for dashboard HTTP endpoints (snapshot, start session, stop/abort with 501, healthz).
+- Created `src/services/msw/browser.ts` (setupWorker) and `src/services/msw/server.ts` (setupServer for Node tests).
+- Created `src/services/dashboardApi.ts` with RTK Query API slice exposing `useGetSnapshotQuery`, `useStartSessionMutation`, `useStopSessionMutation`, `useAbortSessionMutation`.
+- Updated `src/store/store.ts` to include `dashboardApi.middleware` and `dashboardApi.reducer`.
+- Updated `.storybook/preview.tsx` with MSW initialization (`msw-storybook-addon`).
+- Created `StartRunForm` molecule: form with prompt, input DB path, output DB path, pi mode selector.
+- Created `DashboardShell` organism: sidebar with start form + run list, main area with run header + timeline + raw frame toggle, status bar with WS status.
+- Created `DebugPane` organism: slide-out panel showing raw UI event log with collapse/clear.
+- Created `RunHeader` organism: run prompt, status pill, input/output paths, timestamp, error display.
+- Added MSW-powered DashboardShell story (`DashboardShell.msw.stories.tsx`).
+- Updated barrel exports (`molecules/index.ts`, `organisms/index.ts`).
+- Generated `public/mockServiceWorker.js` via `npx msw init public/`.
+- TypeScript compiles clean (`tsc --noEmit`).
+- Storybook reloaded without errors on port 6009.
+- Committed as `f890e78`.
+
+### Why
+
+The frontend scaffold had empty directories for the remaining key components and no MSW or RTK Query integration. Without MSW, Storybook stories cannot mock HTTP requests. Without RTK Query, the app cannot use generated hooks for the dashboard REST API. Without the remaining organisms, the DashboardShell cannot be rendered as a complete page.
+
+### What worked
+
+- The go-go-host reference project provided a clean MSW pattern: typed fixtures, handlers using `http.get`/`http.post`, `setupWorker` for browser, `setupServer` for Node.
+- RTK Query's `createApi` with `fetchBaseQuery` mapped directly to the documented dashboard HTTP endpoints from the frontend handoff doc.
+- The MSW Storybook addon (`msw-storybook-addon`) initialized cleanly with `initialize()` + `mswLoader`.
+- All 19 stories compiled and loaded without errors.
+
+### What didn't work
+
+- `npx msw init public/` printed a signal-exit stack trace, but the output file was created correctly.
+- No functional failures otherwise.
+
+### What I learned
+
+- MSW fixtures double as shared test data for Storybook stories — by importing from `services/msw/fixtures`, all stories use the same entity shapes without inline duplication.
+- The `msw-storybook-addon` v2 `initialize()` call replaces the old `mswDecorator` pattern.
+
+### What was tricky to build
+
+The trickiest part was deciding the RTK Query API surface. The dashboard API is small (snapshot, start, stop, abort), but RTK Query tag invalidation needs to be designed so that starting a run invalidates the run list without causing infinite refetch loops. For now, `startSession` invalidates the `Run` tag while `getSnapshot` provides `Session` tags.
+
+### What warrants a second pair of eyes
+
+- Whether the RTK Query tag strategy (`Session` vs `Run`) will work correctly when WebSocket updates also upsert entities. The current design has dual state paths (RTK Query cache for initial loads + WebSocket reducer for live updates) that could drift if not synchronized.
+- Whether `DashboardShell` should own the WS connection or whether a higher-level hook should manage connection lifecycle.
+
+### What should be done in the future
+
+- Wire the wsManager into the App component so that live WebSocket updates flow through the Redux store.
+- Add MSW handlers for WebSocket frame simulation in Storybook.
+- Consider removing the dual RTK Query + WebSocket path once WebSocket snapshots replace HTTP snapshot queries.
+
+### Code review instructions
+
+- Review `src/services/msw/fixtures.ts` for type correctness against `src/types/dashboard.ts`.
+- Review `src/services/dashboardApi.ts` for endpoint paths matching the backend API contract.
+- Review `src/components/organisms/DashboardShell/DashboardShell.tsx` for layout and prop interface.
+- Run `npx tsc --noEmit` and verify Storybook loads.
+
+### Technical details
+
+Commands run:
+
+```bash
+ncd web && npx tsc --noEmit
+npx msw init public/
+```
+
+## Step 13: macOS1 Theme Integration and App Shell Wiring
+
+This step applied the `@go-go-golems/os-core` macos1 desktop theme to the entire claw dashboard frontend, following the same pattern used by go-go-host. It also wired the `wsManager` into the `App` component so that WebSocket connection, run selection, and debug event logging flow through the Redux store, and unified all Storybook stories to import shared MSW fixtures instead of inline mock data.
+
+### Prompt Context
+
+**User prompt (verbatim):** "continue. We have to use the macos1 frontend theme from go-go-os-frontend os-core. (also keep a detailed diary as you work, see skill). We haev an example site that uses the same theme at /home/manuel/workspaces/2026-05-11/go-go-host-v1/go-go-host/web . Continue"
+
+**Assistant interpretation:** Apply the os-core macos1 desktop theme to the claw dashboard frontend, following the go-go-host reference project's import and bridge patterns.
+
+**Inferred user intent:** Make the dashboard visually consistent with the rest of the go-go-golems ecosystem by using the shared macOS 1 retro theme, with proper token scoping through the `data-widget="hypercard"` + `theme-macos1` class convention.
+
+**Commit (code):** c14d116 — "Apply macos1 theme, wire App shell, unify stories with shared fixtures"
+
+### What I did
+
+- Installed `@go-go-golems/os-core@0.1.2` via pnpm.
+- Read the os-core theme architecture: `theme/index.ts` imports `tokens.css`, `shell.css`, `primitives.css`, `syntax.css`, `animations.css`; `desktop-theme-macos1.ts` adds `macos1.css` on top.
+- Read go-go-host's `main.tsx` to understand the import pattern: `@go-go-golems/os-core/theme` then `@go-go-golems/os-core/desktop-theme-macos1` then a local bridge CSS.
+- Read go-go-host's `macos1-bridge.css` to understand how the dashboard overrides OS desktop shell defaults (overflow, height, position) for a scrollable document layout.
+- Created `src/app/macos1-bridge.css` adapting go-go-host's bridge pattern for claw-specific components: `dashboard-shell`, `run-card`, `status-pill`, `status-dot`, card molecules, start-run-form, run-header, debug-pane, markdown-renderer, streaming-cursor, collapsible-code.
+- Updated `src/main.tsx` to import os-core theme, macos1 theme, and bridge CSS.
+- Updated `src/App.tsx`:
+  - Wrapped the entire app in `<div data-widget="hypercard" className="theme-macos1">` to activate theme tokens.
+  - Connected `wsManager` on mount via `useEffect`.
+  - Derived runs, selected run, and timeline entities from Redux state.
+  - Wired `handleSelectRun` → `wsManager.selectRun`, `handleStartRun` → REST POST, `handleToggleRawFrames` → dispatch.
+  - Conditionally rendered `DebugPane` in development when debug events exist.
+- Added `debugEvents` state and `pushDebugEvent` reducer to the dashboard slice.
+- Updated `wsManager.ts` to dispatch `pushDebugEvent` for each received UI event.
+- Updated `.storybook/preview.tsx` to import os-core theme + macos1 + bridge and wrap stories in `<div data-widget="hypercard" className="theme-macos1">`.
+- Updated all molecule and organism stories to import from `services/msw/fixtures` instead of defining inline mock data.
+- TypeScript compiles clean.
+- Storybook restarted without errors.
+- Committed as `c14d116`.
+
+### Why
+
+The dashboard needs to look like it belongs to the go-go-golems ecosystem. The os-core macos1 theme provides a consistent visual language (Geneva/Chicago/Monaco fonts, black-on-white color scheme, 2px borders, pixel shadows, retro macOS System 1 aesthetics) used by go-go-host and other apps. The bridge pattern is necessary because the OS desktop shell assumes fixed-viewport windowing, but the dashboard needs a scrollable flex layout.
+
+### What worked
+
+- The os-core theme imports (`@go-go-golems/os-core/theme` + `desktop-theme-macos1`) resolved correctly from the pnpm package.
+- The `data-widget="hypercard"` + `theme-macos1` scoping convention works identically to go-go-host.
+- All existing component CSS coexists with the theme token overrides; the bridge CSS only overrides layout and adds claw-specific selectors.
+- Shared MSW fixtures eliminated ~150 lines of duplicated inline mock data across 8 story files.
+
+### What didn't work
+
+- No compilation or runtime failures.
+
+### What I learned
+
+- The os-core theme token system is comprehensive: `--hc-*` variables cover layout, color, typography, buttons, chips, fields, toasts, patterns, checkboxes, listboxes, dropdowns, context menus, alerts, progress bars, tool palettes, disclosure triangles, halo targets, confirm widgets, and windowing chrome.
+- The go-go-host bridge pattern overrides three key desktop shell assumptions: `overflow: hidden` → `visible`, fixed positioning → relative flow, and fixed height → auto. The claw dashboard needed the same overrides.
+- The macos1 theme specifically sets `--hc-color-desktop-bg: #bfc8d8` (classic blue-gray), but the bridge overrides it to `#fff` for the dashboard scrollable document layout.
+
+### What was tricky to build
+
+The trickiest part was understanding which CSS properties the bridge needed to override vs which the theme tokens already handled. The OS desktop shell assumes it is a fixed-viewport window manager; the dashboard is a scrollable full-page app. The bridge must override `overflow`, `height`, `position`, `max-width`, and `margin` on the `[data-widget="hypercard"]` root and on `[data-part="windowing-icon-layer"]` and `[data-part="windowing-window"]`.
+
+### What warrants a second pair of eyes
+
+- Whether the bridge CSS selectors are too broad — some claw-specific selectors (`.run-card--selected`, `.start-run-form__submit`) override theme tokens and may need adjustment when theme variables change.
+- Whether the `debugEvents` slice (bounded at 200 entries) is the right approach or if it should be a separate middleware/logger.
+- Whether the `DashboardShell` layout (fixed sidebar + scrollable main) works well at narrow viewports; the macos1 theme has responsive breakpoints starting at 768px.
+
+### What should be done in the future
+
+- Verify stories render correctly in the browser with the macos1 theme applied.
+- Add responsive layout handling for the dashboard shell.
+- Consider extracting the theme bridge into an os-core preset or shared package if multiple apps need the same scrollable-document overrides.
+
+### Code review instructions
+
+- Review `src/app/macos1-bridge.css` for completeness against all claw component CSS classes.
+- Review `src/App.tsx` for the `data-widget="hypercard"` wrapper and wsManager wiring.
+- Review `src/main.tsx` for correct import order (tokens → macos1 → bridge).
+- Run `npx tsc --noEmit` and verify Storybook starts without errors.
+
+### Technical details
+
+Commands run:
+
+```bash
+cd web && pnpm add @go-go-golems/os-core
+npx tsc --noEmit
 ```

@@ -106,3 +106,15 @@ Phase 8 complete: converted `serve` to a Glazed command, added dashboard operati
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/commands/root.go — Glazed serve command and dashboard operational flags
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/design/02-frontend-designer-handoff.md — Frontend API/entity/WebSocket implementation handoff
 
+
+## 2026-05-12
+
+Steps 12-13: Frontend MSW/RTK Query scaffold, remaining components (StartRunForm, DashboardShell, DebugPane, RunHeader), macOS1 theme integration, App shell wiring (commits f890e78, c14d116)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/App.tsx — Wired wsManager
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/app/macos1-bridge.css — macOS1 theme bridge for claw dashboard
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/services/dashboardApi.ts — RTK Query API slice for dashboard HTTP endpoints
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/services/msw/fixtures.ts — Shared MSW mock data for all entity types
+

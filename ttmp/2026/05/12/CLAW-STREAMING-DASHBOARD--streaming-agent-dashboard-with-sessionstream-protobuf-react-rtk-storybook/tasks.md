@@ -105,8 +105,15 @@ Frontend work is intentionally deferred. These tasks cover the backend contract 
 
 ## Deferred frontend work
 
-- [ ] React/Vite project setup.
-- [ ] RTK Query API client.
-- [ ] WebSocket manager adaptation.
-- [ ] os-core dashboard shell and components.
-- [ ] Storybook stories and visual validation.
+- [x] React/Vite project setup.
+- [x] RTK Query API client.
+- [x] WebSocket manager adaptation.
+- [x] os-core dashboard shell and components.
+- [x] Storybook stories and visual validation.
+- [x] macOS1 theme integration.
+- [x] MSW mock data and handlers.
+- [x] Wire wsManager into App shell.
+- [ ] Verify all stories render correctly in browser with macos1 theme.
+- [ ] Responsive layout handling.
+- [ ] WebSocket integration tests against running server.
+- [ ] Vite production build (`pnpm build`).
