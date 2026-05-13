@@ -223,7 +223,7 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 - [x] Upgrade `buf.yaml` and `buf.gen.yaml` to Buf v2 syntax.
 - [x] Keep existing dashboard proto generation working for `proto/claw/dashboard/v1/dashboard.proto`.
 - [x] Generate Go protobuf code into `internal/pb` with source-relative paths.
-- [x] Generate TypeScript protobuf code into `web/src/pb` with `protoc-gen-es`/Buf remote plugin:
+- [x] Generate TypeScript protobuf code for `claw.presets.v1.*` only into `web/src/pb` with `protoc-gen-es`/Buf remote plugin:
   - [x] `remote: buf.build/bufbuild/es`,
   - [x] `target=ts`,
   - [x] `import_extension=none`.
@@ -239,6 +239,7 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
   - [x] `go test ./...`,
   - [x] `cd web && pnpm install --lockfile-only` if dependency lock changes,
   - [x] `cd web && pnpm typecheck`.
+- [x] Document that dashboard WebSocket/entity TypeScript remains hand-written plain JSON types and is intentionally excluded from TS protobuf generation.
 - [x] Commit Phase 11.
 
 ## Phase 12 — Go protobuf adapter layer

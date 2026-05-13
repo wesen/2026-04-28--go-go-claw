@@ -9,3 +9,26 @@ plugins:
     opt:
       - target=ts
       - import_extension=none
+    types:
+      - claw.presets.v1.ParameterType
+      - claw.presets.v1.Difficulty
+      - claw.presets.v1.ParameterOption
+      - claw.presets.v1.ParameterSpec
+      - claw.presets.v1.ColumnSpec
+      - claw.presets.v1.TableSpec
+      - claw.presets.v1.IndexSpec
+      - claw.presets.v1.ViewSpec
+      - claw.presets.v1.DbSchema
+      - claw.presets.v1.TableSummary
+      - claw.presets.v1.SchemaSummary
+      - claw.presets.v1.Preset
+      - claw.presets.v1.PresetSummary
+      - claw.presets.v1.PresetListResponse
+      - claw.presets.v1.PresetDetailResponse
+      - claw.presets.v1.PreviewRequest
+      - claw.presets.v1.FieldError
+      - claw.presets.v1.PreviewResult
+      - claw.presets.v1.MaterializeSummary
+      - claw.presets.v1.StartPresetRunRequest
+      - claw.presets.v1.StartPresetRunResponse
+      - claw.presets.v1.PresetApiError

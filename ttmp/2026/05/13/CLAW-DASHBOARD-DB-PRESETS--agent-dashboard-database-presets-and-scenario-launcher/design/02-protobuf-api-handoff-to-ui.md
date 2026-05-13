@@ -32,11 +32,13 @@ Go:
 internal/pb/proto/claw/presets/v1/presets.pb.go
 ```
 
-TypeScript:
+TypeScript preset API only:
 
 ```text
 web/src/pb/proto/claw/presets/v1/presets_pb.ts
 ```
+
+Important: dashboard WebSocket/entity TypeScript is intentionally **not** generated from protobuf. Keep using the hand-written dashboard JSON types in `web/src/types/dashboard.ts` for WebSocket snapshots/events/entities.
 
 Frontend runtime dependency:
 
@@ -66,6 +68,29 @@ transformResponse: (response: unknown) =>
 ```
 
 Do not normalize protobuf messages in Redux. Keep generated message shapes in RTK Query cache and derive widget props inside components.
+
+## Architectural split: preset HTTP protobuf vs dashboard WebSocket JSON
+
+The frontend/backend contract intentionally uses two different type strategies:
+
+| Channel | Transport | Type strategy | Why |
+| --- | --- | --- | --- |
+| Preset HTTP API | JSON emitted by Go `protojson` | Generated protobuf TS + `fromJson` | Request/response API has a stable schema and benefits from shared codegen. |
+| Dashboard WebSocket snapshots/events/entities | Plain JSON frames from sessionstream/websocket transport | Hand-written TS interfaces in `web/src/types/dashboard.ts` | WebSocket payloads arrive as plain JSON without protobuf `$typeName`; dashboard proto messages contain `int64` fields that generated TS represents as `bigint`, while current WS JSON uses normal numbers/strings. |
+
+Do **not** migrate these hand-written dashboard entity types to generated protobuf TS as part of preset API work:
+
+- `ClawRunEntity`
+- `ClawMessageEntity`
+- `ClawToolExecutionEntity`
+- `ClawBashExecutionEntity`
+- `ClawThinkingEntity`
+- `ClawRawFrameEntity`
+- WebSocket frame/snapshot wrappers
+
+Attempting to use generated `Message<T>` types for those WebSocket entities creates incompatible expectations (`$typeName`, `bigint` for `int64`) and breaks the current plain-JSON reducer path. This is not a temporary TODO; it is the deliberate split unless the WebSocket transport itself is redesigned to send protobuf-shaped JSON.
+
+`buf.gen.yaml` therefore limits TypeScript generation to `claw.presets.v1.*`. Go generation still includes both dashboard and preset protobufs because the backend sessionstream/dashboard service uses dashboard protobuf messages internally.
 
 ## Bringing frontend and backend together
 

@@ -21,6 +21,7 @@ RelatedFiles:
       Note: |-
         Existing Buf generation config noted for Phase 11
         Phase 11 Go/TS codegen config (commit edd3cb6)
+        Preset-only TypeScript protobuf generation
     - Path: buf.yaml
       Note: Existing Buf config noted for Phase 11
     - Path: internal/api/dashboard.go
@@ -82,12 +83,15 @@ RelatedFiles:
       Note: |-
         Current RTK Query dashboard API slice to extend with preset endpoints
         Phase 14 frontend fromJson wiring (commit 32ca938)
+    - Path: web/src/types/dashboard.ts
+      Note: Hand-written dashboard WebSocket entity types intentionally retained
 ExternalSources: []
 Summary: Chronological diary for the database presets and scenario launcher ticket.
 LastUpdated: 2026-05-13T08:25:18.455125972-04:00
 WhatFor: Record design and implementation decisions for CLAW-DASHBOARD-DB-PRESETS.
 WhenToUse: Read before resuming implementation or reviewing the preset launcher design.
 ---
+
 
 
 
@@ -1738,3 +1742,96 @@ The tricky part was describing the boundary between Storybook/MSW design work an
 ### Technical details
 
 No code validation was needed; this was a documentation-only change.
+
+## Step 18: Document and Enforce Preset-HTTP vs Dashboard-WebSocket Type Split
+
+This step incorporated UI-team feedback that dashboard WebSocket entity types must remain hand-written JSON interfaces rather than generated protobuf TypeScript messages. The fix removes the generated dashboard TypeScript artifact, limits future TypeScript protobuf generation to preset API types, and documents the architectural split in the UI handoff and cleanup guide.
+
+Preset HTTP endpoints still use generated protobuf TypeScript and `fromJson`. Dashboard WebSocket snapshots/entities still use the existing hand-written `web/src/types/dashboard.ts` model because that is what the WebSocket transport actually delivers.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Can we fix that:                                                         
+ Key finding: Dashboard entity types (ClawRunEntity, etc.) must remain hand-written, not protobuf-generated. The reason:               
+ - Protobuf Message<T> uses bigint for int64 fields and requires $typeName                                                             
+ - WebSocket delivers plain JSON with number values and no $typeName                                                                   
+ - These are incompatible — attempting the migration produced 20+ TypeScript errors                                                    
+                                                                                                                                        
+ This is a deliberate architectural split:                                                                                             
+ - HTTP preset endpoints → protobuf fromJson() with generated types ✅                                                                 
+ - WebSocket dashboard entities → plain JSON with hand-written types ✅                                                                 
+                                                                                      
+
+(feedbac kfrom UI team)"
+
+**Assistant interpretation:** Apply the UI team's architectural finding to codegen configuration and documentation so future work does not attempt to use generated dashboard protobuf TS types for WebSocket entities.
+
+**Inferred user intent:** Prevent repeated frontend migration mistakes and make the intended type split explicit in the repo.
+
+### What I did
+
+- Updated `buf.gen.yaml` so the TypeScript generation plugin only emits `claw.presets.v1.*` types.
+- Removed `web/src/pb/proto/claw/dashboard/v1/dashboard_pb.ts`.
+- Kept Go generation for dashboard protobufs intact because the backend dashboard/sessionstream service uses those messages internally.
+- Updated `design/02-protobuf-api-handoff-to-ui.md` with an explicit architectural split:
+  - preset HTTP API = protobuf-generated TS + `fromJson`,
+  - dashboard WebSocket entities = hand-written plain JSON TS types.
+- Updated `design/03-legacy-cleanup-guide.md` to state that hand-written dashboard WebSocket/entity types are not legacy.
+- Updated `tasks.md` Phase 11 wording to say TypeScript protobuf generation is preset-only.
+- Validated with:
+  - `buf lint`,
+  - `buf generate`,
+  - `go test ./...`,
+  - `cd web && pnpm typecheck`,
+  - `cd web && pnpm build`.
+
+### Why
+
+The generated dashboard TypeScript file was unused and misleading. It suggested a future migration path that is incompatible with the current WebSocket transport. Removing it and constraining Buf generation makes the split enforceable, not just documented.
+
+### What worked
+
+- Buf v2 plugin `types` filtering let us keep Go generation broad while limiting TypeScript generation to preset API messages.
+- Frontend typecheck/build passed after removing the generated dashboard TS artifact, proving current frontend code still relies on the correct hand-written dashboard types.
+
+### What didn't work
+
+- No failures in this step.
+
+### What I learned
+
+- The key incompatibility is not just naming; generated TypeScript protobuf `Message<T>` types carry runtime shape expectations (`$typeName`) and `int64` as `bigint`, neither of which matches the sessionstream WebSocket JSON payloads.
+- Protobuf is appropriate for preset HTTP request/response contracts, but not automatically appropriate for every JSON-bearing channel in the app.
+
+### What was tricky to build
+
+The tricky part was avoiding over-correction. We should not stop generating dashboard Go protobufs, because backend command/event projection still uses them. The fix only removes dashboard TypeScript generation.
+
+### What warrants a second pair of eyes
+
+- Whether `buf.gen.yaml` type filtering is the preferred long-term approach, or whether separate generation configs should be introduced for backend and frontend.
+- Whether the UI team wants a short note added directly to `web/src/types/dashboard.ts` as well.
+
+### What should be done in the future
+
+- If the WebSocket transport is ever redesigned to emit protobuf-shaped JSON or binary protobuf, revisit this split deliberately.
+- Until then, keep dashboard WebSocket reducers and entity types plain JSON.
+
+### Code review instructions
+
+- Review `buf.gen.yaml` and confirm the TS plugin lists only `claw.presets.v1.*` types.
+- Confirm `web/src/pb/proto/claw/dashboard/v1/dashboard_pb.ts` is removed.
+- Review handoff/cleanup docs for the architectural split.
+- Validate with `buf generate && cd web && pnpm typecheck`.
+
+### Technical details
+
+Commands run:
+
+```bash
+buf lint
+buf generate
+go test ./...
+cd web && pnpm typecheck
+cd web && pnpm build
+```

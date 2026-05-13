@@ -205,15 +205,17 @@ Routes in `internal/api/server.go`:
 
 The sessionstream dashboard path is now primary, but these routes may still be useful for scripts or output DB debugging. Remove only after search/confirmation.
 
-### C3. Dashboard frontend hand-written protocol types
+### C3. Dashboard frontend hand-written protocol types are not legacy
 
-Generated dashboard TypeScript exists at:
+Keep the hand-written dashboard WebSocket/entity types in:
 
 ```text
-web/src/pb/proto/claw/dashboard/v1/dashboard_pb.ts
+web/src/types/dashboard.ts
 ```
 
-A future cleanup could migrate `web/src/types/dashboard.ts` and reducers to generated protobuf types. This is broad UI state work and should be coordinated.
+They are not legacy DTO mirrors. They model the actual WebSocket transport, which delivers plain JSON frames/entities without protobuf `$typeName` metadata. The generated protobuf TypeScript representation for dashboard messages would also use `bigint` for `int64` fields, while the current WebSocket JSON path uses plain JSON values.
+
+Do not migrate dashboard WebSocket entities to generated protobuf TS unless the WebSocket transport is redesigned to emit protobuf-shaped JSON or binary protobuf. Preset HTTP endpoints can use generated protobuf types; dashboard WebSocket entities should remain hand-written JSON types.
 
 ## Recommended order
 

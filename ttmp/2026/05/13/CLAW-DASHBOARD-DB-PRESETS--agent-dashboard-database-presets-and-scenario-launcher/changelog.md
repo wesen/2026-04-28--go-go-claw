@@ -196,3 +196,14 @@ Docs: Expanded protobuf API handoff with concrete frontend/backend integration s
 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/design/02-protobuf-api-handoff-to-ui.md — Frontend/backend integration sequence
 
+
+## 2026-05-13
+
+Fix: Enforced frontend type split by limiting TS protobuf generation to presets and documenting dashboard WebSocket entities as hand-written JSON types
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/buf.gen.yaml — TS protobuf generation restricted to claw.presets.v1 types
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/design/02-protobuf-api-handoff-to-ui.md — Architectural split documented
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/design/03-legacy-cleanup-guide.md — Dashboard hand-written TS types documented as not legacy
+
