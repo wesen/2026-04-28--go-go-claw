@@ -55,19 +55,19 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 3 — Prompt rendering and preview support
 
-- [ ] Add prompt rendering helper for preset templates.
-- [ ] Decide template engine: minimal `text/template` is preferred for v1.
-- [ ] Add safe rendering context containing preset metadata, normalized parameters, input schema summary, and output schema summary.
-- [ ] Implement `Preview(ctx, presetID, params)` that validates params and returns:
-  - [ ] rendered prompt,
-  - [ ] input table summaries,
-  - [ ] output table summaries,
-  - [ ] warnings,
-  - [ ] estimated generated paths or path pattern.
-- [ ] Ensure previews have no filesystem side effects.
-- [ ] Add tests for invoice prompt rendering and preview response stability.
-- [ ] Validate: `go test ./internal/presets ./...`.
-- [ ] Commit Phase 3.
+- [x] Add prompt rendering helper for preset templates.
+- [x] Decide template engine: minimal `text/template` is preferred for v1.
+- [x] Add safe rendering context containing preset metadata, normalized parameters, input schema summary, and output schema summary.
+- [x] Implement `Preview(ctx, presetID, params)` that validates params and returns:
+  - [x] rendered prompt,
+  - [x] input table summaries,
+  - [x] output table summaries,
+  - [x] warnings,
+  - [x] estimated generated paths or path pattern.
+- [x] Ensure previews have no filesystem side effects.
+- [x] Add tests for invoice prompt rendering and preview response stability.
+- [x] Validate: `go test ./internal/presets ./...`.
+- [x] Commit Phase 3.
 
 ## Phase 4 — SQLite schema application helpers
 
