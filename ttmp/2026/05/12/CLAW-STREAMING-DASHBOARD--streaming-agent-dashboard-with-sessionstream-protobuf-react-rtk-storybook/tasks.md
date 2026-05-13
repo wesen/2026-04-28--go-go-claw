@@ -96,12 +96,12 @@ Frontend work is intentionally deferred. These tasks cover the backend contract 
 ## Phase 8 — CLI wiring and operational validation
 
 - [x] Update `internal/commands/root.go` `serve` command to initialize dashboard-enabled API server.
-- [ ] Add CLI flags for dashboard hydration DB path/DSN if needed.
+- [x] Add CLI flags for dashboard hydration DB path/DSN if needed.
 - [x] Add smoke test/runbook commands to the ticket diary.
 - [x] Run `go test ./...`.
-- [ ] Run a local server smoke test if feasible: start server, hit healthz, create dashboard session in no-docker or fake mode.
-- [ ] Update ticket changelog and diary with validation results.
-- [ ] Commit Phase 8.
+- [x] Run a local server smoke test if feasible: start server, hit healthz, create dashboard session in no-docker or fake mode.
+- [x] Update ticket changelog and diary with validation results.
+- [x] Commit Phase 8.
 
 ## Deferred frontend work
 

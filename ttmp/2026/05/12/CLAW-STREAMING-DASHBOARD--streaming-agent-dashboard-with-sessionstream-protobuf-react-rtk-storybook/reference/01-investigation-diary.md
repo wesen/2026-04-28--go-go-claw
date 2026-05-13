@@ -12,13 +12,18 @@ RelatedFiles:
     - Path: internal/api/server.go
       Note: Dashboard route mounting added in Phase 7 (commit 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2)
     - Path: internal/commands/root.go
-      Note: Serve command initializes dashboard service (commit 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2)
+      Note: |-
+        Serve command initializes dashboard service (commit 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2)
+        Glazed serve command flags and dashboard DB/DSN wiring (commit a09e8265ee38b16de9a000dd9f9eae4c20640a5b)
+    - Path: ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/design/02-frontend-designer-handoff.md
+      Note: Frontend handoff written after backend route/serve completion
 ExternalSources: []
 Summary: ""
 LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 
 # Diary
@@ -823,3 +828,148 @@ Commands run:
 - `gofmt -w internal/api/server.go internal/api/dashboard.go internal/api/dashboard_test.go internal/commands/root.go internal/dashboard/commands.go`
 - `go test ./internal/api ./internal/dashboard ./internal/commands`
 - `go test ./...`
+
+## Step 11: Glazed Serve Flags and Frontend Handoff
+
+This step finished the server-side operational polish needed before handing the project to frontend implementation. The serve command now uses the Glazed command framework for its flags, including explicit dashboard persistence controls, and the ticket now contains a frontend designer handoff with the API, WebSocket, entity, and Storybook contracts.
+
+It also validated the server as an actual process rather than only through unit tests: the smoke test started `claw-agent serve`, hit `/healthz`, fetched an empty dashboard snapshot, and verified that the WebSocket transport sends `hello`, `snapshot`, and `subscribed` frames for a subscription.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Add them, use the glazed framework for the flags. Then write a handoiff document to the frontend designer who is going to implement the web side of things, store in ticket."
+
+**Assistant interpretation:** Add the remaining dashboard operational serve flags using Glazed command definitions, then write a ticket-stored frontend handoff document for the web implementer.
+
+**Inferred user intent:** Close out the backend/operational handoff phase so the next person can confidently implement the React dashboard against a documented API and entity contract.
+
+**Commit (code):** a09e8265ee38b16de9a000dd9f9eae4c20640a5b — "Add dashboard serve flags"
+
+### What I did
+
+- Converted `serve` from a hand-written Cobra command into a Glazed command:
+  - added `ServeCommand`,
+  - added `ServeSettings`,
+  - added `NewServeCommand`,
+  - implemented `RunIntoGlazeProcessor`.
+- Added Glazed-backed flags:
+  - `--addr`,
+  - `--runs-dir`,
+  - `--output-db`,
+  - `--dashboard-db`,
+  - `--dashboard-dsn`,
+  - `--disable-dashboard`.
+- Preserved dashboard defaults:
+  - dashboard enabled by default,
+  - dashboard hydration DB defaults to `<runs-dir>/dashboard-sessionstream.db`,
+  - `--dashboard-dsn` overrides `--dashboard-db`.
+- Added directory creation for explicit dashboard DB paths.
+- Ran `gofmt`.
+- Ran `go test ./internal/commands ./...`.
+- Verified `go run ./cmd/claw-agent serve --help` includes the new dashboard flags.
+- Ran a local server smoke test against a temporary runs directory and dashboard DB.
+- Created `design/02-frontend-designer-handoff.md` in the ticket.
+- Updated tasks and changelog.
+
+### Why
+
+The backend was technically mounted, but the operator still needed control over where dashboard sessionstream state is stored and whether the dashboard routes are enabled. Moving `serve` to Glazed keeps the command consistent with the rest of the CLI and makes the new flags discoverable through the standard generated help.
+
+The frontend handoff is needed because the web implementation should not reverse-engineer WebSocket frames, entity wrappers, snapshot semantics, stop/abort limitations, or Storybook scenarios from Go code.
+
+### What worked
+
+- The existing Glazed command pattern used by `run start` and `db init-output` adapted cleanly to the long-running `serve` command.
+- `--dashboard-dsn` and `--dashboard-db` can coexist with clear precedence: DSN wins, then explicit DB path, then default path.
+- The local smoke test proved that the serve command starts with dashboard enabled and that HTTP snapshot plus WebSocket subscribe behavior work.
+
+Smoke test outputs:
+
+```text
+health:
+{"default_output_db":"/tmp/tmp.IZvbmjUCR8/runs/claw-output.db","ok":true}
+
+snapshot:
+{"sessionId":"smoke-run","snapshotOrdinal":"0","status":"idle","entities":[]}
+
+websocket:
+{"type":"hello","connectionId":"conn-1"}
+{"type":"snapshot","sessionId":"smoke-run","ordinal":"0"}
+{"type":"subscribed","sessionId":"smoke-run","sinceOrdinal":"0"}
+```
+
+### What didn't work
+
+- My first WebSocket smoke command used `websocat -n3`, assuming `-n` accepted a message count. It does not; `-n` means `--no-close`. The corrected command used `--max-messages-rev 3`.
+
+Exact error:
+
+```text
+error: Found argument '-3' which wasn't expected, or isn't valid in this context
+
+USAGE:
+    websocat ws://URL | wss://URL               (simple client)
+    websocat -s port                            (simple server)
+    websocat [FLAGS] [OPTIONS] <addr1> <addr2>  (advanced mode)
+```
+
+### What I learned
+
+- Glazed command definitions are still usable for long-running commands that do not emit rows; `RunIntoGlazeProcessor` can decode settings and then block in server startup.
+- The sessionstream WebSocket transport omits `entities` from the snapshot frame when the entity slice is empty because the envelope field has `omitempty`. Frontend code should tolerate either missing `entities` or an empty array on WebSocket snapshots.
+
+### What was tricky to build
+
+The subtle part was preserving CLI lifecycle ownership. The dashboard service must live for the duration of the HTTP server and be closed when `serve` exits. The implementation constructs it inside `serveHTTP`, defers `Close`, and passes only the handler option into `api.New`.
+
+The other tricky part was documenting two similar-but-not-identical snapshot shapes: HTTP snapshots currently include `entities: []` and `snapshotOrdinal`, while WebSocket snapshot frames use `ordinal` and may omit `entities` when empty.
+
+### What warrants a second pair of eyes
+
+- Whether `serveHTTP` should be split into a smaller builder function to make command-level tests possible without binding a TCP listener.
+- Whether `--dashboard-dsn` should create parent directories when the DSN is a `file:` path. It currently treats DSN as raw expert input and only creates directories for `--dashboard-db`.
+- Whether `--disable-dashboard` should hide dashboard routes entirely or leave them mounted with `503` responses. Current behavior creates the API without a dashboard service, so mounted handlers return service unavailable.
+
+### What should be done in the future
+
+- Frontend implementation can begin from `design/02-frontend-designer-handoff.md`.
+- Add automated WebSocket integration tests if/when a stable test helper is introduced.
+- Add real stop/abort/get-state once runtime has live run handles and cancellation.
+
+### Code review instructions
+
+- Start with `internal/commands/root.go`, especially `NewServeCommand`, `ServeSettings`, and `serveHTTP`.
+- Review `design/02-frontend-designer-handoff.md` for accuracy against `internal/api/dashboard.go`, `internal/dashboard/names.go`, and `sessionstream/pkg/sessionstream/transport/ws/server.go`.
+- Validate with:
+  - `go test ./internal/commands ./...`,
+  - `go run ./cmd/claw-agent serve --help | rg "dashboard-(db|dsn)|disable-dashboard"`,
+  - the smoke test commands in the technical details below.
+
+### Technical details
+
+Commands run:
+
+```bash
+gofmt -w internal/commands/root.go
+go test ./internal/commands ./...
+go run ./cmd/claw-agent serve --help | rg "dashboard-(db|dsn)|disable-dashboard|addr|runs-dir"
+```
+
+Smoke test command:
+
+```bash
+tmpdir=$(mktemp -d)
+logfile=$tmpdir/server.log
+(go run ./cmd/claw-agent serve --addr 127.0.0.1:18789 --runs-dir "$tmpdir/runs" --dashboard-db "$tmpdir/dashboard.db" >$logfile 2>&1 & echo $! >$tmpdir/pid)
+pid=$(cat $tmpdir/pid)
+for i in $(seq 1 60); do
+  curl -fsS http://127.0.0.1:18789/healthz >/dev/null 2>&1 && break
+  sleep 0.5
+done
+curl -fsS http://127.0.0.1:18789/healthz
+curl -fsS http://127.0.0.1:18789/api/dashboard/sessions/smoke-run
+printf '{"type":"subscribe","sessionId":"smoke-run","sinceOrdinal":"0"}\n' \
+  | timeout 3 websocat --max-messages-rev 3 ws://127.0.0.1:18789/api/dashboard/ws
+kill $pid
+rm -rf $tmpdir
+```

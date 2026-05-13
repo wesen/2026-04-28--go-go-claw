@@ -96,3 +96,13 @@ Phase 7 complete: mounted dashboard HTTP/WebSocket API routes, added snapshot JS
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/server.go — API route mounting for dashboard and legacy endpoints
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/commands/root.go — Serve command dashboard service initialization
 
+
+## 2026-05-12
+
+Phase 8 complete: converted `serve` to a Glazed command, added dashboard operational flags (`--dashboard-db`, `--dashboard-dsn`, `--disable-dashboard`), validated serve help and a local HTTP/WebSocket smoke test, and wrote the frontend designer handoff. Code commit: a09e8265ee38b16de9a000dd9f9eae4c20640a5b.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/commands/root.go — Glazed serve command and dashboard operational flags
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/design/02-frontend-designer-handoff.md — Frontend API/entity/WebSocket implementation handoff
+
