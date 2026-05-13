@@ -71,20 +71,20 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 4 — SQLite schema application helpers
 
-- [ ] Add `internal/presets/sqlite.go`.
-- [ ] Implement safe SQLite open/create helper for generated DB files.
-- [ ] Implement table creation from `DBSchema` without accepting raw user SQL.
-- [ ] Implement helper to inspect tables/columns for tests.
-- [ ] Implement seed insertion helpers from typed seed rows.
-- [ ] Implement provenance tables:
-  - [ ] `preset_metadata`,
-  - [ ] `preset_parameters`,
-  - [ ] `preset_files`.
-- [ ] Implement path guard: generated paths must remain under configured runs directory.
-- [ ] Add tests for path traversal rejection.
-- [ ] Add tests for schema application and seed insertion.
-- [ ] Validate: `go test ./internal/presets ./...`.
-- [ ] Commit Phase 4.
+- [x] Add `internal/presets/sqlite.go`.
+- [x] Implement safe SQLite open/create helper for generated DB files.
+- [x] Implement table creation from `DBSchema` without accepting raw user SQL.
+- [x] Implement helper to inspect tables/columns for tests.
+- [x] Implement seed insertion helpers from typed seed rows.
+- [x] Implement provenance tables:
+  - [x] `preset_metadata`,
+  - [x] `preset_parameters`,
+  - [x] `preset_files`.
+- [x] Implement path guard: generated paths must remain under configured runs directory.
+- [x] Add tests for path traversal rejection.
+- [x] Add tests for schema application and seed insertion.
+- [x] Validate: `go test ./internal/presets ./...`.
+- [x] Commit Phase 4.
 
 ## Phase 5 — Invoice Audit materializer
 
