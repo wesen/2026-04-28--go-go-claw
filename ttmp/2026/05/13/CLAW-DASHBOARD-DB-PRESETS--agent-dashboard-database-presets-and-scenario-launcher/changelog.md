@@ -134,3 +134,24 @@ Planning: Added phased protobuf Go/TypeScript contract migration plan before rem
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/buf.yaml — Existing Buf v1 config to update during Phase 11
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/tasks.md — Phases 10-16 protobuf migration tasks
 
+
+## 2026-05-13
+
+Phases 10-14: Added preset protobuf schema/codegen, Go adapters, protojson REST API responses, and frontend RTK Query generated-type decoding (commits edd3cb6, f1a8518, e10d746, 32ca938)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_presets.go — Protojson preset API
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/proto.go — Domain/protobuf adapter layer
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/proto/claw/presets/v1/presets.proto — Preset API protobuf schema
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/services/dashboardApi.ts — RTK Query fromJson decoding
+
+
+## 2026-05-13
+
+Testing: Adjusted preset API tests to avoid local no-docker pi execution and removed stray generated DB artifacts (commit 68d94bc)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_presets_test.go — Preset API test start options
+

@@ -14,7 +14,9 @@ Intent: long-term
 Owners: []
 RelatedFiles:
     - Path: buf.gen.yaml
-      Note: Existing Buf generation config noted for Phase 11
+      Note: |-
+        Existing Buf generation config noted for Phase 11
+        Phase 11 Go/TS codegen config (commit edd3cb6)
     - Path: buf.yaml
       Note: Existing Buf config noted for Phase 11
     - Path: internal/api/dashboard.go
@@ -23,6 +25,7 @@ RelatedFiles:
       Note: |-
         Phase 8 preset API routes (commit 1c519d9)
         Phase 9 starts preset runs through dashboard/sessionstream (commit 1aaf804)
+        Phase 13 protojson API (commit e10d746)
     - Path: internal/dashboard/commands.go
       Note: Existing SubmitStartRun/sessionstream command path used by Phase 9
     - Path: internal/presets/catalog.go
@@ -37,6 +40,8 @@ RelatedFiles:
       Note: Phase 3 prompt preview implementation (commit 5f1a810)
     - Path: internal/presets/preview_test.go
       Note: Phase 3 preview tests (commit 5f1a810)
+    - Path: internal/presets/proto.go
+      Note: Phase 12 adapter layer (commit f1a8518)
     - Path: internal/presets/scenarios.go
       Note: Phase 2 scenario metadata (commit e3fcf07)
     - Path: internal/presets/sqlite.go
@@ -53,18 +58,23 @@ RelatedFiles:
       Note: Runtime input/output DB path handling and prompt defaults
     - Path: internal/store/store.go
       Note: Current output DB run-log schema and input validation
+    - Path: proto/claw/presets/v1/presets.proto
+      Note: Phase 10 protobuf schema (commit edd3cb6)
     - Path: ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/tasks.md
       Note: Detailed protobuf migration phases added
     - Path: web/src/components/molecules/StartRunForm/StartRunForm.tsx
       Note: Current raw DB path launcher that should evolve into advanced mode
     - Path: web/src/services/dashboardApi.ts
-      Note: Current RTK Query dashboard API slice to extend with preset endpoints
+      Note: |-
+        Current RTK Query dashboard API slice to extend with preset endpoints
+        Phase 14 frontend fromJson wiring (commit 32ca938)
 ExternalSources: []
 Summary: Chronological diary for the database presets and scenario launcher ticket.
 LastUpdated: 2026-05-13T08:25:18.455125972-04:00
 WhatFor: Record design and implementation decisions for CLAW-DASHBOARD-DB-PRESETS.
 WhenToUse: Read before resuming implementation or reviewing the preset launcher design.
 ---
+
 
 
 
@@ -1232,3 +1242,131 @@ Key decisions recorded in the task plan:
 - TypeScript output goes under `web/src/pb`.
 - Backend emits protojson lowerCamel JSON.
 - Frontend decodes with `fromJson` in RTK Query `transformResponse`.
+
+## Step 13: Protobuf Schema, Code Generation, Adapters, API, and Frontend Wiring
+
+This step started implementing the protobuf migration plan immediately. It added a preset API protobuf schema, upgraded Buf generation to emit both Go and TypeScript code, added Go adapter functions between existing domain structs and generated protobuf messages, migrated the preset REST API to protojson payloads, and updated the frontend RTK Query/MSW path to consume generated TypeScript protobuf types.
+
+The transport remains JSON over HTTP. The change is that the JSON shape is now derived from protobuf (`protojson` lowerCamel field names) rather than separately maintained Go and TypeScript interfaces.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead. comit at appropriat eintervals, keep a diary as you work"
+
+**Assistant interpretation:** Begin implementing the protobuf migration phases, commit at stable boundaries, validate as we go, and record the implementation in the diary.
+
+**Inferred user intent:** Replace manually mirrored preset API DTOs with generated Go/TypeScript protobuf types as quickly as practical, without backwards-compatibility shims.
+
+**Commit (code):** edd3cb6 — "Add preset protobuf schema and codegen"
+
+**Commit (code):** f1a8518 — "Add preset protobuf adapters"
+
+**Commit (code):** e10d746 — "Use protojson for preset API"
+
+**Commit (code):** 32ca938 — "Use generated preset protobuf types in frontend"
+
+### What I did
+
+- Added `proto/claw/presets/v1/presets.proto`.
+- Upgraded `buf.yaml` and `buf.gen.yaml` to Buf v2 syntax.
+- Added Go generation for preset protobufs under `internal/pb/proto/claw/presets/v1`.
+- Added TypeScript generation under `web/src/pb` for both existing dashboard proto and new preset proto.
+- Added `@bufbuild/protobuf` to the frontend dependencies.
+- Added `internal/presets/proto.go` with domain ↔ protobuf adapter functions.
+- Added `internal/presets/proto_test.go` covering defaults, enum conversion, request conversion, field errors, and lowerCamel protojson output.
+- Migrated `internal/api/dashboard_presets.go` to:
+  - decode preview/start requests using `protojson.UnmarshalOptions{DiscardUnknown:false}`,
+  - encode preset responses using `protojson.MarshalOptions{UseProtoNames:false}`,
+  - return generated `presetv1.*` response messages.
+- Updated `internal/api/dashboard_presets_test.go` to decode responses with `protojson` and assert lowerCamel JSON shape.
+- Replaced frontend preset mirror types with generated protobuf imports plus UI helpers in `web/src/types/presets.ts`.
+- Updated RTK Query preset endpoints to decode with `fromJson` in `transformResponse`.
+- Updated preset launcher components to handle generated enum values.
+- Updated MSW preset fixtures/handlers to return protojson-compatible lowerCamel JSON and typed fixture objects.
+- Marked Phases 10-14 complete, and partially completed Phase 15 fixture alignment.
+
+### Why
+
+The preset API contract is now schema-first. Go and TypeScript consumers use generated code from the same `.proto` file, so field additions/renames are made once in the schema and propagated by `buf generate`.
+
+### What worked
+
+- Buf remote plugins generated both Go and TypeScript successfully.
+- `protojson` and `fromJson` interoperate cleanly over normal JSON HTTP responses.
+- Avoiding `int64` in the preset schema kept frontend code free of `bigint` handling.
+- The existing frontend component structure needed only small enum/helper adjustments.
+
+### What didn't work
+
+- The first frontend typecheck after switching to generated types failed because generated protobuf message types include `$typeName`, enum fields are numeric in decoded objects, and `google.protobuf.Struct` request parameters are stricter than `Record<string, unknown>`.
+
+Representative errors:
+
+```text
+src/components/molecules/ParameterField/ParameterField.tsx(2,10): error TS2724: '"@/types"' has no exported member named 'parameterTypeName'. Did you mean 'ParameterType'?
+src/services/dashboardApi.ts(45,84): error TS2345: Argument of type 'unknown' is not assignable to parameter of type 'JsonValue'.
+src/services/msw/presetFixtures.ts(9,5): error TS2322: Type 'string' is not assignable to type 'ParameterType'.
+src/services/msw/presetFixtures.ts(37,7): error TS2322: Type '{ value: string; label: string; }' is not assignable to type 'ParameterOption'.
+  Property '$typeName' is missing in type '{ value: string; label: string; }' but required in type 'Message<"claw.presets.v1.ParameterOption">'.
+```
+
+I fixed this by exporting UI helper functions, using generated enum helpers in components, casting raw JSON at the RTK/MSW decoding boundaries, and keeping form request bodies as plain camelCase JSON objects accepted by backend protojson.
+
+- The API integration tests briefly used `noDocker: true` for preset starts, which allowed the asynchronous runtime path to invoke the local `pi` binary during tests and create stray `internal/api/data/input.db` and `internal/api/data/output.db` files. I removed the test artifacts and changed those requests back to the default Docker path so the test validates synchronous start/run insertion without exercising the local pi command.
+
+### What I learned
+
+- Generated TypeScript protobuf message types are not plain structural interfaces; fixture builders should use `fromJson`/`create` or remain explicitly raw JSON.
+- `fromJson` belongs at RTK Query transform boundaries, not in components or Redux slices.
+- For form state, `Record<string, unknown>` is still the right UI representation; it should be converted/cast only at the request boundary.
+
+### What was tricky to build
+
+The tricky part was crossing the boundary between generated wire types and existing UI widgets. The widgets want simple display behavior, while generated proto enums and messages are stricter. I added small view helpers (`parameterTypeName`, `difficultyLabel`, `buildInitialValues`) so widgets do not need to know proto enum names.
+
+### What warrants a second pair of eyes
+
+- Whether request mutation argument types in RTK Query should be stricter than `Record<string, unknown>` now or only after the form model settles.
+- Whether `PresetApiError` should be used for all generic errors; some non-validation branches still use the older generic `{"error": ...}` helper.
+- Whether generated dashboard TypeScript code in `web/src/pb/proto/claw/dashboard/v1/dashboard_pb.ts` should be adopted next for existing dashboard events/types.
+
+### What should be done in the future
+
+- Finish Phase 15 by updating/validating all Storybook stories and optionally running `pnpm build-storybook`.
+- Add Phase 16 end-to-end contract tests that emit protojson in Go and decode the same JSON in TS/Vitest.
+- Remove remaining hand-written API mirror types after downstream UI code is fully migrated.
+
+### Code review instructions
+
+- Start with `proto/claw/presets/v1/presets.proto`.
+- Review `buf.yaml` and `buf.gen.yaml` for generation configuration.
+- Review `internal/presets/proto.go` and `internal/api/dashboard_presets.go` for backend conversion/encoding behavior.
+- Review `web/src/services/dashboardApi.ts` and `web/src/types/presets.ts` for frontend generated-type usage.
+- Validate with:
+  - `buf lint`,
+  - `buf generate`,
+  - `go test ./...`,
+  - `cd web && pnpm typecheck`,
+  - `cd web && pnpm build`.
+
+### Technical details
+
+Commands run:
+
+```bash
+buf lint
+buf generate
+cd web && pnpm add @bufbuild/protobuf@^2.0.0
+go test ./...
+cd web && pnpm typecheck
+cd web && pnpm build
+go test ./internal/presets ./...
+go test ./internal/api ./internal/presets ./...
+```
+
+Build warning preserved:
+
+```text
+(!) outDir /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/static/dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+```
