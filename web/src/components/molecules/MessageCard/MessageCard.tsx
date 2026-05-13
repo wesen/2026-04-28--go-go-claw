@@ -21,7 +21,7 @@ export function MessageCard({ payload }: MessageCardProps) {
         {text ? (
           <MarkdownRenderer content={text} />
         ) : isStreaming ? (
-          <span style={{ color: '#6b7280' }}>...</span>
+          <span className="message-card__streaming">...</span>
         ) : null}
       </div>
       {payload.finishReason && (

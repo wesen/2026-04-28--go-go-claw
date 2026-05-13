@@ -15,7 +15,7 @@ export function RunCard({ run, selected, onClick }: RunCardProps) {
     <div className="run-card" data-selected={selected || undefined} onClick={onClick}>
       <div className="run-card__row">
         <StatusDot status={run.status || 'idle'} size={8} />
-        <span style={{ fontSize: 12, fontWeight: 600, color: '#e2e8f0' }}>{run.status || 'idle'}</span>
+        <span className="run-card__status">{run.status || 'idle'}</span>
         {run.durationMs ? <span className="run-card__duration">{(run.durationMs / 1000).toFixed(1)}s</span> : null}
       </div>
       <div className="run-card__prompt">{promptPreview}</div>

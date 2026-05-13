@@ -33,7 +33,7 @@ export function DashboardShell({
       <div className="dashboard-shell__sidebar">
         <h3 className="dashboard-shell__heading">Claw Dashboard</h3>
         <StartRunForm onSubmit={onStartRun} disabled={wsStatus === 'disconnected'} />
-        {runs.length === 0 && <p style={{ color: '#6b7280', fontSize: 13 }}>No runs yet</p>}
+        {runs.length === 0 && <p className="dashboard-shell__empty-text">No runs yet</p>}
         {runs.map((run) => (
           <RunCard key={run.runId} run={run} selected={run.runId === selectedRunId} onClick={() => onSelectRun(run.runId)} />
         ))}
@@ -43,7 +43,7 @@ export function DashboardShell({
           <>
             <RunHeader run={selectedRun} />
             <Timeline entities={timelineEntities} showRawFrames={showRawFrames} />
-            <button type="button" onClick={onToggleRawFrames} style={{ fontSize: 11, color: '#6b7280', background: 'none', border: '1px solid #374151', borderRadius: 4, padding: '2px 8px', cursor: 'pointer', marginTop: 8 }}>
+            <button type="button" data-part="btn" onClick={onToggleRawFrames} className="dashboard-shell__toggle-raw">
               {showRawFrames ? 'Hide raw frames' : 'Show raw frames'}
             </button>
           </>

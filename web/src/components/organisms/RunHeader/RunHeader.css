@@ -1,20 +1,22 @@
 .run-header {
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #1f2937;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--hc-color-border, #000);
 }
 .run-header__prompt {
-  font-size: 15px;
-  font-weight: 600;
-  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--hc-color-fg, #000);
   margin-bottom: 4px;
 }
 .run-header__meta {
-  font-size: 12px;
-  color: #6b7280;
+  font-size: 10px;
+  color: var(--hc-color-muted, #777);
   display: flex;
-  gap: 16px;
+  gap: 12px;
+  align-items: center;
 }
 .run-header__error {
-  color: #ef4444;
+  color: var(--hc-color-error, #a00);
+  font-weight: bold;
 }

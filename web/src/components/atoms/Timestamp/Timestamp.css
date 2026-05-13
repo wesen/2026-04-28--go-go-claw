@@ -1,0 +1,5 @@
+.timestamp {
+  font-size: 10px;
+  color: var(--hc-color-muted, #777);
+  font-family: var(--hc-font-family, monospace);
+}
