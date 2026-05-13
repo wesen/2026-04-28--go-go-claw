@@ -1,0 +1,15 @@
+.markdown-renderer {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #d1d5db;
+}
+.markdown-renderer p { margin: 0 0 8px; }
+.markdown-renderer table { border-collapse: collapse; margin: 8px 0; }
+.markdown-renderer th,
+.markdown-renderer td { border: 1px solid #374151; padding: 4px 8px; font-size: 12px; }
+.markdown-renderer th { background: #1f2937; }
+.markdown-renderer code { background: #111827; padding: 1px 4px; border-radius: 3px; font-size: 12px; }
+.markdown-renderer pre { background: #111827; padding: 8px; border-radius: 4px; overflow-x: auto; margin: 8px 0; }
+.markdown-renderer pre code { background: none; padding: 0; }
+.markdown-renderer ul,
+.markdown-renderer ol { padding-left: 20px; }

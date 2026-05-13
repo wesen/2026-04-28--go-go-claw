@@ -1,0 +1,27 @@
+.run-card {
+  padding: 8px 10px;
+  margin-bottom: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.run-card:hover { background: #1f2937; }
+.run-card[data-selected] { background: #1f2937; }
+.run-card__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.run-card__prompt {
+  font-size: 12px;
+  color: #94a3b8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.run-card__duration {
+  font-size: 11px;
+  color: #6b7280;
+  margin-left: auto;
+}

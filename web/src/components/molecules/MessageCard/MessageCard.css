@@ -1,0 +1,28 @@
+.message-card {
+  margin-bottom: 12px;
+  padding-left: 12px;
+  border-left: 3px solid #3b82f6;
+}
+.message-card[data-role='user'] {
+  border-left-color: #fbbf24;
+}
+.message-card__role {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fbbf24;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.message-card__body {
+  font-size: 13px;
+  color: #d1d5db;
+  line-height: 1.6;
+}
+.message-card__finish {
+  font-size: 11px;
+  color: #6b7280;
+  margin-top: 4px;
+}
