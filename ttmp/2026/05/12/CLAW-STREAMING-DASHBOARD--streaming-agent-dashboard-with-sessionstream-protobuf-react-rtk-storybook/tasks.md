@@ -83,22 +83,22 @@ Frontend work is intentionally deferred. These tasks cover the backend contract 
 
 ## Phase 7 — HTTP/WebSocket API integration
 
-- [ ] Update `internal/api/server.go` to optionally mount dashboard sessionstream routes.
-- [ ] Add `POST /api/dashboard/sessions` for starting a run through Hub.Submit.
-- [ ] Add `GET /api/dashboard/sessions/{sessionId}` for session snapshots.
-- [ ] Add `POST /api/dashboard/sessions/{sessionId}/stop` and/or `/abort` for control commands.
-- [ ] Add `GET /api/dashboard/ws` for sessionstream WebSocket transport.
-- [ ] Keep existing `/v1/runs`, `/v1/runs/{id}`, `/events`, `/messages`, and `/rpc-events` endpoints working.
-- [ ] Add HTTP tests for new endpoints and backward-compatible legacy endpoints.
-- [ ] Validate: `go test ./internal/api ./...`.
-- [ ] Commit Phase 7.
+- [x] Update `internal/api/server.go` to optionally mount dashboard sessionstream routes.
+- [x] Add `POST /api/dashboard/sessions` for starting a run through Hub.Submit.
+- [x] Add `GET /api/dashboard/sessions/{sessionId}` for session snapshots.
+- [x] Add `POST /api/dashboard/sessions/{sessionId}/stop` and/or `/abort` for control commands.
+- [x] Add `GET /api/dashboard/ws` for sessionstream WebSocket transport.
+- [x] Keep existing `/v1/runs`, `/v1/runs/{id}`, `/events`, `/messages`, and `/rpc-events` endpoints working.
+- [x] Add HTTP tests for new endpoints and backward-compatible legacy endpoints.
+- [x] Validate: `go test ./internal/api ./...`.
+- [x] Commit Phase 7.
 
 ## Phase 8 — CLI wiring and operational validation
 
-- [ ] Update `internal/commands/root.go` `serve` command to initialize dashboard-enabled API server.
+- [x] Update `internal/commands/root.go` `serve` command to initialize dashboard-enabled API server.
 - [ ] Add CLI flags for dashboard hydration DB path/DSN if needed.
-- [ ] Add smoke test/runbook commands to the ticket diary.
-- [ ] Run `go test ./...`.
+- [x] Add smoke test/runbook commands to the ticket diary.
+- [x] Run `go test ./...`.
 - [ ] Run a local server smoke test if feasible: start server, hit healthz, create dashboard session in no-docker or fake mode.
 - [ ] Update ticket changelog and diary with validation results.
 - [ ] Commit Phase 8.

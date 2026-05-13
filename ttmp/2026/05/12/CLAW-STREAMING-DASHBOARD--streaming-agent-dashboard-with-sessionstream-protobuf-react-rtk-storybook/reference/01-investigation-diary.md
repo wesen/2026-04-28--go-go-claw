@@ -1,20 +1,25 @@
 ---
-title: Investigation Diary
-ticket: CLAW-STREAMING-DASHBOARD
-doc_type: reference
-status: active
-intent: long-term
-topics:
-  - sessionstream
-  - protobuf
-  - react
-  - rtk-query
-  - storybook
-  - streaming
-  - dashboard
-  - os-core
-created: "2026-05-12"
+Title: ""
+Ticket: ""
+Status: ""
+Topics: []
+DocType: ""
+Intent: ""
+Owners: []
+RelatedFiles:
+    - Path: internal/api/dashboard.go
+      Note: Dashboard HTTP handlers added in Phase 7 (commit 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2)
+    - Path: internal/api/server.go
+      Note: Dashboard route mounting added in Phase 7 (commit 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2)
+    - Path: internal/commands/root.go
+      Note: Serve command initializes dashboard service (commit 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2)
+ExternalSources: []
+Summary: ""
+LastUpdated: 0001-01-01T00:00:00Z
+WhatFor: ""
+WhenToUse: ""
 ---
+
 
 # Diary
 
@@ -709,3 +714,112 @@ Commands run:
 
 - `gofmt -w internal/dashboard/service.go internal/dashboard/observer.go internal/dashboard/commands.go internal/dashboard/service_test.go internal/runtime/runtime.go`
 - `go test ./internal/dashboard ./...`
+
+## Step 10: HTTP/WebSocket API Integration
+
+This step mounted the server-side dashboard substrate behind HTTP endpoints. The main goal was to make the Phase 6 `dashboard.Service` reachable from the existing API server without removing or changing the legacy `/v1/runs` polling endpoints.
+
+It also performed the first production-style CLI wiring: the `serve` command now creates a dashboard service with a persistent sessionstream SQLite hydration database under the runs directory, then passes it into the API server as an optional dependency.
+
+### Prompt Context
+
+**User prompt (verbatim):** "continue"
+
+**Assistant interpretation:** Continue the backend implementation from the compacted session state, starting with Phase 7 HTTP/WebSocket API integration.
+
+**Inferred user intent:** Keep advancing the `CLAW-STREAMING-DASHBOARD` backend implementation task-by-task, preserving tests, documentation, and focused commits.
+
+**Commit (code):** 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2 — "Mount dashboard API routes"
+
+### What I did
+
+- Modified `internal/api/server.go` to add optional `api.WithDashboard(*dashboard.Service)` server configuration.
+- Mounted new dashboard routes:
+  - `POST /api/dashboard/sessions`
+  - `GET /api/dashboard/sessions/{id}`
+  - `POST /api/dashboard/sessions/{id}/stop`
+  - `POST /api/dashboard/sessions/{id}/abort`
+  - `GET /api/dashboard/ws`
+- Added `internal/api/dashboard.go` with request/response structs, start-run command submission, snapshot encoding, explicit stop/abort handling, and WebSocket delegation.
+- Added protobuf-aware snapshot JSON encoding using `protojson` so timeline entity payloads are emitted as normal JSON maps.
+- Added `SubmitStopRun`, `SubmitAbortRun`, and `SubmitGetRunState` helpers to `internal/dashboard/commands.go` so API handlers can go through the registered Hub command path.
+- Modified `internal/commands/root.go` so `claw-agent serve` creates a dashboard service with `dashboard.WithRuntime(rt)` and `dashboard.WithSQLitePath(filepath.Join(runsDir, "dashboard-sessionstream.db"))`.
+- Added `internal/api/dashboard_test.go` covering service-unavailable behavior when dashboard is not configured, empty snapshot responses, explicit unsupported control errors, and legacy `/healthz` compatibility.
+- Ran `gofmt`.
+- Ran `go test ./internal/api ./internal/dashboard ./internal/commands`.
+- Ran `go test ./...`.
+- Committed the code as `1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2`.
+- Marked Phase 7 complete and updated Phase 8 partial progress.
+
+### Why
+
+The dashboard backend needed a stable HTTP boundary before frontend work can begin. Mounting routes behind an optional dashboard service lets tests and legacy callers continue constructing `api.New(rt)` while production `serve` can opt into the streaming substrate.
+
+Using the Hub command path for stop/abort, even while unsupported, keeps API behavior aligned with the sessionstream command registry. The browser receives a clear `501 Not Implemented` instead of a misleading accepted response.
+
+### What worked
+
+- The optional `WithDashboard` server option kept legacy API construction backward-compatible.
+- Empty session snapshots work through the sessionstream hydration store and produce a clean JSON response with `status: "idle"`.
+- The existing explicit unsupported command handlers in `internal/dashboard` mapped naturally to HTTP `501` responses for stop/abort.
+- `go test ./...` passed after the API and CLI wiring changes.
+
+### What didn't work
+
+- First validation failed because the checked-out workspace uses the local `./sessionstream` module through `go.work`, not the module-cache `sessionstream@v0.0.3` shape I initially inspected. The local `sessionstream.Snapshot` type has fields `SessionId`, `Ordinal`, and `Entities`, and `TimelineEntity` does not expose per-entity ordinal fields.
+
+Exact failure:
+
+```text
+# github.com/go-go-golems/claw-agent-runtime/internal/api
+internal/api/dashboard.go:148:43: snap.SnapshotOrdinal undefined (type sessionstream.Snapshot has no field or method SnapshotOrdinal)
+internal/api/dashboard.go:155:47: entity.CreatedOrdinal undefined (type sessionstream.TimelineEntity has no field or method CreatedOrdinal)
+internal/api/dashboard.go:156:47: entity.LastEventOrdinal undefined (type sessionstream.TimelineEntity has no field or method LastEventOrdinal)
+FAIL	github.com/go-go-golems/claw-agent-runtime/internal/api [build failed]
+ok  	github.com/go-go-golems/claw-agent-runtime/internal/dashboard	0.006s
+FAIL	github.com/go-go-golems/claw-agent-runtime/internal/commands [build failed]
+FAIL
+```
+
+I fixed this by encoding `snap.Ordinal` as `snapshotOrdinal` and emitting `"0"` for per-entity ordinal fields until/unless the local sessionstream entity type grows those fields.
+
+### What I learned
+
+- The `go.work` workspace can make the effective dependency shape differ from the module cache. For implementation work, local workspace modules are the source of truth.
+- The API server can stay backward-compatible by making dashboard support an option instead of changing the `api.New(rt)` call shape in a breaking way.
+- Explicit unsupported control commands are still useful once exposed over HTTP because they document the current runtime boundary in a way the frontend can handle.
+
+### What was tricky to build
+
+The tricky part was choosing the API/server ownership boundary. If `api.New` always created its own dashboard service, tests and callers would lose lifecycle control over the hydration store and runtime observer wiring. If the dashboard service were global, cleanup would be unclear. The chosen option-based design lets the CLI own construction and closing while the API server only owns route dispatch.
+
+The second tricky part was snapshot JSON encoding. Timeline entities contain protobuf messages behind `proto.Message`; ordinary `encoding/json` cannot produce the intended protobuf JSON shape from that interface. The handler now uses `protojson` per entity payload, then converts to a normal `map[string]any` for response bodies.
+
+### What warrants a second pair of eyes
+
+- Whether the snapshot response should expose per-entity ordinal fields while the current local `sessionstream.TimelineEntity` does not carry them. The API currently emits `"0"` placeholders for response-shape compatibility.
+- Whether `POST /api/dashboard/sessions` should require non-empty prompt/input DB fields or intentionally preserve runtime-level validation semantics.
+- Whether dashboard hydration DB path should be configurable now, rather than defaulting to `<runs-dir>/dashboard-sessionstream.db`.
+- Whether HTTP status mapping should distinguish runtime start validation errors from command dispatch errors more precisely than the current `400` for start failures.
+
+### What should be done in the future
+
+- Phase 8 should decide whether to add explicit `--dashboard-db` or `--dashboard-dsn` flags.
+- Add a local smoke test that starts `claw-agent serve`, checks `/healthz`, checks an empty dashboard snapshot, and verifies `/api/dashboard/ws` upgrades.
+- Add real stop/abort/get-state support only after runtime owns live run handles/cancellation.
+
+### Code review instructions
+
+- Start with `internal/api/server.go` to verify route mounting and optional dashboard ownership.
+- Review `internal/api/dashboard.go` for request validation, Hub command submission, snapshot encoding, and HTTP status mapping.
+- Review `internal/commands/root.go` for production service construction and dashboard hydration DB path.
+- Review `internal/api/dashboard_test.go` for new endpoint and legacy compatibility coverage.
+- Validate with `go test ./internal/api ./internal/dashboard ./internal/commands` and `go test ./...`.
+
+### Technical details
+
+Commands run:
+
+- `gofmt -w internal/api/server.go internal/api/dashboard.go internal/api/dashboard_test.go internal/commands/root.go internal/dashboard/commands.go`
+- `go test ./internal/api ./internal/dashboard ./internal/commands`
+- `go test ./...`

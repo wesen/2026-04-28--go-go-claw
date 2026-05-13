@@ -85,3 +85,14 @@ Phase 6 complete: added dashboard service owning sessionstream Hub/WS/store/runt
 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/service.go — Dashboard service and sessionstream hub wiring
 
+
+## 2026-05-12
+
+Phase 7 complete: mounted dashboard HTTP/WebSocket API routes, added snapshot JSON encoding, exposed stop/abort endpoints with explicit unsupported responses, wired the serve command to initialize the dashboard service with a SQLite hydration store, and added API compatibility tests. Code commit: 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard.go — Dashboard session, snapshot, control, and websocket HTTP handlers
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/server.go — API route mounting for dashboard and legacy endpoints
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/commands/root.go — Serve command dashboard service initialization
+
