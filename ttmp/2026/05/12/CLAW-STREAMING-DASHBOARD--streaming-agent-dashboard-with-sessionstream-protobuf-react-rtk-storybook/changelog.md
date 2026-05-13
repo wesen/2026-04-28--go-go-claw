@@ -139,3 +139,12 @@ Step 15: Validate macos1 Storybook visuals, add responsive layout polish, verify
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/molecules/StartRunForm/StartRunForm.css — Mobile touch-target and full-width form controls
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/organisms/DashboardShell/DashboardShell.css — Responsive shell stacking and mobile padding
 
+
+## 2026-05-12
+
+Step 16: Add automated dashboard WebSocket integration test for hello/subscribe/snapshot/ping flow (commit d71cf87)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_ws_test.go — Black-box WebSocket route integration test
+

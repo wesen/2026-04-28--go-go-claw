@@ -9,6 +9,8 @@ Owners: []
 RelatedFiles:
     - Path: internal/api/dashboard.go
       Note: Dashboard HTTP handlers added in Phase 7 (commit 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2)
+    - Path: internal/api/dashboard_ws_test.go
+      Note: WebSocket integration test (commit d71cf87)
     - Path: internal/api/server.go
       Note: Dashboard route mounting added in Phase 7 (commit 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2)
     - Path: internal/commands/root.go
@@ -29,6 +31,7 @@ LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 
 
@@ -1356,4 +1359,88 @@ Build result:
 ```text
 ✓ 366 modules transformed.
 ✓ built in 1.73s
+```
+
+## Step 16: WebSocket Integration Test
+
+This step added an automated backend WebSocket integration test for the dashboard route. The test runs the API against an in-process `httptest.Server`, dials `/api/dashboard/ws` with a real Gorilla WebSocket client, subscribes to a session, verifies the `hello`, `snapshot`, and `subscribed` frames, and confirms `ping`/`pong` behavior.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead."
+
+**Assistant interpretation:** Proceed with the remaining checklist item: WebSocket integration testing against a running dashboard server.
+
+**Inferred user intent:** Finish the outstanding validation work so the ticket has automated coverage for the live WebSocket transport path, not only manual `websocat` smoke commands.
+
+**Commit (code):** d71cf87 — "Add dashboard WebSocket integration test"
+
+### What I did
+
+- Added `internal/api/dashboard_ws_test.go`.
+- Built an in-process integration test using:
+  - `runtime.New(t.TempDir())`,
+  - `dashboard.NewService(dashboard.WithRuntime(rt))`,
+  - `httptest.NewServer(New(rt, WithDashboard(dash)).Handler())`,
+  - `websocket.DefaultDialer.Dial(...)` against the real `/api/dashboard/ws` route.
+- Verified initial server `hello` frame includes a non-empty `connectionId`.
+- Sent a real client subscribe frame:
+
+```json
+{"type":"subscribe","sessionId":"ws-smoke-run","sinceOrdinal":"0"}
+```
+
+- Verified the server sends both:
+  - `snapshot` with `sessionId: "ws-smoke-run"` and `ordinal: "0"`,
+  - `subscribed` with `sessionId: "ws-smoke-run"` and `sinceOrdinal: "0"`.
+- Sent a real `ping` frame and verified the server replies with `pong`.
+- Ran `gofmt`.
+- Ran `go test ./internal/api ./...` successfully.
+- Marked the WebSocket integration test task complete.
+
+### Why
+
+Manual `websocat` smoke tests proved the endpoint works, but they are not regression tests. This test exercises the full route stack and real WebSocket upgrade path in CI-compatible Go code.
+
+### What worked
+
+- The sessionstream WebSocket server already uses Gorilla WebSocket internally, so the test could use the standard Gorilla client without new protocol helpers.
+- `httptest.NewServer` is enough to test the real API handler and WebSocket upgrade path; no external port or long-running process is needed.
+- The empty session snapshot is deterministic (`ordinal: "0"`), making this a stable smoke test.
+
+### What didn't work
+
+- N/A. The test passed on the first validation run.
+
+### What I learned
+
+- The WebSocket subscribe flow sends `snapshot` and `subscribed` frames after `hello`. The test accepts either order for those two frames, which avoids coupling the test too tightly to internal send sequencing.
+- Ping/pong is part of the sessionstream frame protocol and can be validated without any runtime run activity.
+
+### What was tricky to build
+
+The subtle part was making the test robust to frame ordering. The transport currently sends `snapshot` and `subscribed` in a predictable order, but the test maps the two received frames by `type` instead of relying on strict ordering. That keeps the test focused on protocol semantics rather than queue implementation details.
+
+### What warrants a second pair of eyes
+
+- Whether the WebSocket integration suite should also assert live UI events by publishing a run lifecycle event through the dashboard service. The current test covers connection, subscribe, snapshot hydration, and ping/pong but not live fanout.
+- Whether the frontend `wsManager` should have its own unit tests with a mock WebSocket implementation.
+
+### What should be done in the future
+
+- Add live fanout integration once there is a clean public dashboard test helper for publishing backend events without invoking a real runtime run.
+- Add frontend Vitest tests for `reduceUIEvent` and `DashboardWsManager` buffering behavior.
+
+### Code review instructions
+
+- Review `internal/api/dashboard_ws_test.go` from top to bottom; it is intentionally a black-box route test.
+- Validate with `go test ./internal/api ./...`.
+
+### Technical details
+
+Commands run:
+
+```bash
+gofmt -w internal/api/dashboard_ws_test.go
+go test ./internal/api ./...
 ```
