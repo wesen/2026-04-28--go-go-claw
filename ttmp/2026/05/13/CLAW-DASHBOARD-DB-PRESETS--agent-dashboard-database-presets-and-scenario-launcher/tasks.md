@@ -30,28 +30,28 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 2 — Preset catalog and parameter validation
 
-- [ ] Add `internal/presets/catalog.go`.
-- [ ] Implement `Catalog` with `List()`, `Get(id)`, and `MustRegister(...)` or static constructor.
-- [ ] Ensure preset IDs are unique and stable.
-- [ ] Implement default parameter expansion.
-- [ ] Implement parameter validation for:
-  - [ ] required string/textarea values,
-  - [ ] number min/max,
-  - [ ] boolean defaults,
-  - [ ] select/multiselect allowed values,
-  - [ ] date string format,
-  - [ ] unknown parameter rejection or warning policy.
-- [ ] Add normalized parameter output with deterministic ordering where needed for tests/provenance.
-- [ ] Add `invoice-audit-v1` preset metadata without materialization logic yet.
-- [ ] Add `support-triage-v1` and `inventory-reorder-v1` as catalog entries if they can be defined without seed generation; otherwise leave them out until Phase 6.
-- [ ] Tests:
-  - [ ] list returns stable sorted presets,
-  - [ ] get missing preset returns a typed error,
-  - [ ] duplicate ID detection fails,
-  - [ ] defaults validate,
-  - [ ] invalid params return field-level errors.
-- [ ] Validate: `go test ./internal/presets ./...`.
-- [ ] Commit Phase 2.
+- [x] Add `internal/presets/catalog.go`.
+- [x] Implement `Catalog` with `List()`, `Get(id)`, and `MustRegister(...)` or static constructor.
+- [x] Ensure preset IDs are unique and stable.
+- [x] Implement default parameter expansion.
+- [x] Implement parameter validation for:
+  - [x] required string/textarea values,
+  - [x] number min/max,
+  - [x] boolean defaults,
+  - [x] select/multiselect allowed values,
+  - [x] date string format,
+  - [x] unknown parameter rejection or warning policy.
+- [x] Add normalized parameter output with deterministic ordering where needed for tests/provenance.
+- [x] Add `invoice-audit-v1` preset metadata without materialization logic yet.
+- [x] Add `support-triage-v1` and `inventory-reorder-v1` as catalog entries if they can be defined without seed generation; otherwise leave them out until Phase 6.
+- [x] Tests:
+  - [x] list returns stable sorted presets,
+  - [x] get missing preset returns a typed error,
+  - [x] duplicate ID detection fails,
+  - [x] defaults validate,
+  - [x] invalid params return field-level errors.
+- [x] Validate: `go test ./internal/presets ./...`.
+- [x] Commit Phase 2.
 
 ## Phase 3 — Prompt rendering and preview support
 
