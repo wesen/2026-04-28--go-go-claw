@@ -118,3 +118,13 @@ Steps 12-13: Frontend MSW/RTK Query scaffold, remaining components (StartRunForm
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/services/dashboardApi.ts — RTK Query API slice for dashboard HTTP endpoints
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/services/msw/fixtures.ts — Shared MSW mock data for all entity types
 
+
+## 2026-05-12
+
+Step 14: Convert all component CSS to macos1 theme tokens, remove inline styles (commit ded4a27)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/atoms/StatusDot/StatusDot.css — Tokenized to --hc-* vars
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/organisms/DashboardShell/DashboardShell.css — Removed inline styles
+

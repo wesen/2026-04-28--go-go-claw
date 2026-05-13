@@ -1154,3 +1154,99 @@ Commands run:
 cd web && pnpm add @go-go-golems/os-core
 npx tsc --noEmit
 ```
+
+## Step 14: Theme Token Conversion — Remove All Hardcoded Dark Colors
+
+This step converted every component CSS file from hardcoded dark-theme colors (dark backgrounds, rounded corners, blue/yellow/purple/green accents) to os-core `--hc-*` CSS custom property tokens with fallback values. It also eliminated all inline `style={{}}` attributes from components, moving those styles to CSS classes so the theme can fully control the visual appearance.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 13)
+
+**Assistant interpretation:** Continue applying the macos1 theme by converting all remaining hardcoded CSS colors to theme tokens and removing inline styles.
+
+**Inferred user intent:** Make the dashboard fully themeable — no hardcoded dark-theme colors anywhere, so switching themes would work without editing component CSS.
+
+**Commit (code):** ded4a27 — "Convert all component CSS to macos1 theme tokens, remove inline styles"
+
+### What I did
+
+- Updated 15 CSS files to replace all hardcoded dark-theme colors with `var(--hc-*, fallback)` tokens:
+  - `StatusDot.css`: replaced `border-radius: 50%` → `border-radius: 0`, added `outline: 1px solid` for square dots, tokenized colors.
+  - `StreamingCursor.css`: tokenized cursor background to `--hc-color-fg`.
+  - `CollapsibleCode.css`: tokenized code background to `--hc-color-alt`, borders to `--hc-color-border`.
+  - `Timestamp.tsx` → added `Timestamp.css` with tokenized font and color.
+  - `RunStatusPill.css`: removed `border-radius: 999px`, tokenized colors, added state variants.
+  - `RunCard.css`: replaced dark backgrounds and rounded corners with square borders and tokenized colors, added `--selected` state.
+  - `MessageCard.css`: tokenized all colors and borders.
+  - `ThinkingCard.css`: tokenized to use `--hc-color-alt` for background, `--hc-color-muted` for text.
+  - `ToolCard.css`: tokenized all colors.
+  - `BashCard.css`: tokenized all colors, removed rounded borders.
+  - `RawFrameCard.css`: tokenized all colors.
+  - `MarkdownRenderer.css`: tokenized table, code, and pre backgrounds.
+  - `RunList.css`: tokenized borders and colors.
+  - `Timeline.css`: tokenized colors.
+  - `RunHeader.css`: tokenized borders and colors.
+  - `DashboardShell.css`: tokenized all layout and color properties.
+  - `DebugPane.css`: tokenized all colors.
+  - `StartRunForm.css`: tokenized all colors, removed rounded corners, replaced blue submit button with theme-primary tokens.
+- Removed all inline `style={{}}` from:
+  - `DashboardShell.tsx`: moved "No runs yet" text and raw-frame toggle button to CSS classes.
+  - `RunCard.tsx`: moved status text to CSS class.
+  - `MessageCard.tsx`: moved streaming placeholder to CSS class.
+  - `Timestamp.tsx`: moved to external CSS file.
+  - `DebugPane.tsx`: moved collapsed state, ordinal, and payload styles to CSS classes.
+- Verified with `tsc --noEmit` — clean.
+- Verified with Storybook screenshot — all stories render with consistent macos1 theme.
+
+### Why
+
+The components were originally written with a dark theme in mind (slate/navy backgrounds, blue/yellow/purple accents, rounded corners). When the macos1 bridge CSS tried to override these, it could only do so through `[data-widget="hypercard"].theme-macos1` selectors, which required duplicating every component's CSS. Converting the base CSS to use tokens means the theme tokens themselves control the appearance — no overrides needed.
+
+### What worked
+
+- Using `var(--hc-*, fallback)` with sensible fallback values means components still render correctly even without the os-core theme loaded.
+- The macos1 aesthetic (white backgrounds, black 2px borders, square corners, pixel shadows, Geneva/Monaco fonts) now applies consistently across all atoms, molecules, and organisms.
+- Removing inline styles eliminates the last category of hardcoded values that CSS classes cannot override.
+
+### What didn't work
+
+- No compilation or runtime failures.
+
+### What I learned
+
+- The os-core theme has separate token namespaces for different concerns: `--hc-color-*` for colors, `--hc-btn-*` for buttons, `--hc-field-*` for inputs, `--hc-font-family` / `--hc-font-size` for typography. Each component CSS file should use the most specific token available rather than always using `--hc-color-fg` / `--hc-color-bg`.
+- Rounded corners are the single biggest visual giveaway that a component wasn't fully themed. The macos1 spec uses `border-radius: 0` everywhere except window chrome.
+- Inline styles in React components are a theme token anti-pattern. Even `style={{ fontSize: 11 }}` prevents the theme from controlling font size. Moving these to CSS classes with `var(--hc-*)` tokens is the right approach.
+
+### What was tricky to build
+
+The trickiest part was the systematic audit. I had to grep for `style={{` across all `.tsx` files (excluding stories) and convert each one. Some inline styles served as conditional layout hints (e.g., the DebugPane collapsed state), which needed new CSS classes that didn't previously exist. The Timestamp component didn't even have a CSS file — it used inline styles exclusively — so I had to create `Timestamp.css`.
+
+### What warrants a second pair of eyes
+
+- Whether the `--hc-btn-primary-bg: #000` / `--hc-btn-primary-fg: #fff` pairing is correct for the "Start Run" button. The VLM noted it looks like a "filled dark gray block" which is intentional for macos1 primary buttons, but it could be jarring if the rest of the form is white.
+- Whether status colors (green for completed, red for failed) should remain or be converted to monochrome patterns per strict macos1 spec. The current approach uses colored borders and text on a white background, which is a middle ground.
+- Whether scrollbar styling should be added to match the retro aesthetic.
+
+### What should be done in the future
+
+- Consider adding custom scrollbar styles (`::-webkit-scrollbar`) matching the retro theme.
+- Verify the Vite production build (`pnpm build`) works with os-core CSS imports.
+- Add a second theme (e.g., `classic.css` or `modern.css`) to verify tokenization works for theme switching.
+
+### Code review instructions
+
+- Review all CSS files under `src/components/` for `var(--hc-` usage and absence of hardcoded colors.
+- Grep for `style={{` in `.tsx` files (excluding `.stories.`) — there should be none with hardcoded colors.
+- Run `npx tsc --noEmit` and verify Storybook.
+
+### Technical details
+
+Grep commands run:
+
+```bash
+grep -rn "style={{" src/components/ --include='*.tsx' | grep -v '.stories.'
+grep -rn "border-radius" src/components/ --include='*.css'
+grep -rn "#[0-9a-fA-F]" src/components/ --include='*.css'
+```
