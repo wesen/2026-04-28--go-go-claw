@@ -386,3 +386,82 @@ Commands run:
 - `go mod tidy`
 - `gofmt -w internal/dashboard/names.go internal/dashboard/schema.go internal/dashboard/schema_test.go`
 - `go test ./internal/dashboard ./...`
+
+## Step 6: Phase 3 Shared Projector and Projection Adapters
+
+This step implemented the shared projection layer. Backend dashboard events now map to both timeline entities and matching entity-wrapper UI events through a single pure helper, which is the core correctness invariant for the sessionstream integration.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 3)
+
+**Assistant interpretation:** Continue backend implementation task-by-task, testing and committing each phase.
+
+**Inferred user intent:** Build the backend in small validated slices and record the implementation reasoning.
+
+### What I did
+
+- Created `internal/dashboard/projector.go`.
+- Added `ProjectedUpsert` containing both a `sessionstream.TimelineEntity` and matching `sessionstream.UIEvent`.
+- Implemented `ProjectClawEvent(ctx, ev, view, now)` for:
+  - run creation,
+  - run status changes,
+  - agent start/end,
+  - text delta and finish,
+  - thinking delta and finish,
+  - tool execution start/update/finish,
+  - bash execution,
+  - raw frame fallback.
+- Added helpers that read current entities from `sessionstream.TimelineView` and clone protobuf payloads.
+- Added wrapper helpers for entity-wrapper UI events.
+- Added `internal/dashboard/projections.go` with thin `TimelineProjection` and `UIProjection` adapters.
+- Added `internal/dashboard/projector_test.go` covering run lifecycle, text accumulation, accumulated-text override, thinking accumulation, tool lifecycle, bash execution, raw frame fallback, adapter behavior, unsupported payload errors, and UI/timeline parity.
+- Ran `gofmt` and `go test ./internal/dashboard ./...` successfully.
+- Marked Phase 3 tasks complete.
+
+### Why
+
+sessionstream computes UI and timeline projections before applying timeline entities to the store. If those projections implement their own logic separately, they can drift. A shared projector prevents this and makes tests easier.
+
+### What worked
+
+- The entity-wrapper UI event design made parity tests straightforward: each UI event payload contains the exact entity payload expected by the timeline store.
+- Text and tool output accumulation can use either incremental chunks or authoritative accumulated fields from the bridge.
+
+### What didn't work
+
+- The first generic clone helper attempted to compare generic protobuf pointer values directly to `nil`, which Go rejected:
+  - `invalid operation: payload == nil (mismatched types T and untyped nil)`
+  - `invalid operation: msg == nil (mismatched types T and untyped nil)`
+- I fixed this by using `any(payload) == nil` / `any(msg) == nil` in the generic helper.
+
+### What I learned
+
+- The generic protobuf helper is convenient but needs care because `T proto.Message` is an interface constraint and Go cannot assume direct nil comparability for all type arguments.
+
+### What was tricky to build
+
+The subtle part was preserving old entity fields while applying status/delta updates. The tests exercise this with existing run/message/tool entities in a fake `TimelineView`.
+
+### What warrants a second pair of eyes
+
+- Whether `ClawAgentStarted` should only update run status when the run is `starting`, as implemented, or always force `running`.
+- Whether `ClawProcessOutput` should stay projection-free or create debug entities.
+- Whether raw frame ids should use the current stable hash or include an ordinal later.
+
+### What should be done in the future
+
+- Phase 4 should map actual pi RPC frames into the typed events consumed by this projector.
+
+### Code review instructions
+
+- Start with `ProjectClawEvent` in `internal/dashboard/projector.go`.
+- Then review `assertEntityAndUIParity` in `projector_test.go`; this is the key V2 invariant test.
+- Run `go test ./internal/dashboard ./...`.
+
+### Technical details
+
+Commands run:
+
+- `gofmt -w internal/dashboard/projector.go internal/dashboard/projections.go internal/dashboard/projector_test.go`
+- `go test ./internal/dashboard ./...`

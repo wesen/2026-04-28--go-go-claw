@@ -49,3 +49,12 @@ Phase 2 complete: added dashboard schema name constants, schema registration, re
 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/schema.go — Registers dashboard protobuf payloads with sessionstream
 
+
+## 2026-05-12
+
+Phase 3 complete: added shared dashboard projector, UI/timeline projection adapters, and parity tests for entity-wrapper UI events.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/projector.go — Shared pure projection helper for dashboard events
+
