@@ -23,6 +23,10 @@ RelatedFiles:
       Note: Phase 3 preview tests (commit 5f1a810)
     - Path: internal/presets/scenarios.go
       Note: Phase 2 scenario metadata (commit e3fcf07)
+    - Path: internal/presets/sqlite.go
+      Note: Phase 4 SQLite generation helpers (commit 43d270e)
+    - Path: internal/presets/sqlite_test.go
+      Note: Phase 4 SQLite helper tests (commit 43d270e)
     - Path: internal/presets/types.go
       Note: Phase 1 type model (commit 5960609)
     - Path: internal/presets/types_test.go
@@ -43,6 +47,7 @@ LastUpdated: 2026-05-13T08:25:18.455125972-04:00
 WhatFor: Record design and implementation decisions for CLAW-DASHBOARD-DB-PRESETS.
 WhenToUse: Read before resuming implementation or reviewing the preset launcher design.
 ---
+
 
 
 
@@ -580,5 +585,121 @@ Commands run:
 
 ```bash
 gofmt -w internal/presets/preview.go internal/presets/preview_test.go
+go test ./internal/presets ./...
+```
+
+## Step 6: Phase 4 SQLite Schema Helpers
+
+This step added the low-level SQLite helpers that later materialization phases will use to create generated input/output databases. The helpers open generated SQLite files safely under a configured runs directory, apply schema definitions from `DBSchema`, insert typed seed rows, inspect tables/columns for tests, and create preset provenance tables.
+
+The important safety property is that schema generation does not accept raw user SQL. Identifiers and column types are validated, identifiers are quoted, and paths must remain under the configured runs directory.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 3)
+
+**Assistant interpretation:** Continue backend implementation into Phase 4, with tests and a focused commit.
+
+**Inferred user intent:** Build the database-generation foundation needed for preset materialization while keeping safety constraints explicit.
+
+**Commit (code):** 43d270e — "Add preset SQLite schema helpers"
+
+### What I did
+
+- Added `internal/presets/sqlite.go`.
+- Added safe generated SQLite opening:
+  - `OpenGeneratedSQLite(ctx, runsDir, dbPath)`,
+  - `EnsureUnderDir(root, target)`.
+- Added schema application:
+  - `ApplyDBSchema(ctx, db, schema)`,
+  - safe table creation from `TableSpec`/`ColumnSpec`,
+  - safe index creation from top-level `DBSchema.Indexes`.
+- Added provenance schema creation:
+  - `preset_metadata`,
+  - `preset_parameters`,
+  - `preset_files`.
+- Added deterministic seed insertion:
+  - `SeedRow`,
+  - `InsertRows(ctx, db, table, rows)` with sorted columns.
+- Added test inspection helpers:
+  - `TableInfo`,
+  - `InspectTables(ctx, db)`.
+- Added validation of SQLite identifiers and allowed column types.
+- Added `internal/presets/sqlite_test.go` covering:
+  - path traversal rejection,
+  - generated DB open/create,
+  - schema application,
+  - seed row insertion,
+  - provenance tables,
+  - unsafe identifier rejection,
+  - unsafe type rejection,
+  - unsafe seed column rejection.
+- Marked Phase 4 tasks complete.
+- Ran `go test ./internal/presets ./...` successfully.
+
+### Why
+
+The next phases need to create real SQLite databases in predictable run directories. Centralizing this logic avoids duplicating SQL construction in each scenario materializer and gives us one place to enforce path and SQL-safety rules.
+
+### What worked
+
+- Using `DBSchema` as the only schema input makes the helpers reusable for input schemas, output schemas, and provenance tables.
+- Sorting seed columns makes insert statements deterministic for tests and easier to reason about.
+- The path guard catches both `..` traversal and attempts to use the root directory itself as a generated DB path.
+
+### What didn't work
+
+- The first Phase 4 test/build run failed because I initially referenced fields that the Phase 1 type model does not contain:
+  - `TableSpec.Indexes`,
+  - `ViewSpec.SQL`,
+  - `ColumnSpec.Unique`.
+
+Exact failure:
+
+```text
+# github.com/go-go-golems/claw-agent-runtime/internal/presets [github.com/go-go-golems/claw-agent-runtime/internal/presets.test]
+internal/presets/sqlite.go:70:31: table.Indexes undefined (type TableSpec has no field or method Indexes)
+internal/presets/sqlite.go:77:29: view.SQL undefined (type ViewSpec has no field or method SQL)
+internal/presets/sqlite.go:221:12: column.Unique undefined (type ColumnSpec has no field or method Unique)
+internal/presets/sqlite_test.go:45:4: unknown field Indexes in struct literal of type TableSpec
+FAIL	github.com/go-go-golems/claw-agent-runtime/internal/presets [build failed]
+```
+
+I fixed this by using top-level `DBSchema.Indexes`, rejecting all `DBSchema.Views` for generated schemas, and removing column-level unique handling.
+
+### What I learned
+
+- The Phase 1 schema model intentionally kept indexes top-level; Phase 4 should follow that instead of inventing table-local indexes.
+- Rejecting views entirely is safer for v1 because the type model has no structured view definition. We can add structured view generation later if needed.
+
+### What was tricky to build
+
+The tricky part was balancing safety with convenience. The helper needs to generate enough SQLite for realistic demo data, but it should not become a raw SQL execution path. The implementation only accepts simple identifiers, a small set of SQLite affinity types, structured references, and structured indexes.
+
+### What warrants a second pair of eyes
+
+- Whether `BOOLEAN` should be emitted as-is or normalized to `INTEGER` for SQLite portability. SQLite accepts arbitrary type names with affinity rules, but explicit `INTEGER` might be clearer.
+- Whether rejecting `DBSchema.Views` entirely is too strict or exactly right for v1.
+- Whether `EnsureUnderDir` should additionally resolve symlinks with `filepath.EvalSymlinks` once materialization writes real files.
+
+### What should be done in the future
+
+- Phase 5 should use these helpers to create the Invoice Audit input/output DBs and deterministic edge-case seed rows.
+- Phase 6 should integrate existing run-log schema creation with generated output DBs.
+- Consider adding FK enforcement tests once invoice seed data references real parent rows.
+
+### Code review instructions
+
+- Start with `EnsureUnderDir`, `OpenGeneratedSQLite`, and `ApplyDBSchema` in `internal/presets/sqlite.go`.
+- Review `columnDefinition` and `normalizeSQLiteType` for SQL-safety constraints.
+- Review `internal/presets/sqlite_test.go` for negative-path coverage.
+- Validate with `go test ./internal/presets ./...`.
+
+### Technical details
+
+Commands run:
+
+```bash
+gofmt -w internal/presets/sqlite.go internal/presets/sqlite_test.go
 go test ./internal/presets ./...
 ```

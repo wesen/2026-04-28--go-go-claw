@@ -64,3 +64,13 @@ Phase 3: Added text/template prompt rendering and side-effect-free preset previe
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/preview.go — Prompt rendering and catalog preview implementation
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/preview_test.go — Preview behavior tests
 
+
+## 2026-05-13
+
+Phase 4: Added safe SQLite generated DB helpers, schema application, seed insertion, provenance tables, and path traversal tests (commit 43d270e)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/sqlite.go — Generated SQLite open/schema/seed/provenance helpers
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/sqlite_test.go — SQLite helper safety and schema tests
+
