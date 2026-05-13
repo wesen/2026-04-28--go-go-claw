@@ -465,3 +465,83 @@ Commands run:
 
 - `gofmt -w internal/dashboard/projector.go internal/dashboard/projections.go internal/dashboard/projector_test.go`
 - `go test ./internal/dashboard ./...`
+
+## Step 7: Phase 4 Pi RPC Frame Mapper
+
+This step implemented the adapter from low-level `pirpc.Frame` JSONL records to typed dashboard sessionstream events. The frame mapper is the boundary between pi's evolving JSON protocol and the protobuf-backed dashboard domain.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 3)
+
+**Assistant interpretation:** Continue backend implementation with phase-sized commits and diary entries.
+
+**Inferred user intent:** Build the streaming pipeline from pi RPC frames toward sessionstream events without yet wiring runtime/server lifecycle.
+
+### What I did
+
+- Created `internal/dashboard/frame_mapper.go`.
+- Added `MapRPCFrame(runID, frame, opts)`.
+- Added `FrameMapOptions` with `IncludeResponseFrames` for debug inclusion of command responses.
+- Added explicit `DeltaCoalescer` interface and `ImmediateCoalescer` implementation as the coalescing seam.
+- Mapped `agent_start` to `ClawAgentStarted`.
+- Mapped `agent_end` to `ClawAgentEnded` and `ClawRunStatusChanged`.
+- Mapped `message_start`, `message_update`, and `message_end`.
+- Parsed message content as either a string or an array of content blocks.
+- Extracted text blocks to `ClawAgentTextDelta`.
+- Extracted thinking blocks to `ClawAgentThinkingDelta`.
+- Extracted `bashExecution` role messages to `ClawBashExecution`.
+- Mapped tool execution start/update/end frames to typed tool events.
+- Mapped turn start/end to typed turn events.
+- Mapped unknown frame types to `ClawRawFrameEvent`.
+- Skipped `response` frames by default and included them as raw frames in debug mode.
+- Added `frame_mapper_test.go` with representative raw JSON fixtures.
+- Ran `gofmt` and `go test ./internal/dashboard ./internal/pi ./internal/runtime ./...` successfully.
+- Marked Phase 4 tasks complete.
+
+### Why
+
+The runtime already receives pi frames, but those frames are too raw for the dashboard. This mapper gives the rest of the backend a typed event stream while preserving unknown frames for audit/debugging.
+
+### What worked
+
+- Existing `pirpc.Frame` already preserves `Raw`, which made it possible to add typed mapping without changing the low-level RPC client.
+- The content-block parser covers text, thinking, and bash/tool-style blocks.
+- The response-frame default avoids polluting the normal timeline with command acknowledgements.
+
+### What didn't work
+
+- No major failures. I initially expected to need a real batching accumulator, but for this phase an explicit `DeltaCoalescer` interface plus `ImmediateCoalescer` is enough to preserve the design seam without overbuilding.
+
+### What I learned
+
+- The mapper can stay independent of runtime/server wiring. That makes it easy to unit-test with raw JSON fixtures before subprocess integration.
+
+### What was tricky to build
+
+The tricky part is that pi frame JSON is not guaranteed to use one stable shape. The mapper checks top-level fields, nested `message`, optional nested `tool`, snake_case and camelCase keys, and falls back to raw frames when it cannot confidently interpret content.
+
+### What warrants a second pair of eyes
+
+- Whether `agent_end` should always imply `ClawRunStatusChanged(succeeded)` or whether status should be inferred from more detailed error fields.
+- Whether tool-call content blocks should create `ClawToolExecutionStarted` or remain raw until real frame samples are collected.
+- Whether response frames should be persisted in the legacy `rpc_events` table only, or also optionally in sessionstream raw debug entities.
+
+### What should be done in the future
+
+- Phase 5 should invoke this mapper from runtime observer hooks.
+- Replace `ImmediateCoalescer` with a timed accumulator if tests show too many UI events for fast token streams.
+
+### Code review instructions
+
+- Review `MapRPCFrame` switch cases first.
+- Review `extractMessageContent` for content-block parsing.
+- Review `frame_mapper_test.go` fixtures and add real pi samples as they are observed.
+- Run `go test ./internal/dashboard ./internal/pi ./internal/runtime ./...`.
+
+### Technical details
+
+Commands run:
+
+- `gofmt -w internal/dashboard/frame_mapper.go internal/dashboard/frame_mapper_test.go`
+- `go test ./internal/dashboard ./internal/pi ./internal/runtime ./...`

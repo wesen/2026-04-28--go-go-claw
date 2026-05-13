@@ -58,3 +58,12 @@ Phase 3 complete: added shared dashboard projector, UI/timeline projection adapt
 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/projector.go — Shared pure projection helper for dashboard events
 
+
+## 2026-05-12
+
+Phase 4 complete: added pi RPC frame mapper, immediate coalescer seam, raw-frame fallback, and frame mapping tests.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/frame_mapper.go — Maps pi RPC JSONL frames to typed dashboard events
+

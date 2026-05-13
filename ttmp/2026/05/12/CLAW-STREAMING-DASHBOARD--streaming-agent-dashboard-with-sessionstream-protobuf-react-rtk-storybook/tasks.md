@@ -44,18 +44,18 @@ Frontend work is intentionally deferred. These tasks cover the backend contract 
 
 ## Phase 4 — RPC frame mapper and coalescing boundary
 
-- [ ] Add `internal/dashboard/frame_mapper.go` that maps `pirpc.Frame` raw JSON to typed dashboard events.
-- [ ] Parse `message_update` content as either a plain string or content-block array.
-- [ ] Extract `text` blocks into `ClawAgentTextDelta`.
-- [ ] Extract `thinking` blocks into `ClawAgentThinkingDelta`.
-- [ ] Extract `toolCall` blocks and tool execution frames into tool events where possible.
-- [ ] Extract `bashExecution` messages into `ClawBashExecution` when command/output are present.
-- [ ] Map unknown or unsupported frame types to `ClawRawFrameEvent`.
-- [ ] Preserve command `response` frames only in debug/raw mode, not in the default timeline.
-- [ ] Add an explicit coalescing interface or small accumulator for high-frequency text/tool output flushes, even if first implementation uses immediate flush.
-- [ ] Add frame mapper tests with representative raw JSON frames.
-- [ ] Validate: `go test ./internal/dashboard ./internal/pi ./internal/runtime ./...`.
-- [ ] Commit Phase 4.
+- [x] Add `internal/dashboard/frame_mapper.go` that maps `pirpc.Frame` raw JSON to typed dashboard events.
+- [x] Parse `message_update` content as either a plain string or content-block array.
+- [x] Extract `text` blocks into `ClawAgentTextDelta`.
+- [x] Extract `thinking` blocks into `ClawAgentThinkingDelta`.
+- [x] Extract `toolCall` blocks and tool execution frames into tool events where possible.
+- [x] Extract `bashExecution` messages into `ClawBashExecution` when command/output are present.
+- [x] Map unknown or unsupported frame types to `ClawRawFrameEvent`.
+- [x] Preserve command `response` frames only in debug/raw mode, not in the default timeline.
+- [x] Add an explicit coalescing interface or small accumulator for high-frequency text/tool output flushes, even if first implementation uses immediate flush.
+- [x] Add frame mapper tests with representative raw JSON frames.
+- [x] Validate: `go test ./internal/dashboard ./internal/pi ./internal/runtime ./...`.
+- [x] Commit Phase 4.
 
 ## Phase 5 — Runtime event hooks and dual-write compatibility
 
