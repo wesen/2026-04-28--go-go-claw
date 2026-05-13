@@ -346,3 +346,76 @@ PreviewResult    — preview response (valid, warnings, fieldErrors, inputSummar
 StartPresetRunResponse — run start result (sessionId, runId, preset with MaterializeSummary)
 FieldError       — validation error (field, code, message)
 ```
+
+## Step 5: Verify Frontend Designer Handoff (CLAW-STREAMING-DASHBOARD)
+
+This step reviewed the streaming dashboard frontend designer handoff doc and verified that all prescribed modules, Storybook scenarios, and implementation sequence items are complete. I attempted to migrate dashboard entity types to protobuf-generated types but discovered a fundamental mismatch: protobuf `Message<T>` uses `bigint` for int64 fields, while the WebSocket delivers plain JSON with JavaScript numbers. The hand-written types are correct for WS-transported entities.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, work on @2026-04-28--go-go-claw/ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/design/02-frontend-designer-handoff.md ... Keep a diary as you work, commit at appropriate intervals."
+
+**Assistant interpretation:** Review the streaming dashboard handoff doc, verify implementation completeness, fix any gaps, update the doc with current status.
+
+**Inferred user intent:** Ensure the streaming dashboard frontend matches the handoff contract and document what's been built.
+
+**Commit (code):** 0f039d6 — "Docs: update frontend designer handoff with implementation status"
+
+### What I did
+
+- Read the full handoff doc (598 lines)
+- Verified all 10 implementation sequence items are complete
+- Verified all suggested modules exist in the codebase
+- Attempted to migrate `types/dashboard.ts` to use protobuf-generated types
+- Reverted when `tsc --noEmit` showed 20+ errors: `bigint` vs `number`, missing `$typeName`
+- Added "Implementation status" section to the handoff doc with detailed tables
+- Documented 5 key architectural decisions
+
+### Why
+
+The handoff doc was written before frontend work started. Now that all 84 tasks are complete, the doc should reflect reality so future developers understand what was built and why.
+
+### What worked
+
+- The hand-written types in `dashboard.ts` match protojson structurally
+- All entity card components, WS manager, Redux slice, and RTK Query endpoints are in place
+- The dashboard preset launcher builds on this foundation without conflicts
+
+### What didn't work
+
+- **Protobuf type migration failed for dashboard entities.** The generated `Message<T>` types use `bigint` for `int64` fields (`startedAtMs`, `durationMs`, etc.) and require a `$typeName` property. The WebSocket transport delivers plain JSON with JavaScript `number` values and no `$typeName`. These are incompatible type systems.
+
+### What I learned
+
+- There are two distinct data paths in the dashboard:
+  1. **HTTP protojson** (preset endpoints): JSON decoded with `fromJson()`, protobuf types work
+  2. **WebSocket transport** (dashboard entities): Raw JSON delivered as plain JS objects, hand-written types are correct
+- The protobuf schema is the **contract reference**, but the **type representation** depends on the transport layer
+- `int64` → `bigint` is a well-known protobuf-js gotcha that makes generated types unsuitable for WS-transported entities
+
+### What was tricky to build
+
+Diagnosing why the protobuf types didn't work for dashboard entities. The errors were:
+- `Type 'number' is not assignable to type 'bigint'` (int64 fields)
+- `Property '$typeName' is missing` (Message marker)
+This required understanding that `@bufbuild/protobuf` v2 Message types are branded, not plain interfaces.
+
+### What warrants a second pair of eyes
+
+- The hand-written `ClawRunEntity` etc. in `dashboard.ts` should be periodically checked against the proto schema for field accuracy
+- If the backend ever sends `int64` values larger than `Number.MAX_SAFE_INTEGER`, the hand-written `number` type will lose precision. This is unlikely for timestamps but worth noting.
+
+### What should be done in the future
+
+- Consider adding a proto-to-TS validation script that compares hand-written types against the generated schema
+- If `sessionstream` ever supports protobuf WebSocket frames (not just JSON), revisit the type migration
+
+### Code review instructions
+
+- Review the "Implementation status" section added to the handoff doc
+- Verify `web/src/types/dashboard.ts` matches `proto/claw/dashboard/v1/dashboard.proto` structurally
+- Run `cd web && npx tsc --noEmit` to confirm clean build
+
+### Technical details
+
+Commit: `0f039d6`
