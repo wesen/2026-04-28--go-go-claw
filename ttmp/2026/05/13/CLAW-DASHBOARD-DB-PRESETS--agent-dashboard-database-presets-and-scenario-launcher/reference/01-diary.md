@@ -159,3 +159,88 @@ Primary design doc:
 ```text
 ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/design/01-database-presets-and-scenario-launcher-design.md
 ```
+
+## Step 2: Backend/UI Task Split and Parallel UI Ticket
+
+This step converted the preset launcher work into two parallel tracks. The existing `CLAW-DASHBOARD-DB-PRESETS` ticket is now explicitly backend-only, with detailed phases for preset types, catalog, validation, SQLite materialization, HTTP APIs, and start-run integration. A new `CLAW-DASHBOARD-PRESET-UI` ticket now owns the React, Storybook, MSW, and graphic-design work.
+
+The split lets backend implementation and UI exploration proceed at the same time. The backend can stabilize the catalog/materialization/API contract while the designer works from MSW mocks and the getting started guide.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Create a full set of tasks and phases in thsi ticket for the backend work, and a separate new ticket that is fully about the UI, the react, the storybook. Put a getting started document for our graphic designer to find their marks, guidelines for the current react, etc... Then I'll have them working on that in parallel"
+
+**Assistant interpretation:** Rewrite this ticket’s tasks into backend-only phases, create a new UI ticket, and write a designer onboarding document explaining the current React/Storybook/os-core setup and first UI work packages.
+
+**Inferred user intent:** Avoid blocking UI/design work on backend implementation by giving each workstream its own ticket, task list, and documentation.
+
+### What I did
+
+- Rewrote `CLAW-DASHBOARD-DB-PRESETS/tasks.md` as backend-only phases 0–12.
+- Added detailed backend task phases for:
+  - type model,
+  - catalog,
+  - parameter validation,
+  - prompt preview,
+  - SQLite helpers,
+  - invoice materializer,
+  - output DB/run-log integration,
+  - materialization service,
+  - preset API routes,
+  - start-run integration,
+  - additional scenarios,
+  - devctl smoke support,
+  - backend handoff to UI.
+- Created new ticket `CLAW-DASHBOARD-PRESET-UI`.
+- Created `CLAW-DASHBOARD-PRESET-UI/design/01-graphic-designer-getting-started-guide.md`.
+- Created `CLAW-DASHBOARD-PRESET-UI/reference/01-diary.md`.
+- Created UI-only task phases for React, Storybook, MSW, scenario launcher components, macos1 polish, and backend integration.
+
+### Why
+
+The original design ticket mixed backend and frontend phases. That was acceptable for product design, but not for parallel execution. Backend work needs Go/SQLite/API sequencing; UI work needs Storybook mocks and visual iteration. Splitting the tickets makes ownership and review boundaries clear.
+
+### What worked
+
+- The backend task list now has phase-sized commits and concrete validation commands.
+- The UI ticket can begin immediately using MSW fixtures without waiting for preset API implementation.
+- The designer guide points directly to the current React files and theme conventions.
+
+### What didn't work
+
+- N/A. This was planning/documentation work.
+
+### What I learned
+
+- The preset launcher is naturally a contract-first feature: backend defines catalog and parameter schema; UI can mock that contract early and replace it later.
+- The current macos1 Storybook setup is mature enough to be the designer’s primary workspace.
+
+### What was tricky to build
+
+The tricky part was avoiding duplicate ownership. The UI ticket includes mocked backend contracts for design, but the actual backend routes and materializer remain owned by `CLAW-DASHBOARD-DB-PRESETS`. The handoff point is explicit: update MSW fixtures once backend JSON responses are final.
+
+### What warrants a second pair of eyes
+
+- Whether the backend task phases are too granular or just right for intern execution.
+- Whether the UI ticket should include a separate Vite-only profile beyond Storybook and fullstack.
+- Whether output inspection UI should be part of this first UI ticket or a follow-up after backend result-table endpoints exist.
+
+### What should be done in the future
+
+- Backend implementer starts Phase 1 in `internal/presets`.
+- Designer starts UI Phase 1 with MSW fixtures and static Storybook stories.
+- Backend and UI coordinate on the final preset API response shapes before Phase 7 UI integration.
+
+### Code review instructions
+
+- Review `CLAW-DASHBOARD-DB-PRESETS/tasks.md` for backend sequencing.
+- Review `CLAW-DASHBOARD-PRESET-UI/design/01-graphic-designer-getting-started-guide.md` for frontend accuracy.
+- Review `CLAW-DASHBOARD-PRESET-UI/tasks.md` for clear UI-only scope.
+
+### Technical details
+
+New UI ticket path:
+
+```text
+ttmp/2026/05/13/CLAW-DASHBOARD-PRESET-UI--agent-dashboard-preset-launcher-ui
+```
