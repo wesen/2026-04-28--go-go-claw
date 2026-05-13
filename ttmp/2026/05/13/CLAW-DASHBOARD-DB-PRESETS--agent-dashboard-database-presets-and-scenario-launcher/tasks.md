@@ -181,65 +181,65 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 10 — Protobuf contract design for preset API
 
-- [ ] Add `proto/claw/presets/v1/presets.proto`.
-- [ ] Use package `claw.presets.v1` and Go package `github.com/go-go-golems/claw-agent-runtime/internal/pb/proto/claw/presets/v1;presetv1`.
-- [ ] Add `schema_version` to all top-level response messages and any long-lived artifact messages.
-- [ ] Define enum messages:
-  - [ ] `ParameterType` (`STRING`, `TEXTAREA`, `NUMBER`, `BOOLEAN`, `SELECT`, `MULTI_SELECT`, `DATE`),
-  - [ ] `Difficulty` (`EASY`, `MEDIUM`, `HARD`).
-- [ ] Define catalog/schema messages:
-  - [ ] `ParameterOption`,
-  - [ ] `ParameterSpec`,
-  - [ ] `ColumnSpec`,
-  - [ ] `TableSpec`,
-  - [ ] `IndexSpec`,
-  - [ ] `ViewSpec`,
-  - [ ] `DbSchema`,
-  - [ ] `TableSummary`,
-  - [ ] `SchemaSummary`,
-  - [ ] `Preset`,
-  - [ ] `PresetSummary`.
-- [ ] Use `google.protobuf.Value` for `ParameterSpec.default_value`.
-- [ ] Use `google.protobuf.Struct` for request `parameters` maps and materialized normalized parameters.
-- [ ] Prefer `int32`/`uint32` for counts/schema versions where possible to avoid unnecessary JS `bigint` handling.
-- [ ] Use `int64` only where values really need it; document that TS receives `bigint` from `fromJson`.
-- [ ] Define API messages:
-  - [ ] `PresetListResponse`,
-  - [ ] `PresetDetailResponse`,
-  - [ ] `PreviewRequest`,
-  - [ ] `PreviewResult`,
-  - [ ] `FieldError`,
-  - [ ] `MaterializeSummary`,
-  - [ ] `StartPresetRunRequest`,
-  - [ ] `StartPresetRunResponse`,
-  - [ ] `PresetApiError` if needed for structured non-preview errors.
-- [ ] Decide request field naming in proto only; rely on protojson lowerCamel JSON and stop hand-authoring mixed snake/camel DTOs.
-- [ ] Add comments in the proto for unsupported/incomplete presets and `/start` semantics.
-- [ ] Validate with `buf lint` once Buf configuration is updated in Phase 11.
-- [ ] Commit Phase 10.
+- [x] Add `proto/claw/presets/v1/presets.proto`.
+- [x] Use package `claw.presets.v1` and Go package `github.com/go-go-golems/claw-agent-runtime/internal/pb/proto/claw/presets/v1;presetv1`.
+- [x] Add `schema_version` to all top-level response messages and any long-lived artifact messages.
+- [x] Define enum messages:
+  - [x] `ParameterType` (`STRING`, `TEXTAREA`, `NUMBER`, `BOOLEAN`, `SELECT`, `MULTI_SELECT`, `DATE`),
+  - [x] `Difficulty` (`EASY`, `MEDIUM`, `HARD`).
+- [x] Define catalog/schema messages:
+  - [x] `ParameterOption`,
+  - [x] `ParameterSpec`,
+  - [x] `ColumnSpec`,
+  - [x] `TableSpec`,
+  - [x] `IndexSpec`,
+  - [x] `ViewSpec`,
+  - [x] `DbSchema`,
+  - [x] `TableSummary`,
+  - [x] `SchemaSummary`,
+  - [x] `Preset`,
+  - [x] `PresetSummary`.
+- [x] Use `google.protobuf.Value` for `ParameterSpec.default_value`.
+- [x] Use `google.protobuf.Struct` for request `parameters` maps and materialized normalized parameters.
+- [x] Prefer `int32`/`uint32` for counts/schema versions where possible to avoid unnecessary JS `bigint` handling.
+- [x] Use `int64` only where values really need it; document that TS receives `bigint` from `fromJson`.
+- [x] Define API messages:
+  - [x] `PresetListResponse`,
+  - [x] `PresetDetailResponse`,
+  - [x] `PreviewRequest`,
+  - [x] `PreviewResult`,
+  - [x] `FieldError`,
+  - [x] `MaterializeSummary`,
+  - [x] `StartPresetRunRequest`,
+  - [x] `StartPresetRunResponse`,
+  - [x] `PresetApiError` if needed for structured non-preview errors.
+- [x] Decide request field naming in proto only; rely on protojson lowerCamel JSON and stop hand-authoring mixed snake/camel DTOs.
+- [x] Add comments in the proto for unsupported/incomplete presets and `/start` semantics.
+- [x] Validate with `buf lint` once Buf configuration is updated in Phase 11.
+- [x] Commit Phase 10.
 
 ## Phase 11 — Buf v2 Go + TypeScript code generation setup
 
-- [ ] Upgrade `buf.yaml` and `buf.gen.yaml` to Buf v2 syntax.
-- [ ] Keep existing dashboard proto generation working for `proto/claw/dashboard/v1/dashboard.proto`.
-- [ ] Generate Go protobuf code into `internal/pb` with source-relative paths.
-- [ ] Generate TypeScript protobuf code into `web/src/pb` with `protoc-gen-es`/Buf remote plugin:
-  - [ ] `remote: buf.build/bufbuild/es`,
-  - [ ] `target=ts`,
-  - [ ] `import_extension=none`.
-- [ ] Add `@bufbuild/protobuf` v2 runtime dependency to `web/package.json`.
+- [x] Upgrade `buf.yaml` and `buf.gen.yaml` to Buf v2 syntax.
+- [x] Keep existing dashboard proto generation working for `proto/claw/dashboard/v1/dashboard.proto`.
+- [x] Generate Go protobuf code into `internal/pb` with source-relative paths.
+- [x] Generate TypeScript protobuf code into `web/src/pb` with `protoc-gen-es`/Buf remote plugin:
+  - [x] `remote: buf.build/bufbuild/es`,
+  - [x] `target=ts`,
+  - [x] `import_extension=none`.
+- [x] Add `@bufbuild/protobuf` v2 runtime dependency to `web/package.json`.
 - [ ] Add or update generation commands:
-  - [ ] root command: `buf generate`,
+  - [x] root command: `buf generate`,
   - [ ] optional `go generate ./...` hook if repo convention supports it,
   - [ ] optional package scripts for frontend type validation.
-- [ ] Run `buf generate` and commit generated Go + TS files.
-- [ ] Validate:
-  - [ ] `buf lint`,
-  - [ ] `buf generate`,
-  - [ ] `go test ./...`,
-  - [ ] `cd web && pnpm install --lockfile-only` if dependency lock changes,
-  - [ ] `cd web && pnpm typecheck`.
-- [ ] Commit Phase 11.
+- [x] Run `buf generate` and commit generated Go + TS files.
+- [x] Validate:
+  - [x] `buf lint`,
+  - [x] `buf generate`,
+  - [x] `go test ./...`,
+  - [x] `cd web && pnpm install --lockfile-only` if dependency lock changes,
+  - [x] `cd web && pnpm typecheck`.
+- [x] Commit Phase 11.
 
 ## Phase 12 — Go protobuf adapter layer
 

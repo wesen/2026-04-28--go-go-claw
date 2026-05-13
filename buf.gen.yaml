@@ -1,6 +1,11 @@
-version: v1
+version: v2
 plugins:
-  - plugin: buf.build/protocolbuffers/go
+  - remote: buf.build/protocolbuffers/go
     out: internal/pb
     opt:
       - paths=source_relative
+  - remote: buf.build/bufbuild/es
+    out: web/src/pb
+    opt:
+      - target=ts
+      - import_extension=none
