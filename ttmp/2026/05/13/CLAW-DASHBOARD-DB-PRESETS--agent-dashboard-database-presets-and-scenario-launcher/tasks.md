@@ -17,16 +17,16 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 1 — Backend package skeleton and type model
 
-- [ ] Add `internal/presets/types.go`.
-- [ ] Define `Preset` with id, version, title, summary, category, difficulty, parameter specs, input schema, output schema, and prompt template.
-- [ ] Define `ParameterSpec` with type, label, required/default/help/options/min/max/pattern metadata.
-- [ ] Define `DBSchema`, `TableSpec`, `ColumnSpec`, `IndexSpec`, `ViewSpec`.
-- [ ] Define `MaterializeRequest`, `MaterializeResult`, `PreviewRequest`, `PreviewResult`.
-- [ ] Define stable JSON response DTOs for API exposure; do not expose Go-only internals directly if fields need frontend-friendly names.
-- [ ] Add package-level errors such as `ErrPresetNotFound`, `ErrInvalidParameters`, `ErrUnsafePath`.
-- [ ] Add initial tests for JSON marshaling of public DTOs.
-- [ ] Validate: `go test ./internal/presets ./...`.
-- [ ] Commit Phase 1.
+- [x] Add `internal/presets/types.go`.
+- [x] Define `Preset` with id, version, title, summary, category, difficulty, parameter specs, input schema, output schema, and prompt template.
+- [x] Define `ParameterSpec` with type, label, required/default/help/options/min/max/pattern metadata.
+- [x] Define `DBSchema`, `TableSpec`, `ColumnSpec`, `IndexSpec`, `ViewSpec`.
+- [x] Define `MaterializeRequest`, `MaterializeResult`, `PreviewRequest`, `PreviewResult`.
+- [x] Define stable JSON response DTOs for API exposure; do not expose Go-only internals directly if fields need frontend-friendly names.
+- [x] Add package-level errors such as `ErrPresetNotFound`, `ErrInvalidParameters`, `ErrUnsafePath`.
+- [x] Add initial tests for JSON marshaling of public DTOs.
+- [x] Validate: `go test ./internal/presets ./...`.
+- [x] Commit Phase 1.
 
 ## Phase 2 — Preset catalog and parameter validation
 
