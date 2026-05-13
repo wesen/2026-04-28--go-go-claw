@@ -18,6 +18,8 @@ export type DashboardState = {
   connectionId: string | null;
   /** Show raw frames in the timeline */
   showRawFrames: boolean;
+  /** Debug event log (development only) */
+  debugEvents: { name: string; ordinal: number; payload: string }[];
 };
 
 const initialState: DashboardState = {
@@ -28,6 +30,7 @@ const initialState: DashboardState = {
   lastOrdinal: 0,
   connectionId: null,
   showRawFrames: false,
+  debugEvents: [],
 };
 
 // ─── Reducers ────────────────────────────────────────────────────────────────
@@ -94,6 +97,14 @@ export const dashboardSlice = createSlice({
       state.showRawFrames = !state.showRawFrames;
     },
 
+    pushDebugEvent(state, action: PayloadAction<{ name: string; ordinal: number; payload: string }>) {
+      state.debugEvents.push(action.payload);
+      // Keep bounded
+      if (state.debugEvents.length > 200) {
+        state.debugEvents = state.debugEvents.slice(-100);
+      }
+    },
+
     clearSession(state, action: PayloadAction<string>) {
       // Remove all entities belonging to a session id (by matching payload.runId)
       const sessionId = action.payload;
@@ -119,4 +130,5 @@ export const {
   selectRun,
   toggleRawFrames,
   clearSession,
+  pushDebugEvent,
 } = dashboardSlice.actions;

@@ -17,6 +17,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@go-go-golems/os-core": "^0.1.2",
     "@reduxjs/toolkit": "^2.9.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

@@ -154,6 +154,13 @@ export class DashboardWsManager {
   }
 
   private applyUIEvent(frame: UIEventFrame, dispatch: AppDispatch): void {
+    // Record debug event
+    dispatch(dashboardSlice.actions.pushDebugEvent({
+      name: frame.name,
+      ordinal: safeOrdinal(frame.ordinal),
+      payload: JSON.stringify(frame.payload).slice(0, 200),
+    }));
+
     const entities = reduceUIEvent(frame);
     for (const entity of entities) {
       if (entity.id) {
