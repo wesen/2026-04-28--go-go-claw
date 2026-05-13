@@ -1,14 +1,19 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { fromJson } from '@bufbuild/protobuf';
+import {
+  PresetDetailResponseSchema,
+  PresetListResponseSchema,
+  PreviewResultSchema,
+  StartPresetRunResponseSchema,
+} from '@/pb/proto/claw/presets/v1/presets_pb';
 import type {
   DashboardSnapshotResponse,
   DashboardSessionResponse,
   StartRunRequest,
-  ListPresetsResponse,
-  PresetSummary,
-  PresetPreviewRequest,
-  PresetPreviewResponse,
-  PresetStartRequest,
-  PresetStartResponse,
+  PresetDetailResponse,
+  PresetListResponse,
+  PreviewResult,
+  StartPresetRunResponse,
 } from '@/types';
 
 export const dashboardApi = createApi({
@@ -33,22 +38,26 @@ export const dashboardApi = createApi({
 
     // ─── Preset endpoints ─────────────────────────────────────────────
 
-    getPresets: build.query<ListPresetsResponse, void>({
+    getPresets: build.query<PresetListResponse, void>({
       query: () => '/presets',
+      transformResponse: (response: unknown) => fromJson(PresetListResponseSchema, response as any),
       providesTags: ['Preset'],
     }),
 
-    getPreset: build.query<PresetSummary, string>({
+    getPreset: build.query<PresetDetailResponse, string>({
       query: (presetId) => `/presets/${presetId}`,
+      transformResponse: (response: unknown) => fromJson(PresetDetailResponseSchema, response as any),
       providesTags: (_r, _e, presetId) => [{ type: 'Preset', id: presetId }],
     }),
 
-    previewPreset: build.mutation<PresetPreviewResponse, { presetId: string; body: PresetPreviewRequest }>({
+    previewPreset: build.mutation<PreviewResult, { presetId: string; body: Record<string, unknown> }>({
       query: ({ presetId, body }) => ({ url: `/presets/${presetId}/preview`, method: 'POST', body }),
+      transformResponse: (response: unknown) => fromJson(PreviewResultSchema, response as any),
     }),
 
-    startPresetRun: build.mutation<PresetStartResponse, { presetId: string; body: PresetStartRequest }>({
+    startPresetRun: build.mutation<StartPresetRunResponse, { presetId: string; body: Record<string, unknown> }>({
       query: ({ presetId, body }) => ({ url: `/presets/${presetId}/start`, method: 'POST', body }),
+      transformResponse: (response: unknown) => fromJson(StartPresetRunResponseSchema, response as any),
       invalidatesTags: ['Run'],
     }),
   }),

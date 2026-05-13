@@ -5,7 +5,7 @@ export const presetHandlers = [
   // List all presets
   http.get('/api/dashboard/presets', async () => {
     await delay(200);
-    return HttpResponse.json({ presets: presetFixtures.presets });
+    return HttpResponse.json(presetFixtures.presetListJson);
   }),
 
   // Get a single preset
@@ -15,7 +15,7 @@ export const presetHandlers = [
     if (!preset) {
       return HttpResponse.json({ error: 'Preset not found' }, { status: 404 });
     }
-    return HttpResponse.json(preset);
+    return HttpResponse.json({ schemaVersion: 1, preset });
   }),
 
   // Preview a preset
@@ -27,13 +27,13 @@ export const presetHandlers = [
 
     // Simulate validation
     if (!parameters.task || String(parameters.task).trim() === '') {
-      return HttpResponse.json(presetFixtures.previewInvalid);
+      return HttpResponse.json(presetFixtures.previewInvalidJson, { status: 400 });
     }
 
     // Return warning variant if minimum_amount is very high
     const minAmount = Number(parameters.minimum_amount_cents ?? 0);
     if (minAmount > 100000) {
-      return HttpResponse.json(presetFixtures.previewWithWarnings);
+      return HttpResponse.json(presetFixtures.previewWithWarningsJson);
     }
 
     // Return the matching preset's preview data
@@ -43,7 +43,7 @@ export const presetHandlers = [
     }
 
     return HttpResponse.json({
-      ...presetFixtures.preview,
+      ...presetFixtures.previewJson,
       presetId,
       renderedPrompt: presetFixtures.preview.renderedPrompt,
     });
@@ -60,10 +60,11 @@ export const presetHandlers = [
 
     const runId = `run_${Date.now()}_${presetId.replace(/-/g, '_')}`;
     return HttpResponse.json({
-      ...presetFixtures.startResponse,
+      ...presetFixtures.startResponseJson,
       sessionId: runId,
       runId,
       preset: {
+        schemaVersion: 1,
         id: preset.id,
         version: preset.version,
         inputDbPath: `.claw-runs/preset-runs/${runId}/input.db`,

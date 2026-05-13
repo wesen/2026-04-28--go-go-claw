@@ -90,7 +90,7 @@ function DashboardApp() {
   const handlePreviewPreset = useCallback(
     async (presetId: string, parameters: Record<string, unknown>): Promise<PresetPreviewResponse | null> => {
       try {
-        const result = await previewPresetMut({ presetId, body: { parameters } }).unwrap();
+        const result = await previewPresetMut({ presetId, body: { parameters: parameters as any } }).unwrap();
         return result;
       } catch (err) {
         console.error('Preview preset failed:', err);
@@ -103,7 +103,7 @@ function DashboardApp() {
   const handleStartPresetRun = useCallback(
     async (presetId: string, parameters: Record<string, unknown>) => {
       try {
-        const result = await startPresetRunMut({ presetId, body: { parameters } }).unwrap();
+        const result = await startPresetRunMut({ presetId, body: { parameters: parameters as any } }).unwrap();
         // Select the new run and subscribe via WS
         if (result.runId) {
           wsManager.selectRun(result.runId, dispatch);

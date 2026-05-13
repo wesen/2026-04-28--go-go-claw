@@ -42,14 +42,14 @@ export function PresetPreview({ preview, loading = false }: PresetPreviewProps) 
           <div className="preset-preview__section">
             <span className="preset-preview__section-label">Input</span>
             <span className="preset-preview__section-value">
-              {preview.inputSummary.tables.map((t) => `${t.name} (${t.rows})`).join(', ')}
+              {preview.inputSummary?.tables.map((t) => `${t.name} (${t.rows})`).join(', ')}
             </span>
           </div>
 
           <div className="preset-preview__section">
             <span className="preset-preview__section-label">Output</span>
             <span className="preset-preview__section-value">
-              {preview.outputSummary.tables.join(', ')}
+              {preview.outputSummary?.tables.map((t) => t.name).join(', ')}
             </span>
           </div>
 

@@ -1,101 +1,106 @@
-// Preset/scenario types for the Agent Dashboard Preset Launcher UI
-// Matches the backend contract described in the graphic designer getting started guide.
+// Preset/scenario API types are generated from proto/claw/presets/v1/presets.proto.
+// Keep only UI-specific helpers in this file.
 
-// ─── Parameter spec (from backend) ──────────────────────────────────────────
+import {
+  ParameterType,
+  type FieldError,
+  type MaterializeSummary,
+  type ParameterOption,
+  type ParameterSpec,
+  type Preset,
+  type PresetApiError,
+  type PresetDetailResponse,
+  type PresetListResponse,
+  type PresetSummary,
+  type PreviewRequest,
+  type PreviewResult,
+  type SchemaSummary,
+  type StartPresetRunRequest,
+  type StartPresetRunResponse,
+  type TableSummary,
+} from '@/pb/proto/claw/presets/v1/presets_pb';
 
-export type ParameterType = 'string' | 'textarea' | 'number' | 'boolean' | 'select' | 'multiselect' | 'date';
+export { ParameterType };
+export type {
+  FieldError,
+  MaterializeSummary,
+  ParameterOption,
+  ParameterSpec,
+  Preset,
+  PresetApiError,
+  PresetDetailResponse,
+  PresetListResponse,
+  PresetSummary,
+  PreviewRequest,
+  PreviewResult,
+  SchemaSummary,
+  StartPresetRunRequest,
+  StartPresetRunResponse,
+  TableSummary,
+};
 
-export interface ParameterOption {
-  value: string;
-  label: string;
-}
+// Backwards-compatible UI aliases while components are migrated.
+export type ListPresetsResponse = PresetListResponse;
+export type PresetPreviewRequest = PreviewRequest;
+export type PresetPreviewResponse = PreviewResult;
+export type PresetStartRequest = StartPresetRunRequest;
+export type PresetStartResponse = StartPresetRunResponse;
+export type PresetRunInfo = MaterializeSummary;
+export type InputSummary = SchemaSummary;
+export type OutputSummary = SchemaSummary;
 
-export interface ParameterSpec {
-  name: string;
-  label: string;
-  type: ParameterType;
-  required?: boolean;
-  default?: unknown;
-  description?: string;
-  options?: ParameterOption[];         // for select/multiselect
-  placeholder?: string;
-  min?: number;
-  max?: number;
-}
-
-// ─── Preset summary (list item) ─────────────────────────────────────────────
-
-export interface PresetSummary {
-  id: string;
-  version: string;
-  title: string;
-  summary: string;
-  category: string;
-  difficulty?: 'easy' | 'medium' | 'hard';
-  estimatedRows?: number;
-  parameters: ParameterSpec[];
-  outputTables: string[];
-  tags?: string[];
-}
-
-// ─── API response shapes ────────────────────────────────────────────────────
-
-export interface ListPresetsResponse {
-  presets: PresetSummary[];
-}
-
-export interface PresetPreviewRequest {
-  parameters: Record<string, unknown>;
-}
-
-export interface TableSummary {
-  name: string;
-  rows: number;
-}
-
-export interface InputSummary {
-  tables: TableSummary[];
-}
-
-export interface OutputSummary {
-  tables: string[];
-}
-
-export interface PresetPreviewResponse {
-  presetId: string;
-  valid: boolean;
-  warnings: string[];
-  renderedPrompt: string;
-  inputSummary: InputSummary;
-  outputSummary: OutputSummary;
-}
-
-export interface PresetStartRequest {
-  parameters: Record<string, unknown>;
-}
-
-export interface PresetRunInfo {
-  id: string;
-  version: string;
-  inputDbPath: string;
-  outputDbPath: string;
-}
-
-export interface PresetStartResponse {
-  sessionId: string;
-  runId: string;
-  accepted: boolean;
-  status: string;
-  preset: PresetRunInfo;
-}
-
-// ─── Form state helpers ─────────────────────────────────────────────────────
-
-/** Build initial form values from parameter specs using their defaults. */
+/** Build initial form values from generated parameter specs using their defaults. */
 export function buildInitialValues(params: ParameterSpec[]): Record<string, unknown> {
   const values: Record<string, unknown> = {};
   for (const p of params) {
-    values[p.name] = p.default ?? (p.type === 'boolean' ? false : p.type === 'number' ? 0 : '');
+    values[p.name] = p.defaultValue ?? defaultValueForType(p.type);
   }
   return values;
+}
+
+export function parameterTypeName(type: ParameterType): string {
+  switch (type) {
+    case ParameterType.STRING:
+      return 'string';
+    case ParameterType.TEXTAREA:
+      return 'textarea';
+    case ParameterType.NUMBER:
+      return 'number';
+    case ParameterType.BOOLEAN:
+      return 'boolean';
+    case ParameterType.SELECT:
+      return 'select';
+    case ParameterType.MULTI_SELECT:
+      return 'multiselect';
+    case ParameterType.DATE:
+      return 'date';
+    default:
+      return 'string';
+  }
+}
+
+export function difficultyLabel(difficulty: number): string | null {
+  switch (difficulty) {
+    case 1:
+      return 'Easy';
+    case 2:
+      return 'Medium';
+    case 3:
+      return 'Hard';
+    default:
+      return null;
+  }
+}
+
+function defaultValueForType(type: ParameterType): unknown {
+  switch (type) {
+    case ParameterType.BOOLEAN:
+      return false;
+    case ParameterType.NUMBER:
+      return 0;
+    case ParameterType.MULTI_SELECT:
+      return [];
+    default:
+      return '';
+  }
 }

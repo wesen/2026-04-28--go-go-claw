@@ -1,4 +1,5 @@
 import type { PresetSummary } from '@/types';
+import { difficultyLabel } from '@/types';
 import './ScenarioCard.css';
 
 export interface ScenarioCardProps {
@@ -9,9 +10,7 @@ export interface ScenarioCardProps {
 }
 
 export function ScenarioCard({ preset, selected = false, disabled = false, onSelect }: ScenarioCardProps) {
-  const difficultyLabel = preset.difficulty
-    ? preset.difficulty.charAt(0).toUpperCase() + preset.difficulty.slice(1)
-    : null;
+  const label = difficultyLabel(preset.difficulty);
 
   return (
     <button
@@ -29,7 +28,7 @@ export function ScenarioCard({ preset, selected = false, disabled = false, onSel
     >
       <div className="scenario-card__header">
         <span className="scenario-card__title">{preset.title}</span>
-        {difficultyLabel && <span className="scenario-card__difficulty">{difficultyLabel}</span>}
+        {label && <span className="scenario-card__difficulty">{label}</span>}
       </div>
       <p className="scenario-card__summary">{preset.summary}</p>
       {preset.estimatedRows && (

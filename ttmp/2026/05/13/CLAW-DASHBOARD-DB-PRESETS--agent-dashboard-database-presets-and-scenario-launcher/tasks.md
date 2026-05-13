@@ -289,27 +289,27 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 14 — Frontend RTK Query migration to generated protobuf types
 
-- [ ] Replace hand-written preset API mirror interfaces in `web/src/types/presets.ts` with generated imports from `web/src/pb/proto/claw/presets/v1/presets_pb`.
-- [ ] Keep only UI-specific view-model/prop types that differ from wire messages.
-- [ ] Update `web/src/services/dashboardApi.ts` preset endpoints to use `fromJson` in `transformResponse`:
-  - [ ] `PresetListResponseSchema`,
-  - [ ] `PresetDetailResponseSchema`,
-  - [ ] `PreviewResultSchema`,
-  - [ ] `StartPresetRunResponseSchema`.
-- [ ] Ensure request bodies use generated protobuf message JSON via `toJson` or plain camelCase objects accepted by protojson.
-- [ ] Do not normalize protobuf messages in Redux slices; keep generated message shapes in RTK Query cache and transform at widget boundaries.
-- [ ] Update `ScenarioLauncher`, `ScenarioCard`, `ParameterField`, and `PresetPreview` imports/usages as needed.
-- [ ] Handle `google.protobuf.Struct` parameter maps as plain JSON objects in UI form state.
-- [ ] Audit any `bigint` fields before rendering or `JSON.stringify`; avoid `int64` in proto where not needed.
-- [ ] Validate:
-  - [ ] `cd web && pnpm typecheck`,
-  - [ ] `cd web && pnpm build`.
-- [ ] Commit Phase 14.
+- [x] Replace hand-written preset API mirror interfaces in `web/src/types/presets.ts` with generated imports from `web/src/pb/proto/claw/presets/v1/presets_pb`.
+- [x] Keep only UI-specific view-model/prop types that differ from wire messages.
+- [x] Update `web/src/services/dashboardApi.ts` preset endpoints to use `fromJson` in `transformResponse`:
+  - [x] `PresetListResponseSchema`,
+  - [x] `PresetDetailResponseSchema`,
+  - [x] `PreviewResultSchema`,
+  - [x] `StartPresetRunResponseSchema`.
+- [x] Ensure request bodies use generated protobuf message JSON via `toJson` or plain camelCase objects accepted by protojson.
+- [x] Do not normalize protobuf messages in Redux slices; keep generated message shapes in RTK Query cache and transform at widget boundaries.
+- [x] Update `ScenarioLauncher`, `ScenarioCard`, `ParameterField`, and `PresetPreview` imports/usages as needed.
+- [x] Handle `google.protobuf.Struct` parameter maps as plain JSON objects in UI form state.
+- [x] Audit any `bigint` fields before rendering or `JSON.stringify`; avoid `int64` in proto where not needed.
+- [x] Validate:
+  - [x] `cd web && pnpm typecheck`,
+  - [x] `cd web && pnpm build`.
+- [x] Commit Phase 14.
 
 ## Phase 15 — MSW/Storybook protobuf fixture alignment
 
-- [ ] Update MSW preset fixtures to match protojson lowerCamel JSON exactly.
-- [ ] Add generated-type fixture builders where helpful instead of raw untyped objects.
+- [x] Update MSW preset fixtures to match protojson lowerCamel JSON exactly.
+- [x] Add generated-type fixture builders where helpful instead of raw untyped objects.
 - [ ] Update Storybook stories for:
   - [ ] preset list success/loading/empty,
   - [ ] detail selection,
@@ -317,9 +317,9 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
   - [ ] preview validation errors,
   - [ ] start success with `sessionId == runId`,
   - [ ] duplicate materialization/start conflict.
-- [ ] Ensure Storybook still works with `@bufbuild/protobuf` and generated imports.
-- [ ] Validate:
-  - [ ] `cd web && pnpm typecheck`,
+- [x] Ensure Storybook still works with `@bufbuild/protobuf` and generated imports.
+- [x] Validate:
+  - [x] `cd web && pnpm typecheck`,
   - [ ] `cd web && pnpm build-storybook` if feasible.
 - [ ] Commit Phase 15.
 

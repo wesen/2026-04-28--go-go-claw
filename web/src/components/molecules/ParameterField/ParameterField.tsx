@@ -1,4 +1,5 @@
 import type { ParameterSpec } from '@/types';
+import { parameterTypeName } from '@/types';
 import './ParameterField.css';
 
 export interface ParameterFieldProps {
@@ -17,8 +18,8 @@ export function ParameterField({ spec, value, error, onChange }: ParameterFieldP
         {spec.label}
         {spec.required && <span className="parameter-field__required">*</span>}
       </label>
-      {spec.description && (
-        <span className="parameter-field__description">{spec.description}</span>
+      {spec.help && (
+        <span className="parameter-field__description">{spec.help}</span>
       )}
       {renderControl(spec, value, id, onChange)}
       {error && <span className="parameter-field__error">{error}</span>}
@@ -32,7 +33,8 @@ function renderControl(
   id: string,
   onChange: (name: string, value: unknown) => void,
 ) {
-  switch (spec.type) {
+  const type = parameterTypeName(spec.type);
+  switch (type) {
     case 'textarea':
       return (
         <textarea
@@ -93,7 +95,7 @@ function renderControl(
       return (
         <input
           id={id}
-          type={spec.type === 'date' ? 'date' : 'text'}
+          type={type === 'date' ? 'date' : 'text'}
           className="parameter-field__input"
           value={String(value ?? '')}
           placeholder={spec.placeholder}
