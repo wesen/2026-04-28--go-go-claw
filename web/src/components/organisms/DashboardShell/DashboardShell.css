@@ -70,6 +70,55 @@
   background: var(--hc-color-row-hover, #e0e0e0);
 }
 
+/* ─── Preset catalog in sidebar ─────────────────────────────────────── */
+.dashboard-shell__preset-category {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dashboard-shell__preset-category-heading {
+  font-size: 10px;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin: 4px 0 0;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--hc-color-border, #000);
+  opacity: 0.6;
+}
+
+/* ─── Preset form in main area ──────────────────────────────────────── */
+.dashboard-shell__preset-form {
+  max-width: 480px;
+}
+
+.dashboard-shell__preset-header {
+  margin-bottom: 10px;
+}
+
+.dashboard-shell__preset-title {
+  font-size: 14px;
+  font-weight: bold;
+  margin: 0;
+}
+
+.dashboard-shell__preset-summary {
+  font-size: 11px;
+  opacity: 0.7;
+  margin: 2px 0 0;
+}
+
+.dashboard-shell__parameters {
+  margin-bottom: 10px;
+}
+
+.dashboard-shell__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 @media (max-width: 840px) {
   .dashboard-shell {
     flex-direction: column;

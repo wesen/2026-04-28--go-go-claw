@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { DashboardShell } from './DashboardShell';
 import { fixtures } from '../../../services/msw/fixtures';
-import type { TimelineEntity } from '@/types';
+import { presetFixtures } from '../../../services/msw/presetFixtures';
+import type { TimelineEntity, PresetPreviewResponse } from '@/types';
 
 const meta = {
   title: 'Organisms/DashboardShell',
@@ -29,6 +30,9 @@ export const WithSelectedRun: Story = {
     showRawFrames: false,
     onSelectRun: () => {},
     onStartRun: () => {},
+    presets: presetFixtures.presets,
+    onPreviewPreset: async () => null,
+    onStartPresetRun: async () => {},
     onToggleRawFrames: () => {},
   },
 };
@@ -43,6 +47,9 @@ export const Empty: Story = {
     showRawFrames: false,
     onSelectRun: () => {},
     onStartRun: () => {},
+    presets: presetFixtures.presets,
+    onPreviewPreset: async () => null,
+    onStartPresetRun: async () => {},
     onToggleRawFrames: () => {},
   },
 };
@@ -57,6 +64,34 @@ export const Disconnected: Story = {
     showRawFrames: false,
     onSelectRun: () => {},
     onStartRun: () => {},
+    presets: [],
+    presetsLoading: true,
+    onPreviewPreset: async () => null,
+    onStartPresetRun: async () => {},
+    onToggleRawFrames: () => {},
+  },
+};
+
+export const WithScenarioLauncher: Story = {
+  args: {
+    runs: fixtures.runs,
+    selectedRunId: null,
+    selectedRun: null,
+    timelineEntities: [],
+    wsStatus: 'hydrated',
+    showRawFrames: false,
+    onSelectRun: () => {},
+    onStartRun: () => {},
+    presets: presetFixtures.presets,
+    onPreviewPreset: async (presetId, parameters) => {
+      console.log('preview', presetId, parameters);
+      await new Promise((r) => setTimeout(r, 300));
+      return presetFixtures.preview as PresetPreviewResponse;
+    },
+    onStartPresetRun: async (presetId, parameters) => {
+      console.log('start', presetId, parameters);
+      await new Promise((r) => setTimeout(r, 500));
+    },
     onToggleRawFrames: () => {},
   },
 };

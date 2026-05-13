@@ -486,3 +486,69 @@ gofmt -w internal/presets/catalog.go internal/presets/validation.go internal/pre
 go test ./internal/presets ./...
 ```
 
+## Step 5: Phase 3 Prompt Rendering and Side-Effect-Free Preview
+
+This step added the first behavior that resembles a real backend API response: a catalog preview path that validates parameters, renders a prompt template, and returns input/output table summaries without creating files. This gives the future UI a cheap and safe way to show “what will happen” before a user starts a run.
+
+The implementation uses Go’s standard `text/template` with `missingkey=error`, so prompt templates fail loudly when they reference unavailable data. That keeps scenario definitions honest and avoids silently producing incomplete prompts.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 3)
+
+**Assistant interpretation:** Continue backend implementation into Phase 3 after Phase 2, preserving phase-sized commits and diary entries.
+
+**Inferred user intent:** Build the preset backend in reviewable slices that progressively unlock UI/backend contract work.
+
+**Commit (code):** 5f1a810 — "Add preset prompt preview support"
+
+### What I did
+
+- Added `internal/presets/preview.go`.
+- Added `PromptContext` containing:
+  - preset metadata,
+  - normalized params,
+  - input schema summary,
+  - output schema summary.
+- Added `RenderPrompt(preset, params)` using `text/template` with `missingkey=error`.
+- Added `Catalog.Preview(ctx, presetID, req)`.
+- Preview now:
+  - resolves the preset,
+  - validates and normalizes parameters,
+  - returns field errors on invalid input,
+  - renders the prompt on valid input,
+  - returns input/output schema summaries,
+  - performs no filesystem side effects.
+- Added `internal/presets/preview_test.go` covering:
+  - invoice prompt rendering,
+  - deterministic side-effect-free preview results,
+  - validation errors in preview response,
+  - missing preset errors,
+  - broken template errors.
+- Marked Phase 3 tasks complete.
+- Ran `go test ./internal/presets ./...` successfully.
+
+### Why
+
+The frontend scenario launcher needs preview behavior before materialization exists. Preview is also a useful API seam: it proves parameter validation and prompt rendering work without needing SQLite file creation.
+
+### What worked
+
+- Reusing `Preset.ValidateParameters` keeps preview and later materialization behavior aligned.
+- `DBSchema.Summary()` gives the UI useful table/row-count information without exposing every schema detail in the summary view.
+- The preview tests are deterministic because the response has no timestamps or generated paths.
+
+### What didn't work
+
+- No failures in this phase.
+
+### What I learned
+
+- `text/template` can read map keys via `.Params.task`, which keeps prompt templates readable enough for scenario authors.
+- `missingkey=error` is a good guardrail for prompt templates because missing values should be caught in tests, not discovered in live runs.
+
+### What was tricky to build
+
+The tricky part was deciding what preview should return before paths exist. The design mentioned “estimated generated paths or path pattern,” but Phase 3 intentionally omits paths to keep preview side-effect-free and deterministic. Actual paths will be returned by Phase 7 materialization.
+
+### What warrants

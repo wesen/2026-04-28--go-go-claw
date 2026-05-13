@@ -6,7 +6,8 @@ import { DashboardShell } from './components/organisms/DashboardShell';
 import { DebugPane } from './components/organisms/DebugPane';
 import { wsManager, buildDashboardWsUrl } from './ws/wsManager';
 import { dashboardSlice } from './store/dashboardSlice';
-import type { ClawRunEntity, TimelineEntity, EntityKind, StartRunRequest } from './types';
+import { useGetPresetsQuery, usePreviewPresetMutation, useStartPresetRunMutation } from './services/dashboardApi';
+import type { ClawRunEntity, TimelineEntity, EntityKind, StartRunRequest, PresetPreviewResponse } from './types';
 
 const RENDER_ORDER: EntityKind[] = ['ClawThinking', 'ClawMessage', 'ClawToolExecution', 'ClawBashExecution', 'ClawRawFrame'];
 
@@ -19,6 +20,12 @@ function DashboardApp() {
   const wsStatus = useAppSelector((s) => s.dashboard.wsStatus);
   const debugEvents = useAppSelector((s) => s.dashboard.debugEvents);
   const wsRef = useRef(false);
+
+  // Preset data via RTK Query
+  const { data: presetsData, isLoading: presetsLoading } = useGetPresetsQuery();
+  const [previewPresetMut] = usePreviewPresetMutation();
+  const [startPresetRunMut] = useStartPresetRunMutation();
+  const presets = presetsData?.presets ?? [];
 
   // Connect WS on mount
   useEffect(() => {
@@ -80,6 +87,34 @@ function DashboardApp() {
     dispatch(dashboardSlice.actions.toggleRawFrames());
   }, [dispatch]);
 
+  const handlePreviewPreset = useCallback(
+    async (presetId: string, parameters: Record<string, unknown>): Promise<PresetPreviewResponse | null> => {
+      try {
+        const result = await previewPresetMut({ presetId, body: { parameters } }).unwrap();
+        return result;
+      } catch (err) {
+        console.error('Preview preset failed:', err);
+        return null;
+      }
+    },
+    [previewPresetMut],
+  );
+
+  const handleStartPresetRun = useCallback(
+    async (presetId: string, parameters: Record<string, unknown>) => {
+      try {
+        const result = await startPresetRunMut({ presetId, body: { parameters } }).unwrap();
+        // Select the new run and subscribe via WS
+        if (result.runId) {
+          wsManager.selectRun(result.runId, dispatch);
+        }
+      } catch (err) {
+        console.error('Start preset run failed:', err);
+      }
+    },
+    [startPresetRunMut, dispatch],
+  );
+
   return (
     <>
       <DashboardShell
@@ -89,8 +124,12 @@ function DashboardApp() {
         timelineEntities={timelineEntities}
         wsStatus={wsStatus}
         showRawFrames={showRawFrames}
+        presets={presets}
+        presetsLoading={presetsLoading}
         onSelectRun={handleSelectRun}
         onStartRun={handleStartRun}
+        onPreviewPreset={handlePreviewPreset}
+        onStartPresetRun={handleStartPresetRun}
         onToggleRawFrames={handleToggleRawFrames}
       />
       {process.env.NODE_ENV === 'development' && debugEvents && debugEvents.length > 0 && (
