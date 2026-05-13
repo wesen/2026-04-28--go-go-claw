@@ -14,3 +14,12 @@ Created implementation guide and diary for GEC-style dashboard WebSocket protobu
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-WS-PROTO--dashboard-websocket-protobuf-transport-implementation-guide/design/01-dashboard-websocket-protobuf-transport-implementation-guide.md — Guide for generated sessionstream ServerFrame/ClientFrame and dashboard Any payload decoding
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-WS-PROTO--dashboard-websocket-protobuf-transport-implementation-guide/reference/01-diary.md — Diary for the guide creation step
 
+
+## 2026-05-13
+
+Recorded guide creation commit 2f4137fc9700a8a98716743ae9d61ac05153c9ae in the diary
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-WS-PROTO--dashboard-websocket-protobuf-transport-implementation-guide/reference/01-diary.md — Step 1 now points to the committed guide documentation
+

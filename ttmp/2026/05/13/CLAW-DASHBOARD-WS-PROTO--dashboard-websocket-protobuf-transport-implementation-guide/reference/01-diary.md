@@ -48,6 +48,8 @@ The key decision in this step was to treat GEC/CoinVault as the reference patter
 
 **Commit (code):** N/A — documentation-only step.
 
+**Commit (docs):** `2f4137fc9700a8a98716743ae9d61ac05153c9ae` — "Docs: guide dashboard websocket protobuf transport"
+
 ### What I did
 
 - Created docmgr ticket `CLAW-DASHBOARD-WS-PROTO` with title `Dashboard WebSocket Protobuf Transport Implementation Guide`.
