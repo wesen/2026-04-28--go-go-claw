@@ -25,6 +25,16 @@ topics:
       description: Claw agent runtime and dashboard
     - slug: pi-rpc
       description: Pi CLI JSONL RPC mode and frame protocol
+    - slug: agents
+      description: Topic for agents
+    - slug: frontend
+      description: Topic for frontend
+    - slug: presets
+      description: Topic for presets
+    - slug: scenarios
+      description: Topic for scenarios
+    - slug: sqlite
+      description: Topic for sqlite
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
