@@ -1250,3 +1250,110 @@ grep -rn "style={{" src/components/ --include='*.tsx' | grep -v '.stories.'
 grep -rn "border-radius" src/components/ --include='*.css'
 grep -rn "#[0-9a-fA-F]" src/components/ --include='*.css'
 ```
+
+## Step 15: Frontend Validation, Responsive Polish, and Build Output Hygiene
+
+This step validated the macos1-themed Storybook stories in the browser, used vision feedback on desktop and mobile screenshots, added responsive layout rules for narrow viewports, confirmed the production Vite build succeeds, and ignored generated `static/dist` assets so build output does not accidentally enter commits.
+
+### Prompt Context
+
+**User prompt (verbatim):** "continue"
+
+**Assistant interpretation:** Continue from the theme-token pass by validating visuals, finishing obvious polish, and closing out remaining frontend checklist items.
+
+**Inferred user intent:** Keep iterating until the frontend scaffold is not just compiling but also visually credible, responsive enough for review, and operationally buildable.
+
+**Commit (code):** 445ae25 — "Add responsive macos1 dashboard layout and ignore build output"
+
+**Commit (code):** 3aaeff6 — "Polish mobile dashboard layout"
+
+### What I did
+
+- Ran `pnpm build`; Vite production build completed successfully and emitted assets under `../static/dist`.
+- Added `static/dist/` to `.gitignore` because the production build writes generated artifacts outside `web/`.
+- Added responsive CSS to `DashboardShell.css`:
+  - stack sidebar and main content vertically below 840px,
+  - remove sidebar right border and add a bottom border,
+  - allow main content to flow naturally instead of trapping scroll,
+  - keep status bar sticky at the bottom on narrow screens.
+- Added responsive CSS to `StartRunForm.css`:
+  - use a simple vertical form below 840px,
+  - make inputs/select/button full-width and give controls larger touch targets.
+- Added responsive CSS to `Timeline.css` to remove nested scrolling on mobile.
+- Added responsive CSS to `RunHeader.css` to wrap metadata on narrow screens.
+- Added responsive CSS to `RunCard.css` and `ThinkingCard.css` for larger touch targets.
+- Added responsive CSS to `DebugPane.css` so it uses full viewport width on narrow screens.
+- Used Playwright to inspect Storybook stories and capture screenshots:
+  - `dashboard-shell-final.png` for desktop-ish story review,
+  - `dashboard-shell-mobile.png` at 390x844 for mobile review,
+  - `bashcard-success.png` for individual molecule review.
+- Used the vision tool to review the screenshots and acted on the mobile feedback.
+- Ran `npx tsc --noEmit` after changes — clean.
+- Ran `pnpm build` again after responsive polish — clean.
+- Updated the frontend task checklist to mark visual validation, responsive handling, and Vite production build complete.
+
+### Why
+
+A themed component library can compile while still feeling unfinished if it has nested scroll traps, tiny touch targets, or generated build artifacts showing up as untracked files. This step closed those review-quality gaps.
+
+### What worked
+
+- Storybook rendered the DashboardShell and individual molecule stories with zero application errors; the only earlier console error was a missing `favicon.svg` from Storybook static assets.
+- Vite production build succeeded with os-core theme imports.
+- The mobile screenshot showed that the dashboard now stacks into a single column, making the layout usable on narrow screens.
+
+### What didn't work
+
+- The first mobile screenshot still had nested scrolling inside the selected run timeline. The VLM called this out, so I changed `.timeline` to `overflow: visible` under 840px.
+- The Vite build warns that `outDir ../static/dist` is outside the project root and will not be emptied automatically:
+
+```text
+(!) outDir /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/static/dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+```
+
+I did not change the build config yet; I added `static/dist/` to `.gitignore` so generated assets remain untracked.
+
+### What I learned
+
+- Storybook visual validation catches a different class of issue than TypeScript: nested scroll panes, cramped gutters, touch target size, and accidental visual artifacts.
+- Building to a parent-level `static/dist` directory is useful for future Go embedding, but it needs deliberate ignore/cleanup policy.
+- The VLM feedback loop is useful when checking before/after screenshots because it catches inconsistencies like remaining rounded corners, dark fills, and nested scroll traps that are easy to miss in text-only review.
+
+### What was tricky to build
+
+The subtle part was balancing desktop dashboard density with mobile usability. The dashboard wants a fixed sidebar on large screens, but on mobile that pattern becomes cramped and creates multiple scroll containers. The responsive rules now switch to natural document flow below 840px while preserving the macos1 borders and typography.
+
+### What warrants a second pair of eyes
+
+- Whether `static/dist/` should remain purely ignored build output or become part of a later Go embed pipeline.
+- Whether the responsive breakpoint should be 840px or follow the os-core theme's 768px breakpoint.
+- Whether Storybook should include explicit viewport stories for mobile DashboardShell states.
+
+### What should be done in the future
+
+- Add WebSocket integration tests against a running backend.
+- Consider adding custom retro scrollbar styling for full macos1 fidelity.
+- Consider adding `--emptyOutDir` to Vite build config if stale assets become a problem.
+
+### Code review instructions
+
+- Review `.gitignore` for `static/dist/`.
+- Review responsive blocks in `DashboardShell.css`, `Timeline.css`, `StartRunForm.css`, and `RunHeader.css`.
+- Validate with `npx tsc --noEmit`, `pnpm build`, and Storybook DashboardShell desktop/mobile screenshots.
+
+### Technical details
+
+Commands run:
+
+```bash
+cd web && npx tsc --noEmit
+cd web && pnpm build
+```
+
+Build result:
+
+```text
+✓ 366 modules transformed.
+✓ built in 1.73s
+```

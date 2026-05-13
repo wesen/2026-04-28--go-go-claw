@@ -128,3 +128,14 @@ Step 14: Convert all component CSS to macos1 theme tokens, remove inline styles 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/atoms/StatusDot/StatusDot.css — Tokenized to --hc-* vars
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/organisms/DashboardShell/DashboardShell.css — Removed inline styles
 
+
+## 2026-05-12
+
+Step 15: Validate macos1 Storybook visuals, add responsive layout polish, verify pnpm build, ignore static/dist (commits 445ae25, 3aaeff6)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/.gitignore — Ignore generated static/dist build output
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/molecules/StartRunForm/StartRunForm.css — Mobile touch-target and full-width form controls
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/organisms/DashboardShell/DashboardShell.css — Responsive shell stacking and mobile padding
+

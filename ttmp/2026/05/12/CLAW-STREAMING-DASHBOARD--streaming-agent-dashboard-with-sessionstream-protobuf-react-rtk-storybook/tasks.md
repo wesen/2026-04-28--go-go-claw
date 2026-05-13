@@ -113,7 +113,7 @@ Frontend work is intentionally deferred. These tasks cover the backend contract 
 - [x] macOS1 theme integration.
 - [x] MSW mock data and handlers.
 - [x] Wire wsManager into App shell.
-- [ ] Verify all stories render correctly in browser with macos1 theme.
-- [ ] Responsive layout handling.
+- [x] Verify all stories render correctly in browser with macos1 theme.
+- [x] Responsive layout handling.
 - [ ] WebSocket integration tests against running server.
-- [ ] Vite production build (`pnpm build`).
+- [x] Vite production build (`pnpm build`).
