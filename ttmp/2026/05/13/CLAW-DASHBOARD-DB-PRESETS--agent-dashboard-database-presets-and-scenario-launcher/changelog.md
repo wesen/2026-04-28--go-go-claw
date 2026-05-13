@@ -74,3 +74,42 @@ Phase 4: Added safe SQLite generated DB helpers, schema application, seed insert
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/sqlite.go — Generated SQLite open/schema/seed/provenance helpers
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/sqlite_test.go — SQLite helper safety and schema tests
 
+
+## 2026-05-13
+
+Phase 5: Added Invoice Audit deterministic seed materializer and edge-case tests (commit a86fe2c)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/invoice_audit.go — Invoice Audit seed generation
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/invoice_audit_test.go — Invoice edge-case tests
+
+
+## 2026-05-13
+
+Phase 6: Initialized output DBs with run-log schema, preset provenance, scenario tables, and preset_runs (commit e8aadd5)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/output.go — Output DB initialization
+
+
+## 2026-05-13
+
+Phase 7: Added preset materialization service with run directories, DB artifacts, prompt/preset files, and overwrite checks (commit cd69263)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/materializer.go — Materialization service
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/materializer_test.go — Materializer tests
+
+
+## 2026-05-13
+
+Phase 8: Added dashboard preset list/detail/preview/start API routes and tests (commit 1c519d9)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_presets.go — Preset API routes
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_presets_test.go — Preset API tests
+

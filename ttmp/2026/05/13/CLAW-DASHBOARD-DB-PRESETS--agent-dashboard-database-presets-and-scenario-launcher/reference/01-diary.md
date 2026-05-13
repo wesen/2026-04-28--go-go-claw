@@ -15,8 +15,16 @@ Owners: []
 RelatedFiles:
     - Path: internal/api/dashboard.go
       Note: Current dashboard start-run endpoint that preset start should reuse or wrap
+    - Path: internal/api/dashboard_presets.go
+      Note: Phase 8 preset API routes (commit 1c519d9)
     - Path: internal/presets/catalog.go
       Note: Phase 2 catalog helpers (commit e3fcf07)
+    - Path: internal/presets/invoice_audit.go
+      Note: Phase 5 Invoice Audit seed materializer (commit a86fe2c)
+    - Path: internal/presets/materializer.go
+      Note: Phase 7 materializer (commit cd69263)
+    - Path: internal/presets/output.go
+      Note: Phase 6 output DB initialization (commit e8aadd5)
     - Path: internal/presets/preview.go
       Note: Phase 3 prompt preview implementation (commit 5f1a810)
     - Path: internal/presets/preview_test.go
@@ -47,6 +55,7 @@ LastUpdated: 2026-05-13T08:25:18.455125972-04:00
 WhatFor: Record design and implementation decisions for CLAW-DASHBOARD-DB-PRESETS.
 WhenToUse: Read before resuming implementation or reviewing the preset launcher design.
 ---
+
 
 
 
@@ -702,4 +711,334 @@ Commands run:
 ```bash
 gofmt -w internal/presets/sqlite.go internal/presets/sqlite_test.go
 go test ./internal/presets ./...
+```
+
+## Step 7: Phase 5 Invoice Audit Seed Materializer
+
+This step turned the Invoice Audit preset from metadata into deterministic input data. The new seed materializer creates realistic customers, contacts, invoices, payments, and notes with explicit edge cases for paid invoices, overdue invoices, below-threshold invoices, disputed invoices, missing primary contacts, and high-risk customer notes.
+
+The seed data is parameter-aware: `minimum_amount_cents` changes the generated above-threshold and below-threshold invoice amounts so previews, prompts, and generated DBs stay conceptually aligned.
+
+### Prompt Context
+
+**User prompt (verbatim):** "do phase 5-8. I'm going for a shower, i wnat you to be done when i come back. Keep a diary (see skill), commit at appropriate intervals."
+
+**Assistant interpretation:** Implement backend preset Phases 5 through 8 quickly but safely, with tests, focused commits, and diary updates.
+
+**Inferred user intent:** Complete the backend preset materialization/API slice while the user is away, preserving review history and validation evidence.
+
+**Commit (code):** a86fe2c — "Add invoice audit seed materializer"
+
+### What I did
+
+- Added `internal/presets/invoice_audit.go`.
+- Implemented `MaterializeInvoiceAuditInput(ctx, db, params)`.
+- Seeded deterministic rows for:
+  - `customers`,
+  - `contacts`,
+  - `invoices`,
+  - `payments`,
+  - `notes`.
+- Added `internal/presets/invoice_audit_test.go` checking row counts and representative edge cases.
+- Marked Phase 5 tasks complete.
+- Ran `go test ./internal/presets ./...` successfully.
+
+### Why
+
+Invoice Audit is the first end-to-end scenario. It needs concrete, realistic data before the generic materializer and API can create useful DB files.
+
+### What worked
+
+- The existing `DBSchema` and `InsertRows` helpers were enough to seed the scenario without raw SQL.
+- Parameter-influenced invoice amounts made the generated dataset track the user's configured threshold.
+
+### What didn't work
+
+- No build/test failures in this phase.
+
+### What I learned
+
+- Keeping seed rows explicit is easier to review than generating everything algorithmically for v1.
+- A small but curated dataset is enough to exercise the agent behavior we want: prioritization, disputes, partial payments, and missing contact handling.
+
+### What was tricky to build
+
+The tricky part was making the seed data deterministic while still reacting to parameters. I kept identities, dates, and row counts fixed, and only adjusted threshold-dependent invoice amounts.
+
+### What warrants a second pair of eyes
+
+- Whether the seed rows are representative enough for a useful demo.
+- Whether `minimum_amount_cents` should affect only data, prompt, or both. It currently affects both.
+
+### What should be done in the future
+
+- Add seed materializers for Support Triage and Inventory Reorder in Phase 10.
+- Consider adding fixture documentation so designers know what data the agent will see.
+
+### Code review instructions
+
+- Review `internal/presets/invoice_audit.go` for seed realism and parameter behavior.
+- Review `internal/presets/invoice_audit_test.go` for edge-case assertions.
+- Validate with `go test ./internal/presets ./...`.
+
+### Technical details
+
+Commands run:
+
+```bash
+gofmt -w internal/presets/invoice_audit.go internal/presets/invoice_audit_test.go
+go test ./internal/presets ./...
+```
+
+## Step 8: Phase 6 Output DB Run-Log Integration
+
+This step initialized generated output databases with both the existing Claw run-log schema and the preset/scenario output schema. The result is one output DB per preset run that can store normal runtime tables plus scenario-specific results and preset provenance.
+
+The implementation uses `store.Open(outputPath).Init(ctx)` for the existing runtime tables, then reopens the same SQLite file through the generated DB helper to add preset provenance, scenario output tables, and the `preset_runs` row.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 7)
+
+**Assistant interpretation:** Continue from Phase 5 into output DB initialization and provenance.
+
+**Inferred user intent:** Make generated output DBs compatible with existing runtime inspection while carrying preset metadata.
+
+**Commit (code):** e8aadd5 — "Initialize preset output databases"
+
+### What I did
+
+- Added/updated `internal/presets/output.go`.
+- Added `PresetRunRecord`.
+- Added `InitPresetOutputDB(ctx, runsDir, outputPath, preset, record)`.
+- Added `ApplyPresetRunSchema(ctx, db)`.
+- Added `InsertPresetRun(ctx, db, record)`.
+- Ensured output DBs contain:
+  - existing `metadata`, `runs`, `events`, `messages`, `rpc_events`,
+  - `preset_metadata`, `preset_parameters`, `preset_files`,
+  - scenario tables such as `findings`, `recommended_actions`, `email_drafts`, `agent_notes`,
+  - `preset_runs`.
+- Marked Phase 6 tasks complete.
+- Ran `go test ./internal/presets ./internal/store ./...` successfully.
+
+### Why
+
+The dashboard runtime already knows how to write run logs into output DBs. Preset-generated output DBs should not be a parallel format; they should be compatible with the existing store schema and add preset-specific tables alongside it.
+
+### What worked
+
+- Reusing `store.Init` avoided duplicating the legacy run-log schema.
+- Reopening the DB after `store.Init` allowed the generic schema helpers to add scenario/provenance tables cleanly.
+
+### What didn't work
+
+- The first output DB integration test failed because `store.Open(outputPath)` does not create parent directories.
+
+Exact failure:
+
+```text
+Received unexpected error:
+    unable to open database file: out of memory (14)
+```
+
+I fixed this by creating `filepath.Dir(outputPath)` before calling `store.Open`.
+
+### What I learned
+
+- `modernc.org/sqlite` can report a missing parent directory as SQLite code 14 with a confusing “out of memory” message.
+- Directory creation should live at the output initialization boundary rather than relying on callers.
+
+### What was tricky to build
+
+The tricky part was respecting the existing store abstraction even though its DB handle is private. The solution is a two-step open: initialize through `store.Open(...).Init(ctx)`, close, then reopen through the preset SQLite helper for scenario tables.
+
+### What warrants a second pair of eyes
+
+- Whether `preset_runs` belongs in the output DB only or should also appear in input DB provenance.
+- Whether the output DB should receive `preset_parameters` rows immediately, not just `preset_runs.parameters_json`.
+
+### What should be done in the future
+
+- Materializer should call `InitPresetOutputDB` for every generated run.
+- Phase 9 should ensure the runtime writes into this same output DB path.
+
+### Code review instructions
+
+- Review `internal/presets/output.go` for schema ordering and error handling.
+- Validate with `go test ./internal/presets ./internal/store ./...`.
+
+### Technical details
+
+Commands run:
+
+```bash
+gofmt -w internal/presets/output.go internal/presets/output_test.go
+go test ./internal/presets ./internal/store ./...
+```
+
+## Step 9: Phase 7 Materialization Service
+
+This step added the generic materialization service that turns a preset request into a run directory with real SQLite files and artifacts. It now creates `.claw-runs/preset-runs/{runID}/input.db`, `output.db`, `preset.json`, and `prompt.md`.
+
+The materializer also provides deterministic test hooks for time and run IDs, sanitizes run IDs for filesystem use, and rejects repeated materialization unless `Overwrite` is explicitly set.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 7)
+
+**Assistant interpretation:** Build the service layer that ties catalog, validation, prompt rendering, seed DB creation, and output DB initialization together.
+
+**Inferred user intent:** Make preset runs concrete filesystem artifacts that the dashboard API can expose.
+
+**Commit (code):** cd69263 — "Add preset materialization service"
+
+### What I did
+
+- Added `internal/presets/materializer.go`.
+- Added `Materializer` with catalog, runs dir, clock, and ID generator hooks.
+- Added `NewMaterializer`.
+- Implemented `Materialize(ctx, MaterializeRequest)`.
+- Generated/sanitized run IDs.
+- Created the preset run directory layout.
+- Created Invoice Audit `input.db` via `MaterializeInvoiceAuditInput`.
+- Created output DB via `InitPresetOutputDB`.
+- Wrote `preset.json` and `prompt.md`.
+- Added `internal/presets/materializer_test.go` for deterministic IDs, file creation, prompt file contents, no-overwrite behavior, overwrite behavior, and unsupported scenario handling.
+- Marked Phase 7 tasks complete.
+- Ran `go test ./internal/presets ./...` successfully.
+
+### Why
+
+The API should not know how to create SQLite files or scenario artifacts. A focused materializer keeps preset generation reusable for API routes, CLI/devctl smoke commands, and tests.
+
+### What worked
+
+- The earlier Phase 3-6 helpers composed cleanly.
+- The no-overwrite sentinel `ErrMaterializeExist` maps naturally to HTTP `409`.
+- Deterministic clock injection made the generated run ID test stable.
+
+### What didn't work
+
+- The unsupported materializer test initially assumed no run directory would exist after failure. The implementation creates the directory before dispatching to the scenario input materializer, so I changed the assertion to check that `output.db` was not created.
+
+### What I learned
+
+- Failure cleanup may deserve a future pass. Today, an unsupported scenario can leave an empty/partial run directory.
+- We should either restrict the API list to materializable presets or mark incomplete presets before exposing start behavior for all catalog entries.
+
+### What was tricky to build
+
+The tricky part was ordering filesystem operations. The materializer must fail before overwriting existing runs, create enough parent directories for SQLite, and still preserve useful artifacts. The current order is safe for no-overwrite but does not yet perform transactional cleanup on later failures.
+
+### What warrants a second pair of eyes
+
+- Whether partial directory cleanup should happen automatically on materialization failure.
+- Whether sanitized run IDs should reject changed IDs instead of silently replacing unsafe characters.
+- Whether only `invoice-audit-v1` should be startable until Phase 10 completes other materializers.
+
+### What should be done in the future
+
+- Phase 8 should expose materializer operations through HTTP.
+- Phase 9 should call dashboard start-run after materialization.
+
+### Code review instructions
+
+- Review `internal/presets/materializer.go`, especially no-overwrite and path handling.
+- Review `internal/presets/materializer_test.go` for generated file assertions.
+- Validate with `go test ./internal/presets ./...`.
+
+### Technical details
+
+Commands run:
+
+```bash
+gofmt -w internal/presets/materializer.go internal/presets/materializer_test.go
+go test ./internal/presets ./...
+```
+
+## Step 10: Phase 8 Dashboard Preset API Routes
+
+This step exposed the preset backend over dashboard HTTP routes. The API can now list presets, return preset details, preview a preset prompt/schema response, and materialize a preset run directory through the `/start` route.
+
+Phase 8 intentionally stops at materialization. The `/start` route returns `202` with status `materialized`, but it does not yet submit the dashboard runtime command. That runtime launch integration remains Phase 9 so the `run_id == sessionstream.SessionId` invariant can be reviewed separately.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 7)
+
+**Assistant interpretation:** Finish the requested Phase 5-8 slice by wiring preset catalog/preview/materialization into the dashboard API.
+
+**Inferred user intent:** Make the preset backend usable by the frontend and ready for the next start-run integration phase.
+
+**Commit (code):** 1c519d9 — "Add dashboard preset API routes"
+
+### What I did
+
+- Added `internal/api/dashboard_presets.go`.
+- Added `WithPresetMaterializer` to `internal/api/server.go`.
+- Mounted routes:
+  - `GET /api/dashboard/presets`,
+  - `GET /api/dashboard/presets/{presetId}`,
+  - `POST /api/dashboard/presets/{presetId}/preview`,
+  - `POST /api/dashboard/presets/{presetId}/start`.
+- Added `MaterializeResult.ToSummary()`.
+- Added API error mapping:
+  - missing preset → `404`,
+  - invalid params → `400` with field errors,
+  - unsafe path → `400`,
+  - duplicate materialization → `409`,
+  - other materialization failures → `500`.
+- Added `internal/api/dashboard_presets_test.go` covering list/detail/preview/start and error cases.
+- Marked Phase 8 tasks complete.
+- Ran `go test ./internal/api ./internal/presets ./...` successfully.
+
+### Why
+
+The UI ticket needs real endpoints to replace MSW fixtures. These routes provide the backend contract while keeping actual dashboard runtime launch as an explicit next phase.
+
+### What worked
+
+- The existing Go 1.22 `ServeMux` path variables made route mounting straightforward.
+- Returning the preview DTO directly on validation errors gives the frontend schema summaries plus field errors in one response.
+- The materializer dependency can be injected for tests or defaulted from the runtime runs dir.
+
+### What didn't work
+
+- No build/test failures in this phase.
+
+### What I learned
+
+- The current `StartPresetRunResponse` type is usable for a materialized-but-not-launched state, but Phase 9 should update `SessionID` and status once dashboard start integration is added.
+- Keeping `/start` materialization-only for Phase 8 makes the remaining behavior boundary very clear.
+
+### What was tricky to build
+
+The tricky part was naming: `/start` normally implies a runtime run has begun, but Phase 8's scope ends at materialization. I made the response explicit with status `materialized`; Phase 9 will change that behavior to call the dashboard service and return a real session id.
+
+### What warrants a second pair of eyes
+
+- Whether `/start` should have been held back until Phase 9 instead of materializing only.
+- Whether validation error responses should use `fields` or `fieldErrors`; preview uses `fieldErrors`, generic error mapping also emits `fieldErrors`.
+- Whether unsupported presets should be hidden from list results until their materializers exist.
+
+### What should be done in the future
+
+- Phase 9 should call `dashboard.SubmitStartRun` after materialization.
+- Phase 9 should preserve `run_id == sessionstream.SessionId` and pass generated `input.db`, `output.db`, and rendered prompt into the command.
+- Add curl/devctl smoke docs after Phase 9.
+
+### Code review instructions
+
+- Review `internal/api/dashboard_presets.go` route behavior and error mapping.
+- Review `internal/api/server.go` for route/option wiring.
+- Review `internal/api/dashboard_presets_test.go` for expected HTTP contract.
+- Validate with `go test ./internal/api ./internal/presets ./...`.
+
+### Technical details
+
+Commands run:
+
+```bash
+gofmt -w internal/api/dashboard_presets.go internal/api/dashboard_presets_test.go internal/api/server.go internal/presets/types.go
+go test ./internal/api ./internal/presets ./...
 ```
