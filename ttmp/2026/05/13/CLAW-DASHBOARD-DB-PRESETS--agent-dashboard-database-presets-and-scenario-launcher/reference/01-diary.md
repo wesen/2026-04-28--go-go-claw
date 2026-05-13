@@ -15,6 +15,10 @@ Owners: []
 RelatedFiles:
     - Path: internal/api/dashboard.go
       Note: Current dashboard start-run endpoint that preset start should reuse or wrap
+    - Path: internal/presets/types.go
+      Note: Phase 1 type model (commit 5960609)
+    - Path: internal/presets/types_test.go
+      Note: Phase 1 JSON shape tests (commit 5960609)
     - Path: internal/runtime/runtime.go
       Note: Runtime input/output DB path handling and prompt defaults
     - Path: internal/store/store.go
@@ -29,6 +33,7 @@ LastUpdated: 2026-05-13T08:25:18.455125972-04:00
 WhatFor: Record design and implementation decisions for CLAW-DASHBOARD-DB-PRESETS.
 WhenToUse: Read before resuming implementation or reviewing the preset launcher design.
 ---
+
 
 # Diary
 
