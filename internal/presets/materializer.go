@@ -123,6 +123,10 @@ func (m *Materializer) materializeInput(ctx context.Context, db *sql.DB, preset 
 	switch preset.ID {
 	case "invoice-audit-v1":
 		return MaterializeInvoiceAuditInput(ctx, db, params)
+	case "support-triage-v1":
+		return MaterializeSupportTriageInput(ctx, db, params)
+	case "inventory-reorder-v1":
+		return MaterializeInventoryReorderInput(ctx, db, params)
 	default:
 		return fmt.Errorf("preset %q does not have an input materializer", preset.ID)
 	}

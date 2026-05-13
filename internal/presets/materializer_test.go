@@ -65,12 +65,12 @@ func TestMaterializerUsesInjectedRunIDAndRejectsOverwriteByDefault(t *testing.T)
 func TestMaterializerRejectsUnsupportedMaterializer(t *testing.T) {
 	ctx := context.Background()
 	root := t.TempDir()
-	catalog := MustCatalog(SupportTriagePreset())
+	catalog := MustCatalog(Preset{ID: "custom-v1", Version: "0.1.0", Parameters: []ParameterSpec{{Name: "task", Type: ParameterTypeTextarea, Required: true}}, InputSchema: DBSchema{Tables: []TableSpec{{Name: "items", Columns: []ColumnSpec{{Name: "id", Type: "TEXT"}}}}}, OutputSchema: DBSchema{Tables: []TableSpec{{Name: "results", Columns: []ColumnSpec{{Name: "id", Type: "TEXT"}}}}}, PromptTemplate: "Do {{ .Params.task }}"})
 	m := NewMaterializer(root, catalog)
 
-	_, err := m.Materialize(ctx, MaterializeRequest{PresetID: "support-triage-v1", RunID: "support", Parameters: map[string]any{"task": "triage"}})
+	_, err := m.Materialize(ctx, MaterializeRequest{PresetID: "custom-v1", RunID: "custom", Parameters: map[string]any{"task": "triage"}})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "does not have an input materializer")
-	_, statErr := os.Stat(filepath.Join(root, "preset-runs", "support", "output.db"))
+	_, statErr := os.Stat(filepath.Join(root, "preset-runs", "custom", "output.db"))
 	require.True(t, os.IsNotExist(statErr))
 }

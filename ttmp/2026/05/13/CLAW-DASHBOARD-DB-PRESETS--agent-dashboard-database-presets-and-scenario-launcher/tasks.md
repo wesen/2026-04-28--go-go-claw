@@ -345,15 +345,15 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 17 — Additional backend scenarios
 
-- [ ] Add `support-triage-v1` with input/output schemas and deterministic seed data.
-- [ ] Add `inventory-reorder-v1` with input/output schemas and deterministic seed data.
+- [x] Add `support-triage-v1` with input/output schemas and deterministic seed data.
+- [x] Add `inventory-reorder-v1` with input/output schemas and deterministic seed data.
 - [ ] Add at least one more scenario if time permits:
   - [ ] `security-alert-v1`, or
   - [ ] `data-quality-v1`.
-- [ ] Add tests for each scenario's seed data and schema.
-- [ ] Ensure `GET /api/dashboard/presets` returns all complete scenarios.
-- [ ] Validate: `go test ./internal/presets ./internal/api ./...`.
-- [ ] Commit Phase 17.
+- [x] Add tests for each scenario's seed data and schema.
+- [x] Ensure `GET /api/dashboard/presets` returns all complete scenarios.
+- [x] Validate: `go test ./internal/presets ./internal/api ./...`.
+- [x] Commit Phase 17.
 
 ## Phase 18 — Operational/devctl smoke support
 
