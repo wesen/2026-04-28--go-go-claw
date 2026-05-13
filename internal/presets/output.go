@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/go-go-golems/claw-agent-runtime/internal/store"
 )
@@ -23,6 +25,9 @@ type PresetRunRecord struct {
 
 func InitPresetOutputDB(ctx context.Context, runsDir, outputPath string, preset Preset, record PresetRunRecord) error {
 	if err := EnsureUnderDir(runsDir, outputPath); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(outputPath), 0o755); err != nil {
 		return err
 	}
 	st, err := store.Open(outputPath)
@@ -55,7 +60,7 @@ func InitPresetOutputDB(ctx context.Context, runsDir, outputPath string, preset 
 }
 
 func ApplyPresetRunSchema(ctx context.Context, db *sql.DB) error {
-	return ApplyDBSchema(ctx, db, DBSchema{Tables: []TableSpec{{Name: "preset_runs", Columns: []ColumnSpec{
+	schema := DBSchema{Tables: []TableSpec{{Name: "preset_runs", Columns: []ColumnSpec{
 		{Name: "run_id", Type: "TEXT", PrimaryKey: true},
 		{Name: "preset_id", Type: "TEXT", Required: true},
 		{Name: "preset_version", Type: "TEXT", Required: true},
@@ -65,7 +70,8 @@ func ApplyPresetRunSchema(ctx context.Context, db *sql.DB) error {
 		{Name: "prompt", Type: "TEXT", Required: true},
 		{Name: "preset_json_path", Type: "TEXT"},
 		{Name: "prompt_path", Type: "TEXT"},
-	}}})
+	}}}}
+	return ApplyDBSchema(ctx, db, schema)
 }
 
 func InsertPresetRun(ctx context.Context, db *sql.DB, record PresetRunRecord) error {

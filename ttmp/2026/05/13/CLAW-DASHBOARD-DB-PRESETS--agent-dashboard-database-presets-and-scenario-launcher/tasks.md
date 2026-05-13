@@ -114,17 +114,17 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 6 — Output DB initialization and run-log schema integration
 
-- [ ] Decide implementation method for applying existing `store.Init` schema to generated output DB.
-- [ ] Prefer using `store.Open(outputPath)` + `Init(ctx)` for the run-log schema, then reopen/apply scenario output schema if needed.
-- [ ] Ensure generated output DB includes:
-  - [ ] existing `metadata`, `runs`, `events`, `messages`, `rpc_events`,
-  - [ ] preset provenance tables,
-  - [ ] scenario output tables.
-- [ ] Add `preset_runs` table to output DB.
-- [ ] Write one row to `preset_runs` before run start with run id, preset id/version, parameter JSON, DB paths, and rendered prompt.
-- [ ] Add integration test that opens generated output DB and checks both run-log and scenario tables exist.
-- [ ] Validate: `go test ./internal/presets ./internal/store ./...`.
-- [ ] Commit Phase 6.
+- [x] Decide implementation method for applying existing `store.Init` schema to generated output DB.
+- [x] Prefer using `store.Open(outputPath)` + `Init(ctx)` for the run-log schema, then reopen/apply scenario output schema if needed.
+- [x] Ensure generated output DB includes:
+  - [x] existing `metadata`, `runs`, `events`, `messages`, `rpc_events`,
+  - [x] preset provenance tables,
+  - [x] scenario output tables.
+- [x] Add `preset_runs` table to output DB.
+- [x] Write one row to `preset_runs` before run start with run id, preset id/version, parameter JSON, DB paths, and rendered prompt.
+- [x] Add integration test that opens generated output DB and checks both run-log and scenario tables exist.
+- [x] Validate: `go test ./internal/presets ./internal/store ./...`.
+- [x] Commit Phase 6.
 
 ## Phase 7 — Materialization service
 
