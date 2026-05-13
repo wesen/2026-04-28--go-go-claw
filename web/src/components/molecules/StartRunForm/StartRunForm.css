@@ -49,3 +49,21 @@
   color: var(--hc-btn-fg, #000);
 }
 .start-run-form__submit:disabled { opacity: 0.45; cursor: not-allowed; }
+
+@media (max-width: 840px) {
+  .start-run-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 0.45fr);
+    align-items: end;
+  }
+
+  .start-run-form__field:first-child {
+    grid-row: span 3;
+  }
+}
+
+@media (max-width: 520px) {
+  .start-run-form {
+    display: flex;
+  }
+}

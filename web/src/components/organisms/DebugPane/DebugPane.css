@@ -71,3 +71,10 @@
   color: var(--hc-color-muted, #777);
   margin-top: 2px;
 }
+
+@media (max-width: 840px) {
+  .debug-pane {
+    width: 100vw;
+    max-width: 100vw;
+  }
+}

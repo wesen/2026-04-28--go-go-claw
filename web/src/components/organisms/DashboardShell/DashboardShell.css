@@ -69,3 +69,39 @@
 .dashboard-shell__toggle-raw:hover {
   background: var(--hc-color-row-hover, #e0e0e0);
 }
+
+@media (max-width: 840px) {
+  .dashboard-shell {
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .dashboard-shell__sidebar {
+    width: auto;
+    max-height: none;
+    border-right: none;
+    border-bottom: 2px solid var(--hc-color-border, #000);
+  }
+
+  .dashboard-shell__main {
+    min-height: 50vh;
+    overflow: visible;
+  }
+
+  .dashboard-shell__statusbar {
+    position: sticky;
+    bottom: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .dashboard-shell__main,
+  .dashboard-shell__sidebar {
+    padding: 6px;
+  }
+
+  .dashboard-shell__heading {
+    font-size: 10px;
+  }
+}

@@ -20,3 +20,14 @@
   color: var(--hc-color-error, #a00);
   font-weight: bold;
 }
+
+@media (max-width: 640px) {
+  .run-header__meta {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+  }
+
+  .run-header__prompt {
+    font-size: 11px;
+  }
+}
