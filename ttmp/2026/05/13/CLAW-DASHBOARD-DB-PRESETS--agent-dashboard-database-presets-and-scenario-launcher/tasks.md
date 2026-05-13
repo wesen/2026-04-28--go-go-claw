@@ -320,8 +320,8 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 - [x] Ensure Storybook still works with `@bufbuild/protobuf` and generated imports.
 - [x] Validate:
   - [x] `cd web && pnpm typecheck`,
-  - [ ] `cd web && pnpm build-storybook` if feasible.
-- [ ] Commit Phase 15.
+  - [x] `cd web && pnpm build-storybook` if feasible.
+- [x] Commit Phase 15.
 
 ## Phase 16 — End-to-end protobuf contract validation and cleanup
 

@@ -9,3 +9,6 @@ web/dist/
 static/dist/
 __pycache__/
 *.pyc
+
+# Storybook build output
+web/storybook-static/

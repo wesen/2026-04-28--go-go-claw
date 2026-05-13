@@ -13,6 +13,8 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: .gitignore
+      Note: Storybook build artifact ignore rule
     - Path: buf.gen.yaml
       Note: |-
         Existing Buf generation config noted for Phase 11
@@ -74,6 +76,7 @@ LastUpdated: 2026-05-13T08:25:18.455125972-04:00
 WhatFor: Record design and implementation decisions for CLAW-DASHBOARD-DB-PRESETS.
 WhenToUse: Read before resuming implementation or reviewing the preset launcher design.
 ---
+
 
 
 
@@ -1369,4 +1372,82 @@ Build warning preserved:
 ```text
 (!) outDir /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/static/dist is not inside project root and will not be emptied.
 Use --emptyOutDir to override.
+```
+
+## Step 14: Phase 15 Storybook/MSW Protobuf Validation
+
+This step validated the protobuf-aligned MSW fixtures through the Storybook production build rather than adding a separate Vitest fixture decode test. The build exercises the Storybook story graph, generated protobuf imports, `@bufbuild/protobuf`, and the preset fixture modules used by Scenario Launcher stories.
+
+I also added the Storybook build output directory to `.gitignore` so validation artifacts do not pollute future commits.
+
+### Prompt Context
+
+**User prompt (verbatim):** "no need for vitest decode tests honestly. continue"
+
+**Assistant interpretation:** Skip the optional Vitest fixture decode test and continue validating the MSW/Storybook protobuf path using existing build checks.
+
+**Inferred user intent:** Keep momentum without adding redundant tests; rely on Storybook/typecheck/build validation for fixture compatibility.
+
+### What I did
+
+- Ran `cd web && pnpm build-storybook` successfully.
+- Confirmed Storybook builds with generated protobuf imports and protobuf-shaped preset fixtures.
+- Removed generated `web/storybook-static/` artifacts after validation.
+- Added `web/storybook-static/` to `.gitignore`.
+- Marked the Phase 15 Storybook build validation task complete.
+
+### Why
+
+The generated protobuf fixtures are already decoded by `fromJson` in the fixture module and by RTK Query in app code. Storybook build validation is the practical check that the stories and MSW setup remain bundle-compatible.
+
+### What worked
+
+- Storybook built successfully with `@bufbuild/protobuf` and generated preset protobuf modules.
+- Existing stories compiled against the updated generated-type aliases and helpers.
+
+### What didn't work
+
+- `pnpm build-storybook` produced normal Storybook/Vite warnings:
+  - Storybook runtime uses `eval` internally,
+  - some chunks are larger than 500 kB.
+- The build output was untracked, so I removed it and added `web/storybook-static/` to `.gitignore`.
+
+### What I learned
+
+- Generated protobuf modules add a visible Storybook chunk (`presets_pb-...js`), but the build still succeeds.
+- Storybook build output should be ignored just like Vite/static build output.
+
+### What was tricky to build
+
+The tricky part was treating Storybook output as validation-only. The build creates many generated files under `web/storybook-static`; those should not be committed because they are reproducible artifacts.
+
+### What warrants a second pair of eyes
+
+- Whether the remaining unchecked Phase 15 story-expansion tasks should be kept as future UI-ticket work or completed in this backend contract ticket.
+- Whether chunk-size warnings warrant code-splitting later.
+
+### What should be done in the future
+
+- Add explicit Storybook stories for duplicate start conflicts and preset detail selection if the UI ticket needs them.
+- Phase 16 should update docs/examples to say protobuf schema is the source of truth.
+
+### Code review instructions
+
+- Review `.gitignore` for the new `web/storybook-static/` ignore rule.
+- Review `tasks.md` Phase 15 validation status.
+- Validate with `cd web && pnpm build-storybook`.
+
+### Technical details
+
+Command run:
+
+```bash
+cd web && pnpm build-storybook
+```
+
+Notable warnings:
+
+```text
+Use of eval in "@storybook/core/dist/preview/runtime.js" is strongly discouraged...
+(!) Some chunks are larger than 500 kB after minification.
 ```

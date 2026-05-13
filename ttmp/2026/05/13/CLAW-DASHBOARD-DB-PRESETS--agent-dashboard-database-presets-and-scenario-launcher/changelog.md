@@ -155,3 +155,13 @@ Testing: Adjusted preset API tests to avoid local no-docker pi execution and rem
 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_presets_test.go — Preset API test start options
 
+
+## 2026-05-13
+
+Phase 15: Validated protobuf-aligned MSW/Storybook build and ignored Storybook build output
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/.gitignore — Ignore Storybook build output
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/tasks.md — Phase 15 validation status
+
