@@ -3,9 +3,12 @@ package commands
 import (
 	"context"
 	"net/http"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/go-go-golems/claw-agent-runtime/internal/api"
+	"github.com/go-go-golems/claw-agent-runtime/internal/dashboard"
 	"github.com/go-go-golems/claw-agent-runtime/internal/runtime"
 	"github.com/go-go-golems/claw-agent-runtime/internal/store"
 	"github.com/go-go-golems/glazed/pkg/cli"
@@ -65,7 +68,15 @@ func newServeCommand() *cobra.Command {
 		if outputDB != "" {
 			rt.DefaultOutputDB = outputDB
 		}
-		srv := &http.Server{Addr: addr, Handler: api.New(rt).Handler(), ReadHeaderTimeout: 5 * time.Second}
+		if err := os.MkdirAll(runsDir, 0o755); err != nil {
+			return err
+		}
+		dash, err := dashboard.NewService(dashboard.WithRuntime(rt), dashboard.WithSQLitePath(filepath.Join(runsDir, "dashboard-sessionstream.db")))
+		if err != nil {
+			return err
+		}
+		defer dash.Close()
+		srv := &http.Server{Addr: addr, Handler: api.New(rt, api.WithDashboard(dash)).Handler(), ReadHeaderTimeout: 5 * time.Second}
 		return srv.ListenAndServe()
 	}}
 	cmd.Flags().StringVar(&addr, "addr", ":8787", "listen address")

@@ -73,3 +73,24 @@ func (s *Service) SubmitStartRun(ctx context.Context, sid sessionstream.SessionI
 	}
 	return s.hub.Submit(ctx, sid, CommandStartRun, cmd)
 }
+
+func (s *Service) SubmitStopRun(ctx context.Context, sid sessionstream.SessionId, cmd *dashboardv1.StopRunCommand) error {
+	if s == nil || s.hub == nil {
+		return fmt.Errorf("dashboard service is not initialized")
+	}
+	return s.hub.Submit(ctx, sid, CommandStopRun, cmd)
+}
+
+func (s *Service) SubmitAbortRun(ctx context.Context, sid sessionstream.SessionId, cmd *dashboardv1.AbortRunCommand) error {
+	if s == nil || s.hub == nil {
+		return fmt.Errorf("dashboard service is not initialized")
+	}
+	return s.hub.Submit(ctx, sid, CommandAbortRun, cmd)
+}
+
+func (s *Service) SubmitGetRunState(ctx context.Context, sid sessionstream.SessionId, cmd *dashboardv1.GetRunStateCommand) error {
+	if s == nil || s.hub == nil {
+		return fmt.Errorf("dashboard service is not initialized")
+	}
+	return s.hub.Submit(ctx, sid, CommandGetRunState, cmd)
+}
