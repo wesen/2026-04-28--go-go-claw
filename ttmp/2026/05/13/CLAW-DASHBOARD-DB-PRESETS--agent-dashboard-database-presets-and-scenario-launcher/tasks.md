@@ -144,23 +144,23 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 8 — Dashboard preset API routes
 
-- [ ] Add `internal/api/dashboard_presets.go`.
-- [ ] Add API server option or dependency wiring for preset catalog/materializer if needed.
-- [ ] Mount `GET /api/dashboard/presets`.
-- [ ] Mount `GET /api/dashboard/presets/{presetId}`.
-- [ ] Mount `POST /api/dashboard/presets/{presetId}/preview`.
-- [ ] Mount `POST /api/dashboard/presets/{presetId}/start`.
-- [ ] Define request/response structs:
-  - [ ] `presetListResponse`,
-  - [ ] `presetDetailResponse`,
-  - [ ] `presetPreviewRequest/Response`,
-  - [ ] `startPresetRunRequest/Response`.
-- [ ] Map validation errors to `400` with field-level details.
-- [ ] Map missing preset to `404`.
-- [ ] Map materialization failures to `500` unless caused by invalid params/path.
-- [ ] Add API tests for all routes.
-- [ ] Validate: `go test ./internal/api ./internal/presets ./...`.
-- [ ] Commit Phase 8.
+- [x] Add `internal/api/dashboard_presets.go`.
+- [x] Add API server option or dependency wiring for preset catalog/materializer if needed.
+- [x] Mount `GET /api/dashboard/presets`.
+- [x] Mount `GET /api/dashboard/presets/{presetId}`.
+- [x] Mount `POST /api/dashboard/presets/{presetId}/preview`.
+- [x] Mount `POST /api/dashboard/presets/{presetId}/start`.
+- [x] Define request/response structs:
+  - [x] `presetListResponse`,
+  - [x] `presetDetailResponse`,
+  - [x] `presetPreviewRequest/Response`,
+  - [x] `startPresetRunRequest/Response`.
+- [x] Map validation errors to `400` with field-level details.
+- [x] Map missing preset to `404`.
+- [x] Map materialization failures to `500` unless caused by invalid params/path.
+- [x] Add API tests for all routes.
+- [x] Validate: `go test ./internal/api ./internal/presets ./...`.
+- [x] Commit Phase 8.
 
 ## Phase 9 — Start-run integration
 

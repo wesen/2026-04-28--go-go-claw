@@ -220,6 +220,10 @@ type MaterializeSummary struct {
 	PromptPath     string `json:"promptPath,omitempty"`
 }
 
+func (r MaterializeResult) ToSummary() MaterializeSummary {
+	return MaterializeSummary{ID: r.PresetID, Version: r.PresetVersion, InputDBPath: r.InputDBPath, OutputDBPath: r.OutputDBPath, PresetJSONPath: r.PresetJSONPath, PromptPath: r.PromptPath}
+}
+
 func (p Preset) ToSummary() PresetSummary {
 	return PresetSummary{
 		ID:            p.ID,

@@ -6,18 +6,24 @@ import (
 	"strconv"
 
 	"github.com/go-go-golems/claw-agent-runtime/internal/dashboard"
+	"github.com/go-go-golems/claw-agent-runtime/internal/presets"
 	"github.com/go-go-golems/claw-agent-runtime/internal/runtime"
 )
 
 type Server struct {
-	runtime   *runtime.Service
-	dashboard *dashboard.Service
+	runtime      *runtime.Service
+	dashboard    *dashboard.Service
+	materializer *presets.Materializer
 }
 
 type Option func(*Server)
 
 func WithDashboard(d *dashboard.Service) Option {
 	return func(s *Server) { s.dashboard = d }
+}
+
+func WithPresetMaterializer(m *presets.Materializer) Option {
+	return func(s *Server) { s.materializer = m }
 }
 
 func New(rt *runtime.Service, opts ...Option) *Server {
@@ -42,6 +48,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/dashboard/sessions/{id}/stop", s.stopDashboardSession)
 	mux.HandleFunc("POST /api/dashboard/sessions/{id}/abort", s.abortDashboardSession)
 	mux.HandleFunc("GET /api/dashboard/ws", s.dashboardWS)
+	mux.HandleFunc("GET /api/dashboard/presets", s.listPresets)
+	mux.HandleFunc("GET /api/dashboard/presets/{presetId}", s.getPreset)
+	mux.HandleFunc("POST /api/dashboard/presets/{presetId}/preview", s.previewPreset)
+	mux.HandleFunc("POST /api/dashboard/presets/{presetId}/start", s.startPreset)
 	mux.HandleFunc("POST /v1/runs", s.startRun)
 	mux.HandleFunc("GET /v1/runs", s.listRuns)
 	mux.HandleFunc("GET /v1/runs/{id}", s.getRun)
