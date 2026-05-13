@@ -31,3 +31,9 @@
 .message-card__streaming {
   color: var(--hc-color-muted, #777);
 }
+
+@media (max-width: 840px) {
+  .message-card {
+    overflow-x: auto;
+  }
+}

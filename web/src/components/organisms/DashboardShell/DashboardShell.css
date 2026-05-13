@@ -87,6 +87,7 @@
   .dashboard-shell__main {
     min-height: 50vh;
     overflow: visible;
+    padding: 16px;
   }
 
   .dashboard-shell__statusbar {
@@ -98,7 +99,7 @@
 @media (max-width: 520px) {
   .dashboard-shell__main,
   .dashboard-shell__sidebar {
-    padding: 6px;
+    padding: 12px;
   }
 
   .dashboard-shell__heading {
