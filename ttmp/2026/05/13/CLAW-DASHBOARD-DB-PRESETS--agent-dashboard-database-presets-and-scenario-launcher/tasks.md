@@ -269,23 +269,23 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 13 — REST API migration to protojson payloads
 
-- [ ] Update `internal/api/dashboard_presets.go` to encode responses with `protojson.MarshalOptions{UseProtoNames:false, EmitUnpopulated:false}`.
-- [ ] Decode preview/start request bodies into generated protobuf request messages with `protojson.UnmarshalOptions{DiscardUnknown:false}`.
-- [ ] Replace hand-written REST response DTO usage with generated protobuf messages:
-  - [ ] `GET /api/dashboard/presets` → `presetv1.PresetListResponse`,
-  - [ ] `GET /api/dashboard/presets/{presetId}` → `presetv1.PresetDetailResponse`,
-  - [ ] `POST /api/dashboard/presets/{presetId}/preview` → `presetv1.PreviewResult`,
-  - [ ] `POST /api/dashboard/presets/{presetId}/start` → `presetv1.StartPresetRunResponse`.
-- [ ] Keep JSON transport and `Content-Type: application/json`; do not require binary protobuf over HTTP.
-- [ ] Map validation errors to protobuf-shaped `PreviewResult.field_errors` / JSON `fieldErrors`.
-- [ ] Map generic errors to `PresetApiError` JSON if the proto includes it; otherwise keep the existing `{"error": ...}` temporarily and document the exception.
-- [ ] Update API tests to compare protojson/camelCase response shapes.
+- [x] Update `internal/api/dashboard_presets.go` to encode responses with `protojson.MarshalOptions{UseProtoNames:false, EmitUnpopulated:false}`.
+- [x] Decode preview/start request bodies into generated protobuf request messages with `protojson.UnmarshalOptions{DiscardUnknown:false}`.
+- [x] Replace hand-written REST response DTO usage with generated protobuf messages:
+  - [x] `GET /api/dashboard/presets` → `presetv1.PresetListResponse`,
+  - [x] `GET /api/dashboard/presets/{presetId}` → `presetv1.PresetDetailResponse`,
+  - [x] `POST /api/dashboard/presets/{presetId}/preview` → `presetv1.PreviewResult`,
+  - [x] `POST /api/dashboard/presets/{presetId}/start` → `presetv1.StartPresetRunResponse`.
+- [x] Keep JSON transport and `Content-Type: application/json`; do not require binary protobuf over HTTP.
+- [x] Map validation errors to protobuf-shaped `PreviewResult.field_errors` / JSON `fieldErrors`.
+- [x] Map generic errors to `PresetApiError` JSON if the proto includes it; otherwise keep the existing `{"error": ...}` temporarily and document the exception.
+- [x] Update API tests to compare protojson/camelCase response shapes.
 - [ ] Add a golden JSON test for at least:
-  - [ ] list response,
-  - [ ] preview validation error,
-  - [ ] start response.
-- [ ] Validate: `go test ./internal/api ./internal/presets ./...`.
-- [ ] Commit Phase 13.
+  - [x] list response,
+  - [x] preview validation error,
+  - [x] start response.
+- [x] Validate: `go test ./internal/api ./internal/presets ./...`.
+- [x] Commit Phase 13.
 
 ## Phase 14 — Frontend RTK Query migration to generated protobuf types
 
