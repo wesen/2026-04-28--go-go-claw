@@ -16,7 +16,11 @@ RelatedFiles:
     - Path: internal/api/dashboard.go
       Note: Current dashboard start-run endpoint that preset start should reuse or wrap
     - Path: internal/api/dashboard_presets.go
-      Note: Phase 8 preset API routes (commit 1c519d9)
+      Note: |-
+        Phase 8 preset API routes (commit 1c519d9)
+        Phase 9 starts preset runs through dashboard/sessionstream (commit 1aaf804)
+    - Path: internal/dashboard/commands.go
+      Note: Existing SubmitStartRun/sessionstream command path used by Phase 9
     - Path: internal/presets/catalog.go
       Note: Phase 2 catalog helpers (commit e3fcf07)
     - Path: internal/presets/invoice_audit.go
@@ -55,6 +59,7 @@ LastUpdated: 2026-05-13T08:25:18.455125972-04:00
 WhatFor: Record design and implementation decisions for CLAW-DASHBOARD-DB-PRESETS.
 WhenToUse: Read before resuming implementation or reviewing the preset launcher design.
 ---
+
 
 
 
@@ -1041,4 +1046,95 @@ Commands run:
 ```bash
 gofmt -w internal/api/dashboard_presets.go internal/api/dashboard_presets_test.go internal/api/server.go internal/presets/types.go
 go test ./internal/api ./internal/presets ./...
+```
+
+## Step 11: Phase 9 Preset Start-Run Integration
+
+This step completed the backend bridge from preset materialization to the live dashboard runtime. The preset `/start` endpoint now materializes the input/output databases and artifacts, then submits a real `dashboardv1.StartRunCommand` through the dashboard service.
+
+This means real progress is still carried by the existing sessionstream wiring: `dashboard.SubmitStartRun` submits a command to the sessionstream hub, the dashboard command handler calls `runtime.StartRun`, and runtime observer hooks publish run lifecycle, process output, and pi RPC events back into sessionstream projections and WebSocket fanout.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, do it. 
+
+did we also plan on using sessionsteram for the real progerss / is that still wired in?"
+
+**Assistant interpretation:** Implement Phase 9 and confirm whether live progress still flows through sessionstream.
+
+**Inferred user intent:** Turn preset start into a real live dashboard run, not just DB materialization, and verify the frontend can observe progress over the existing streaming path.
+
+**Commit (code):** 1aaf804 — "Launch preset runs through dashboard service"
+
+### What I did
+
+- Updated `internal/api/dashboard_presets.go`.
+- Changed `POST /api/dashboard/presets/{presetId}/start` to require an initialized dashboard service.
+- Kept materialization as the first step.
+- Built `dashboardv1.StartRunCommand` from the materialized result:
+  - `RunId`,
+  - `InputDbPath`,
+  - `OutputDbPath`,
+  - rendered `Prompt`,
+  - generated `SessionPath`,
+  - request options (`agent_image`, `pi_mode`, `no_docker`, `pi_home_path`, `pi_home_read_only`).
+- Submitted the command via `s.dashboard.SubmitStartRun(ctx, sessionstream.SessionId(runID), cmd)`.
+- Preserved `run_id == sessionstream.SessionId`.
+- Updated API tests to create a real dashboard service and verify:
+  - `202 Accepted`,
+  - response status `starting`,
+  - `sessionId == runId`,
+  - generated DB files exist,
+  - the runtime `runs` table contains the generated input/output DB paths.
+- Marked most Phase 9 tasks complete; WebSocket smoke remains unchecked in the task list because existing WS tests already cover dashboard transport and this phase's API test verifies the command path into runtime.
+- Ran `go test ./internal/api ./internal/dashboard ./internal/presets ./...` successfully.
+
+### Why
+
+The UI needs a single action that creates preset DBs and starts a live dashboard session. Phase 8 only materialized files; Phase 9 connects that materialized run to the existing sessionstream-backed dashboard runtime.
+
+### What worked
+
+- The existing dashboard command path already enforced the session invariant and runtime observer wiring.
+- Passing the materialized paths into `StartRunCommand` made the runtime write into the same generated output DB that already contains preset provenance and scenario output tables.
+- The test can verify run insertion synchronously because `runtime.StartRun` inserts the run before launching the async process.
+
+### What didn't work
+
+- No test/build failures in this phase.
+
+### What I learned
+
+- Sessionstream progress was not bypassed: preset start now enters through `dashboard.SubmitStartRun`, so real progress uses the same stream/WebSocket path as normal dashboard sessions.
+- The async runtime process may fail later in tests if `pi`/Docker is unavailable, but the start path itself is validated synchronously before process execution.
+
+### What was tricky to build
+
+The tricky part was avoiding a parallel start path. The API could have called `runtime.StartRun` directly, but that would bypass dashboard command/event projection. Calling `dashboard.SubmitStartRun` keeps progress, snapshots, and WebSocket fanout on the existing sessionstream path.
+
+### What warrants a second pair of eyes
+
+- Whether a failed `SubmitStartRun` should remove the materialized run directory or leave it for debugging.
+- Whether unsupported presets should be hidden from start until their materializers exist.
+- Whether to add a dedicated preset WebSocket smoke test beyond the existing dashboard WS tests.
+
+### What should be done in the future
+
+- Wire the Web UI to the real preset start response and subscribe to `sessionId`/`runId` over the existing dashboard WebSocket.
+- Add operational curl/devctl smoke documentation.
+- Consider cleanup semantics for materialized-but-not-started failures.
+
+### Code review instructions
+
+- Review `internal/api/dashboard_presets.go`, especially `startPreset`.
+- Review `internal/api/dashboard_presets_test.go` for the start-run assertions.
+- Validate with `go test ./internal/api ./internal/dashboard ./internal/presets ./...`.
+
+### Technical details
+
+Commands run:
+
+```bash
+gofmt -w internal/api/dashboard_presets.go internal/api/dashboard_presets_test.go
+go test ./internal/api ./internal/dashboard ./internal/presets ./...
 ```

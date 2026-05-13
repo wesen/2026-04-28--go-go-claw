@@ -113,3 +113,13 @@ Phase 8: Added dashboard preset list/detail/preview/start API routes and tests (
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_presets.go — Preset API routes
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_presets_test.go — Preset API tests
 
+
+## 2026-05-13
+
+Phase 9: Preset /start now materializes DBs then launches through dashboard.SubmitStartRun/sessionstream with run_id == session id (commit 1aaf804)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_presets.go — Preset start-run integration
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_presets_test.go — Preset start-run integration test
+
