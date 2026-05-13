@@ -45,7 +45,9 @@ RelatedFiles:
     - Path: internal/presets/preview_test.go
       Note: Phase 3 preview tests (commit 5f1a810)
     - Path: internal/presets/proto.go
-      Note: Phase 12 adapter layer (commit f1a8518)
+      Note: |-
+        Phase 12 adapter layer (commit f1a8518)
+        Direct protobuf adapter cleanup (commit c7c3230)
     - Path: internal/presets/scenarios.go
       Note: Phase 2 scenario metadata (commit e3fcf07)
     - Path: internal/presets/sqlite.go
@@ -55,7 +57,9 @@ RelatedFiles:
     - Path: internal/presets/support_inventory.go
       Note: Phase 17 additional scenario materializers
     - Path: internal/presets/types.go
-      Note: Phase 1 type model (commit 5960609)
+      Note: |-
+        Phase 1 type model (commit 5960609)
+        Backend-only DTO cleanup (commit c7c3230)
     - Path: internal/presets/types_test.go
       Note: Phase 1 JSON shape tests (commit 5960609)
     - Path: internal/presets/validation.go
@@ -68,6 +72,8 @@ RelatedFiles:
       Note: Phase 10 protobuf schema (commit edd3cb6)
     - Path: ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/design/02-protobuf-api-handoff-to-ui.md
       Note: Phase 19 UI handoff document
+    - Path: ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/design/03-legacy-cleanup-guide.md
+      Note: Legacy cleanup coordination guide
     - Path: ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/tasks.md
       Note: Detailed protobuf migration phases added
     - Path: web/src/components/molecules/StartRunForm/StartRunForm.tsx
@@ -82,6 +88,7 @@ LastUpdated: 2026-05-13T08:25:18.455125972-04:00
 WhatFor: Record design and implementation decisions for CLAW-DASHBOARD-DB-PRESETS.
 WhenToUse: Read before resuming implementation or reviewing the preset launcher design.
 ---
+
 
 
 
@@ -1570,4 +1577,91 @@ Commands run:
 gofmt -w internal/presets/support_inventory.go internal/presets/support_inventory_test.go internal/presets/materializer.go internal/presets/materializer_test.go
 go test ./internal/presets ./internal/api ./...
 go test ./...
+```
+
+## Step 16: Backend-Only Legacy Cleanup After Protobuf Migration
+
+This step documented the post-protobuf cleanup strategy and performed the backend-only cleanup that does not require frontend coordination. The wire contract remains protobuf-shaped JSON; only internal Go DTO wrappers and old JSON-shape tests were removed.
+
+The cleanup keeps the domain model intact for catalog, validation, prompt rendering, SQLite generation, and materialization, while removing redundant API response DTO mirrors that duplicated generated protobuf messages.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, create a detailed guide / document for all these tasks, so we can refer ot them later, and then do the no coordination needed ones. (backend only)"
+
+**Assistant interpretation:** Record a detailed cleanup guide separating backend-only work from frontend-coordinated work, then implement the backend-only cleanup immediately.
+
+**Inferred user intent:** Avoid losing cleanup decisions while safely reducing redundant backend code without breaking frontend/API behavior.
+
+**Commit (code):** c7c3230 — "Remove legacy preset API DTOs"
+
+### What I did
+
+- Created/updated `design/03-legacy-cleanup-guide.md` with cleanup buckets:
+  - safe backend-only cleanup,
+  - frontend-visible cleanup requiring coordination,
+  - larger legacy removals requiring explicit product/operator decision.
+- Removed redundant Go API DTOs from `internal/presets/types.go`:
+  - `PresetListResponse`,
+  - `PresetDetailResponse`,
+  - `StartPresetRunResponse`,
+  - `MaterializeSummary`,
+  - `MaterializeResult.ToSummary()`.
+- Kept domain structs such as `Preset`, `PresetSummary`, `PreviewResult`, `MaterializeResult`, and validation/schema types.
+- Simplified protobuf adapters in `internal/presets/proto.go`:
+  - `PresetSummariesToProto([]PresetSummary)`,
+  - `PresetDetailToProto(Preset)`,
+  - direct `StartPresetRunResponseToProto(...)`,
+  - direct `MaterializeResultToProtoSummary(MaterializeResult)`.
+- Updated `internal/api/dashboard_presets.go` to build protobuf responses directly without legacy DTO wrappers.
+- Replaced old hand-written JSON DTO tests in `internal/presets/types_test.go` with domain helper tests.
+- Updated `internal/presets/proto_test.go` for the direct protobuf response helper.
+- Ran `go test ./internal/presets ./internal/api ./...` successfully.
+
+### Why
+
+Generated protobuf messages are now the API contract. Keeping hand-written Go response DTOs increases maintenance cost and creates another place for contract drift. Removing them is backend-internal because the HTTP JSON responses are still emitted from the same protobuf messages.
+
+### What worked
+
+- The cleanup removed more code than it added while preserving all tests.
+- The domain/API separation is clearer: domain structs remain internal; API messages are generated protobuf types.
+- API handlers now call adapter helpers directly with domain values.
+
+### What didn't work
+
+- No test/build failures in this cleanup step.
+
+### What I learned
+
+- `PresetSummary` is still useful as a domain/catalog summary, even though protobuf owns the wire response.
+- Old JSON tests were the main remaining backend artifact from the pre-protobuf API contract.
+
+### What was tricky to build
+
+The tricky part was deciding what was truly legacy. Removing all preset structs would have pushed protobuf into the business logic, which would make validation/materialization less clean. I only removed API wrapper DTOs and kept domain objects.
+
+### What warrants a second pair of eyes
+
+- Whether `PresetSummary` should remain long-term or eventually be replaced by a domain method that directly emits `presetv1.PresetSummary`.
+- Whether generic preset errors should be normalized to `PresetApiError` now or coordinated with frontend first as documented.
+
+### What should be done in the future
+
+- Coordinate frontend-visible cleanup before removing TypeScript aliases or changing generic error response shapes.
+- Decide separately whether to remove embedded fallback HTML/JS and `/v1/runs` polling APIs.
+
+### Code review instructions
+
+- Review `internal/presets/types.go` to confirm only API wrapper DTOs were removed.
+- Review `internal/presets/proto.go` for direct protobuf construction.
+- Review `internal/api/dashboard_presets.go` to confirm wire responses still use protojson.
+- Validate with `go test ./internal/presets ./internal/api ./...`.
+
+### Technical details
+
+Command run:
+
+```bash
+go test ./internal/presets ./internal/api ./...
 ```

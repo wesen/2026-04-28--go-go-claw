@@ -176,3 +176,14 @@ Phases 17-19: Added Support Triage and Inventory Reorder materializers, preset s
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/support_inventory.go — Support and inventory deterministic seed materializers
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/design/02-protobuf-api-handoff-to-ui.md — UI protobuf API handoff
 
+
+## 2026-05-13
+
+Cleanup: Removed backend-only legacy preset API DTO wrappers and old JSON DTO tests while preserving protojson wire shape (commit c7c3230)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_presets.go — Preset handlers use direct protobuf adapters
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/proto.go — Direct protobuf response adapters
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/types.go — Removed redundant API response DTOs
+
