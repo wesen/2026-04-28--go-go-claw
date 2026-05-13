@@ -59,9 +59,9 @@ func PresetSummaryToProto(s PresetSummary) (*presetv1.PresetSummary, error) {
 	}, nil
 }
 
-func PresetListResponseToProto(resp PresetListResponse) (*presetv1.PresetListResponse, error) {
-	out := &presetv1.PresetListResponse{SchemaVersion: ProtoSchemaVersion, Presets: make([]*presetv1.PresetSummary, 0, len(resp.Presets))}
-	for _, summary := range resp.Presets {
+func PresetSummariesToProto(summaries []PresetSummary) (*presetv1.PresetListResponse, error) {
+	out := &presetv1.PresetListResponse{SchemaVersion: ProtoSchemaVersion, Presets: make([]*presetv1.PresetSummary, 0, len(summaries))}
+	for _, summary := range summaries {
 		pb, err := PresetSummaryToProto(summary)
 		if err != nil {
 			return nil, err
@@ -71,8 +71,8 @@ func PresetListResponseToProto(resp PresetListResponse) (*presetv1.PresetListRes
 	return out, nil
 }
 
-func PresetDetailResponseToProto(resp PresetDetailResponse) (*presetv1.PresetDetailResponse, error) {
-	preset, err := PresetToProto(resp.Preset)
+func PresetDetailToProto(p Preset) (*presetv1.PresetDetailResponse, error) {
+	preset, err := PresetToProto(p)
 	if err != nil {
 		return nil, err
 	}
@@ -93,14 +93,14 @@ func PreviewResultToProto(result PreviewResult) (*presetv1.PreviewResult, error)
 	}, nil
 }
 
-func StartPresetRunResponseToProto(resp StartPresetRunResponse) *presetv1.StartPresetRunResponse {
+func StartPresetRunResponseToProto(sessionID, runID, status string, accepted bool, result MaterializeResult) *presetv1.StartPresetRunResponse {
 	return &presetv1.StartPresetRunResponse{
 		SchemaVersion: ProtoSchemaVersion,
-		SessionId:     resp.SessionID,
-		RunId:         resp.RunID,
-		Accepted:      resp.Accepted,
-		Status:        resp.Status,
-		Preset:        materializeSummaryToProto(resp.Preset),
+		SessionId:     sessionID,
+		RunId:         runID,
+		Accepted:      accepted,
+		Status:        status,
+		Preset:        MaterializeResultToProtoSummary(result),
 	}
 }
 
@@ -145,8 +145,8 @@ func fieldErrorsToProto(errors []FieldError) []*presetv1.FieldError {
 	return out
 }
 
-func materializeSummaryToProto(s MaterializeSummary) *presetv1.MaterializeSummary {
-	return &presetv1.MaterializeSummary{SchemaVersion: ProtoSchemaVersion, Id: s.ID, Version: s.Version, InputDbPath: s.InputDBPath, OutputDbPath: s.OutputDBPath, PresetJsonPath: s.PresetJSONPath, PromptPath: s.PromptPath}
+func MaterializeResultToProtoSummary(r MaterializeResult) *presetv1.MaterializeSummary {
+	return &presetv1.MaterializeSummary{SchemaVersion: ProtoSchemaVersion, Id: r.PresetID, Version: r.PresetVersion, InputDbPath: r.InputDBPath, OutputDbPath: r.OutputDBPath, PresetJsonPath: r.PresetJSONPath, PromptPath: r.PromptPath}
 }
 
 func parameterSpecsToProto(specs []ParameterSpec) ([]*presetv1.ParameterSpec, error) {

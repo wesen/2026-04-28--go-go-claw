@@ -50,19 +50,13 @@ func TestPreviewAndStartRequestFromProto(t *testing.T) {
 }
 
 func TestResponseProtoJSONUsesLowerCamel(t *testing.T) {
-	resp := StartPresetRunResponseToProto(StartPresetRunResponse{
-		SessionID: "run-1",
-		RunID:     "run-1",
-		Accepted:  true,
-		Status:    "starting",
-		Preset: MaterializeSummary{
-			ID:             "invoice-audit-v1",
-			Version:        "1.0.0",
-			InputDBPath:    "/runs/input.db",
-			OutputDBPath:   "/runs/output.db",
-			PresetJSONPath: "/runs/preset.json",
-			PromptPath:     "/runs/prompt.md",
-		},
+	resp := StartPresetRunResponseToProto("run-1", "run-1", "starting", true, MaterializeResult{
+		PresetID:       "invoice-audit-v1",
+		PresetVersion:  "1.0.0",
+		InputDBPath:    "/runs/input.db",
+		OutputDBPath:   "/runs/output.db",
+		PresetJSONPath: "/runs/preset.json",
+		PromptPath:     "/runs/prompt.md",
 	})
 	body, err := protojson.MarshalOptions{UseProtoNames: false}.Marshal(resp)
 	require.NoError(t, err)

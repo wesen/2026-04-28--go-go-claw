@@ -185,14 +185,6 @@ type PresetSummary struct {
 	Tags          []string        `json:"tags,omitempty"`
 }
 
-type PresetListResponse struct {
-	Presets []PresetSummary `json:"presets"`
-}
-
-type PresetDetailResponse struct {
-	Preset Preset `json:"preset"`
-}
-
 type StartPresetRunRequest struct {
 	RunID          string         `json:"run_id,omitempty"`
 	Parameters     map[string]any `json:"parameters"`
@@ -201,27 +193,6 @@ type StartPresetRunRequest struct {
 	NoDocker       bool           `json:"no_docker,omitempty"`
 	PiHomePath     string         `json:"pi_home_path,omitempty"`
 	PiHomeReadOnly bool           `json:"pi_home_read_only,omitempty"`
-}
-
-type StartPresetRunResponse struct {
-	SessionID string             `json:"sessionId"`
-	RunID     string             `json:"runId"`
-	Accepted  bool               `json:"accepted"`
-	Status    string             `json:"status"`
-	Preset    MaterializeSummary `json:"preset"`
-}
-
-type MaterializeSummary struct {
-	ID             string `json:"id"`
-	Version        string `json:"version"`
-	InputDBPath    string `json:"inputDbPath"`
-	OutputDBPath   string `json:"outputDbPath"`
-	PresetJSONPath string `json:"presetJsonPath,omitempty"`
-	PromptPath     string `json:"promptPath,omitempty"`
-}
-
-func (r MaterializeResult) ToSummary() MaterializeSummary {
-	return MaterializeSummary{ID: r.PresetID, Version: r.PresetVersion, InputDBPath: r.InputDBPath, OutputDBPath: r.OutputDBPath, PresetJSONPath: r.PresetJSONPath, PromptPath: r.PromptPath}
 }
 
 func (p Preset) ToSummary() PresetSummary {

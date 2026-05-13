@@ -28,7 +28,7 @@ func (s *Server) presetMaterializer() *presets.Materializer {
 
 func (s *Server) listPresets(w http.ResponseWriter, r *http.Request) {
 	m := s.presetMaterializer()
-	resp, err := presets.PresetListResponseToProto(presets.PresetListResponse{Presets: m.Catalog.Summaries()})
+	resp, err := presets.PresetSummariesToProto(m.Catalog.Summaries())
 	if err != nil {
 		writePresetErr(w, err)
 		return
@@ -43,7 +43,7 @@ func (s *Server) getPreset(w http.ResponseWriter, r *http.Request) {
 		writePresetErr(w, err)
 		return
 	}
-	resp, err := presets.PresetDetailResponseToProto(presets.PresetDetailResponse{Preset: preset})
+	resp, err := presets.PresetDetailToProto(preset)
 	if err != nil {
 		writePresetErr(w, err)
 		return
@@ -115,13 +115,7 @@ func (s *Server) startPreset(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
-	writeProtoJSON(w, http.StatusAccepted, presets.StartPresetRunResponseToProto(presets.StartPresetRunResponse{
-		SessionID: runID,
-		RunID:     runID,
-		Accepted:  true,
-		Status:    "starting",
-		Preset:    result.ToSummary(),
-	}))
+	writeProtoJSON(w, http.StatusAccepted, presets.StartPresetRunResponseToProto(runID, runID, "starting", true, result))
 }
 
 func readProtoJSON(r *http.Request, msg proto.Message) error {
