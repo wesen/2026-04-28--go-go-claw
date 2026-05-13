@@ -48,7 +48,7 @@ func TestDashboardPresetRoutesListDetailPreviewAndStart(t *testing.T) {
 	require.True(t, preview.Valid)
 	require.Contains(t, preview.RenderedPrompt, "Audit invoices now.")
 
-	resp = doJSON(t, h, http.MethodPost, "/api/dashboard/presets/invoice-audit-v1/start", map[string]any{"runId": "api-run", "noDocker": true, "parameters": map[string]any{"task": "Audit via API."}})
+	resp = doJSON(t, h, http.MethodPost, "/api/dashboard/presets/invoice-audit-v1/start", map[string]any{"runId": "api-run", "parameters": map[string]any{"task": "Audit via API."}})
 	require.Equal(t, http.StatusAccepted, resp.Code)
 	var start presetv1.StartPresetRunResponse
 	require.NoError(t, protojson.Unmarshal(resp.Body.Bytes(), &start))
@@ -89,9 +89,9 @@ func TestDashboardPresetRoutesErrors(t *testing.T) {
 	require.False(t, preview.Valid)
 	require.NotEmpty(t, preview.FieldErrors)
 
-	resp = doJSON(t, h, http.MethodPost, "/api/dashboard/presets/invoice-audit-v1/start", map[string]any{"runId": "dup", "noDocker": true, "parameters": map[string]any{"task": "Audit."}})
+	resp = doJSON(t, h, http.MethodPost, "/api/dashboard/presets/invoice-audit-v1/start", map[string]any{"runId": "dup", "parameters": map[string]any{"task": "Audit."}})
 	require.Equal(t, http.StatusAccepted, resp.Code)
-	resp = doJSON(t, h, http.MethodPost, "/api/dashboard/presets/invoice-audit-v1/start", map[string]any{"runId": "dup", "noDocker": true, "parameters": map[string]any{"task": "Audit."}})
+	resp = doJSON(t, h, http.MethodPost, "/api/dashboard/presets/invoice-audit-v1/start", map[string]any{"runId": "dup", "parameters": map[string]any{"task": "Audit."}})
 	require.Equal(t, http.StatusConflict, resp.Code)
 }
 
