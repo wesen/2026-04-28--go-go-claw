@@ -1,3 +1,39 @@
+profile:
+  active: fullstack
+
+profiles:
+  fullstack:
+    display_name: Full Stack Dashboard
+    description: Backend API/WebSocket server plus Vite dashboard frontend.
+    plugins:
+      - claw-agent-runtime
+    env:
+      CLAW_DEVCTL_MODE: fullstack
+      CLAW_AGENT_PORT: "8787"
+      CLAW_WEB_PORT: "5173"
+      CLAW_AGENT_RUNS_DIR: .claw-runs/devctl
+      CLAW_DASHBOARD_DB: .claw-runs/devctl/dashboard-sessionstream.db
+
+  backend:
+    display_name: Backend Only
+    description: Backend API/WebSocket server only.
+    plugins:
+      - claw-agent-runtime
+    env:
+      CLAW_DEVCTL_MODE: backend
+      CLAW_AGENT_PORT: "8787"
+      CLAW_AGENT_RUNS_DIR: .claw-runs/devctl
+      CLAW_DASHBOARD_DB: .claw-runs/devctl/dashboard-sessionstream.db
+
+  storybook:
+    display_name: Storybook
+    description: Storybook with MSW mocks and the os-core macos1 theme.
+    plugins:
+      - claw-agent-runtime
+    env:
+      CLAW_DEVCTL_MODE: storybook
+      CLAW_STORYBOOK_PORT: "6009"
+
 plugins:
   - id: claw-agent-runtime
     path: python3
