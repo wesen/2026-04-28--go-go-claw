@@ -71,15 +71,15 @@ Frontend work is intentionally deferred. These tasks cover the backend contract 
 
 ## Phase 6 — Dashboard service, command handlers, and hub wiring
 
-- [ ] Add `internal/dashboard/service.go` or `server.go` that owns the schema registry, hydration store, WebSocket transport, Hub, and runtime service.
-- [ ] Enforce `run_id == sessionstream.SessionId` at API boundary and command handler boundary.
-- [ ] Implement `start_run` command handler: create run id if missing, call runtime, publish `ClawRunCreated`/`ClawRunStatusChanged`, and connect runtime observer to event publisher.
-- [ ] Implement `stop_run`, `abort_run`, and `get_run_state` command handlers as far as current runtime supports; return explicit not-supported errors for missing semantics.
-- [ ] Publish aggregate run-list updates to the dashboard session when run status changes.
-- [ ] Add server close/shutdown lifecycle for hydration store and WebSocket/runtime resources.
-- [ ] Add integration tests using in-memory hydration store and a fake runtime/observer source where possible.
-- [ ] Validate: `go test ./internal/dashboard ./...`.
-- [ ] Commit Phase 6.
+- [x] Add `internal/dashboard/service.go` or `server.go` that owns the schema registry, hydration store, WebSocket transport, Hub, and runtime service.
+- [x] Enforce `run_id == sessionstream.SessionId` at API boundary and command handler boundary.
+- [x] Implement `start_run` command handler: create run id if missing, call runtime, publish `ClawRunCreated`/`ClawRunStatusChanged`, and connect runtime observer to event publisher.
+- [x] Implement `stop_run`, `abort_run`, and `get_run_state` command handlers as far as current runtime supports; return explicit not-supported errors for missing semantics.
+- [x] Publish aggregate run-list updates to the dashboard session when run status changes.
+- [x] Add server close/shutdown lifecycle for hydration store and WebSocket/runtime resources.
+- [x] Add integration tests using in-memory hydration store and a fake runtime/observer source where possible.
+- [x] Validate: `go test ./internal/dashboard ./...`.
+- [x] Commit Phase 6.
 
 ## Phase 7 — HTTP/WebSocket API integration
 

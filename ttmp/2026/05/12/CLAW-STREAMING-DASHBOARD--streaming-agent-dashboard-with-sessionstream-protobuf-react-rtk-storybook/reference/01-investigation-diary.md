@@ -621,3 +621,91 @@ Commands run:
 
 - `gofmt -w internal/runtime/runtime.go internal/runtime/observer.go internal/runtime/observer_test.go`
 - `go test ./internal/runtime ./internal/store ./...`
+
+## Step 9: Phase 6 Dashboard Service, Hub Wiring, and Command Handlers
+
+This step implemented the backend dashboard service that owns the sessionstream Hub, schema registry, hydration store, WebSocket fanout, runtime observer bridge, and command handlers. It is the first phase where the previously independent pieces are wired together.
+
+### Prompt Context
+
+**User prompt (verbatim):** "next phase is still go? if yes, then work on phase 6"
+
+**Assistant interpretation:** Confirm Phase 6 is backend Go work and implement it now, with tests, task updates, diary, and commit.
+
+**Inferred user intent:** Continue executing the backend plan without switching to frontend work.
+
+### What I did
+
+- Added `internal/dashboard/service.go`.
+- Added `Service` owning:
+  - runtime service,
+  - schema registry,
+  - hydration store,
+  - WebSocket transport,
+  - sessionstream Hub,
+  - runtime observer bridge.
+- Added service options:
+  - `WithRuntime`,
+  - `WithHydrationStore`,
+  - `WithSQLiteDSN`,
+  - `WithSQLitePath`.
+- Added default in-memory sessionstream SQLite hydration store for tests/dev.
+- Registered UI and timeline projections on the Hub.
+- Added `Snapshot`, `WebSocketHandler`, `Hub`, and `Close` methods.
+- Added `internal/dashboard/commands.go`.
+- Implemented `start_run` command handler with `run_id == SessionId` enforcement.
+- Added explicit unsupported command handlers for `stop_run`, `abort_run`, and `get_run_state` until runtime supports real cancellation/state APIs.
+- Added `SubmitStartRun` helper for later HTTP API integration.
+- Added `internal/dashboard/observer.go` runtime observer bridge.
+- Observer bridge registers per-run publishers, publishes run lifecycle events to both the run session and dashboard aggregate session, maps RPC frames through the Phase 4 mapper, and publishes process output events.
+- Added optional `RunID` to `runtime.StartRequest` so the dashboard API can enforce `run_id == sessionstream.SessionId` without maintaining an external mapping.
+- Added `internal/dashboard/service_test.go` covering service construction, snapshot availability, start-run mismatch rejection, observer publication to run/dashboard sessions, RPC frame mapping through observer, and unsupported control command errors.
+- Ran `gofmt` and `go test ./internal/dashboard ./...` successfully.
+- Marked Phase 6 tasks complete.
+
+### Why
+
+The previous phases created isolated pieces. Phase 6 turns them into a backend service that later HTTP routes can mount. The runtime observer bridge is the key connection: runtime remains legacy-compatible, while sessionstream receives typed streaming events.
+
+### What worked
+
+- sessionstream's in-memory SQLite hydration store made service tests straightforward.
+- Capturing the command payload in the runtime observer registration lets `RunCreated` publish prompt and request metadata even though legacy `store.Run` does not contain prompt.
+- Publishing run lifecycle events to both the run session and dashboard session implements the hybrid session model from V2.
+
+### What didn't work
+
+- Real stop/abort/get-state commands cannot be implemented honestly yet because the current runtime does not retain a run registry or expose cancellation/state handles after `StartRun`. I wired explicit not-supported command handlers instead of pretending they work.
+
+### What I learned
+
+- `runtime.StartRun` needed an optional `RunID` field. Without it, the runtime generated its own id and the dashboard could not enforce `run_id == sessionstream.SessionId` cleanly.
+
+### What was tricky to build
+
+The tricky part was asynchronous publication. `start_run` receives a sessionstream `EventPublisher` during command handling, but runtime events arrive later from goroutines. The observer stores the publisher per run id and uses it when runtime callbacks fire.
+
+### What warrants a second pair of eyes
+
+- Whether storing `EventPublisher` per run is the right long-lived publication model, or whether dashboard service should expose a dedicated publisher interface.
+- Whether dashboard aggregate session should receive full run lifecycle backend events (current) or a separate explicit `ClawRunListChanged` backend event in a future schema revision.
+- Whether service default should be in-memory hydration or require explicit SQLite path in production CLI wiring.
+
+### What should be done in the future
+
+- Phase 7 should expose HTTP endpoints and WebSocket route using this service.
+- Real stop/abort/get-state requires runtime process registry/cancellation handles.
+
+### Code review instructions
+
+- Start with `internal/dashboard/service.go` to understand ownership and lifecycle.
+- Review `internal/dashboard/commands.go` for command semantics and run/session id enforcement.
+- Review `internal/dashboard/observer.go` for async runtime-to-sessionstream publication.
+- Run `go test ./internal/dashboard ./...`.
+
+### Technical details
+
+Commands run:
+
+- `gofmt -w internal/dashboard/service.go internal/dashboard/observer.go internal/dashboard/commands.go internal/dashboard/service_test.go internal/runtime/runtime.go`
+- `go test ./internal/dashboard ./...`

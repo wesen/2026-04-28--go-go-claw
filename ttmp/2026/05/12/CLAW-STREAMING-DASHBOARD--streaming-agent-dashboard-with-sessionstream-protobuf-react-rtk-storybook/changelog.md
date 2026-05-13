@@ -76,3 +76,12 @@ Phase 5 complete: added runtime observer hooks for lifecycle, process output, an
 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/runtime/observer.go — Runtime observer interface and safe notification hooks
 
+
+## 2026-05-12
+
+Phase 6 complete: added dashboard service owning sessionstream Hub/WS/store/runtime, command handlers, runtime observer bridge, run/session id enforcement, and service tests.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/service.go — Dashboard service and sessionstream hub wiring
+

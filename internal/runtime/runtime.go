@@ -24,6 +24,7 @@ type Service struct {
 }
 
 type StartRequest struct {
+	RunID          string `json:"run_id"`
 	InputDBPath    string `json:"input_db_path"`
 	OutputDBPath   string `json:"output_db_path"`
 	AgentImage     string `json:"agent_image"`
@@ -90,7 +91,10 @@ func (s *Service) StartRun(ctx context.Context, req StartRequest) (*store.Run, e
 	if err := st.Init(ctx); err != nil {
 		return nil, err
 	}
-	runID := "run_" + time.Now().UTC().Format("20060102T150405.000000000")
+	runID := strings.TrimSpace(req.RunID)
+	if runID == "" {
+		runID = "run_" + time.Now().UTC().Format("20060102T150405.000000000")
+	}
 	runDir := filepath.Join(s.RunsDir, runID)
 	if err := os.MkdirAll(runDir, 0o755); err != nil {
 		return nil, err
