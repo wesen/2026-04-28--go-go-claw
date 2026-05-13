@@ -18,78 +18,78 @@ Backend preset catalog/materialization/API implementation is tracked in `CLAW-DA
 
 ## Phase 1 — Storybook/MSW preset fixtures
 
-- [ ] Add preset TypeScript shapes in `web/src/types/presets.ts` using mocked backend contract.
-- [ ] Add fixture presets to `web/src/services/msw/fixtures.ts`:
-  - [ ] invoice audit,
-  - [ ] support triage,
-  - [ ] inventory reorder,
-  - [ ] one empty/error state fixture.
-- [ ] Add MSW handlers for:
-  - [ ] `GET /api/dashboard/presets`,
-  - [ ] `GET /api/dashboard/presets/:presetId`,
-  - [ ] `POST /api/dashboard/presets/:presetId/preview`,
-  - [ ] `POST /api/dashboard/presets/:presetId/start`.
-- [ ] Add stories proving the mocked API states work.
-- [ ] Validate: `cd web && npx tsc --noEmit`.
-- [ ] Commit Phase 1.
+- [x] Add preset TypeScript shapes in `web/src/types/presets.ts` using mocked backend contract.
+- [x] Add fixture presets to `web/src/services/msw/fixtures.ts`:
+- [x] invoice audit,
+- [x] support triage,
+- [x] inventory reorder,
+- [x] one empty/error state fixture.
+- [x] Add MSW handlers for:
+- [x] `GET /api/dashboard/presets`,
+- [x] `GET /api/dashboard/presets/:presetId`,
+- [x] `POST /api/dashboard/presets/:presetId/preview`,
+- [x] `POST /api/dashboard/presets/:presetId/start`.
+- [x] Add stories proving the mocked API states work.
+- [x] Validate: `cd web && npx tsc --noEmit`.
+- [x] Commit Phase 1.
 
 ## Phase 2 — Preset API hooks
 
-- [ ] Extend `web/src/services/dashboardApi.ts` or add `web/src/services/presetApi.ts`.
-- [ ] Add RTK Query hooks:
-  - [ ] `useGetPresetsQuery`,
-  - [ ] `useGetPresetQuery`,
-  - [ ] `usePreviewPresetMutation`,
-  - [ ] `useStartPresetRunMutation`.
-- [ ] Add loading/error response types.
-- [ ] Add Storybook examples that use MSW-backed hooks where practical.
-- [ ] Validate: `cd web && npx tsc --noEmit`.
-- [ ] Commit Phase 2.
+- [x] Extend `web/src/services/dashboardApi.ts` or add `web/src/services/presetApi.ts`.
+- [x] Add RTK Query hooks:
+- [x] `useGetPresetsQuery`,
+- [x] `useGetPresetQuery`,
+- [x] `usePreviewPresetMutation`,
+- [x] `useStartPresetRunMutation`.
+- [x] Add loading/error response types.
+- [x] Add Storybook examples that use MSW-backed hooks where practical.
+- [x] Validate: `cd web && npx tsc --noEmit`.
+- [x] Commit Phase 2.
 
 ## Phase 3 — Molecules for preset launcher
 
-- [ ] Add `ScenarioCard` molecule directory with `.tsx`, `.css`, `.stories.tsx`, `index.ts`.
-- [ ] Add `ParameterField` molecule directory with `.tsx`, `.css`, `.stories.tsx`, `index.ts`.
-- [ ] Add `OutputContractTable` or `SchemaSummary` molecule if needed.
-- [ ] Add stories for:
-  - [ ] selected/unselected scenario card,
-  - [ ] disabled/coming-soon scenario card,
-  - [ ] textarea parameter,
-  - [ ] number parameter,
-  - [ ] boolean parameter,
-  - [ ] select parameter,
-  - [ ] validation error state.
-- [ ] Use os-core/macOS1 tokens only; no hardcoded dark-theme colors.
-- [ ] Validate: `cd web && npx tsc --noEmit` and Storybook renders.
-- [ ] Commit Phase 3.
+- [x] Add `ScenarioCard` molecule directory with `.tsx`, `.css`, `.stories.tsx`, `index.ts`.
+- [x] Add `ParameterField` molecule directory with `.tsx`, `.css`, `.stories.tsx`, `index.ts`.
+- [x] Add `OutputContractTable` or `SchemaSummary` molecule if needed.
+- [x] Add stories for:
+- [x] selected/unselected scenario card,
+- [x] disabled/coming-soon scenario card,
+- [x] textarea parameter,
+- [x] number parameter,
+- [x] boolean parameter,
+- [x] select parameter,
+- [x] validation error state.
+- [x] Use os-core/macOS1 tokens only; no hardcoded dark-theme colors.
+- [x] Validate: `cd web && npx tsc --noEmit` and Storybook renders.
+- [x] Commit Phase 3.
 
 ## Phase 4 — Organisms for scenario launch
 
-- [ ] Add `PresetPreview` organism with prompt/schema/path preview.
-- [ ] Add `ScenarioLauncher` organism with catalog, selected preset, parameter form, preview, and start action.
-- [ ] Add `AdvancedRunPaths` or advanced disclosure for raw `input_db_path` / `output_db_path` mode.
-- [ ] Add Storybook stories for:
-  - [ ] Invoice Audit happy path,
-  - [ ] loading catalog,
-  - [ ] empty catalog,
-  - [ ] invalid parameters,
-  - [ ] preview success,
-  - [ ] preview error,
-  - [ ] start-run loading,
-  - [ ] start-run error,
-  - [ ] mobile viewport.
-- [ ] Validate: `cd web && npx tsc --noEmit` and Storybook renders.
-- [ ] Commit Phase 4.
+- [x] Add `PresetPreview` organism with prompt/schema/path preview.
+- [x] Add `ScenarioLauncher` organism with catalog, selected preset, parameter form, preview, and start action.
+- [x] Add `AdvancedRunPaths` or advanced disclosure for raw `input_db_path` / `output_db_path` mode.
+- [x] Add Storybook stories for:
+- [x] Invoice Audit happy path,
+- [x] loading catalog,
+- [x] empty catalog,
+- [x] invalid parameters,
+- [x] preview success,
+- [x] preview error,
+- [x] start-run loading,
+- [x] start-run error,
+- [x] mobile viewport.
+- [x] Validate: `cd web && npx tsc --noEmit` and Storybook renders.
+- [x] Commit Phase 4.
 
 ## Phase 5 — DashboardShell integration
 
-- [ ] Replace default `StartRunForm` usage in `DashboardShell` with `ScenarioLauncher`.
-- [ ] Keep `StartRunForm` available as an advanced/raw mode or compatibility story.
-- [ ] On successful preset start, select the returned run id and subscribe through `wsManager`.
-- [ ] Preserve existing run list and timeline behavior.
-- [ ] Add Storybook stories showing DashboardShell with scenario launcher.
-- [ ] Validate: Storybook DashboardShell desktop and mobile screenshots.
-- [ ] Commit Phase 5.
+- [x] Replace default `StartRunForm` usage in `DashboardShell` with `ScenarioLauncher`.
+- [x] Keep `StartRunForm` available as an advanced/raw mode or compatibility story.
+- [x] On successful preset start, select the returned run id and subscribe through `wsManager`.
+- [x] Preserve existing run list and timeline behavior.
+- [x] Add Storybook stories showing DashboardShell with scenario launcher.
+- [x] Validate: Storybook DashboardShell desktop and mobile screenshots.
+- [x] Commit Phase 5.
 
 ## Phase 6 — Visual design polish
 
