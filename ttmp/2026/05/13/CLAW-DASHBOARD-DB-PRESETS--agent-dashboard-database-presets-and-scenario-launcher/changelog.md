@@ -123,3 +123,14 @@ Phase 9: Preset /start now materializes DBs then launches through dashboard.Subm
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_presets.go — Preset start-run integration
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_presets_test.go — Preset start-run integration test
 
+
+## 2026-05-13
+
+Planning: Added phased protobuf Go/TypeScript contract migration plan before remaining scenario/devctl/handoff work
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/buf.gen.yaml — Existing Go-only Buf config to update during Phase 11
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/buf.yaml — Existing Buf v1 config to update during Phase 11
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/tasks.md — Phases 10-16 protobuf migration tasks
+

@@ -2,9 +2,9 @@
 
 ## Scope
 
-This ticket is **backend-only** for database presets and scenario materialization. UI/React/Storybook work is tracked separately in `CLAW-DASHBOARD-PRESET-UI` so backend and design/frontend work can proceed in parallel.
+This ticket is **backend-first** for database presets and scenario materialization. UI/React/Storybook components are tracked separately in `CLAW-DASHBOARD-PRESET-UI`, but protobuf contract/code generation is intentionally tracked here because it defines the shared Go/TypeScript API boundary.
 
-The backend contract should make the UI ticket easy: expose a preset catalog, parameter schemas, preview output, and start-run endpoint that materializes input/output SQLite DBs before calling the existing dashboard runtime start path.
+The backend contract should make the UI ticket easy: expose a preset catalog, parameter schemas, preview output, and start-run endpoint that materializes input/output SQLite DBs before calling the existing dashboard runtime start path. The next contract iteration should use protobuf-generated Go and TypeScript types for exchanged payloads, with JSON transport via `protojson`/`fromJson`.
 
 ## Phase 0 — Ticket/design baseline
 
@@ -179,7 +179,171 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 - [x] Validate: `go test ./internal/api ./internal/dashboard ./internal/presets ./...`.
 - [x] Commit Phase 9.
 
-## Phase 10 — Additional backend scenarios
+## Phase 10 — Protobuf contract design for preset API
+
+- [ ] Add `proto/claw/presets/v1/presets.proto`.
+- [ ] Use package `claw.presets.v1` and Go package `github.com/go-go-golems/claw-agent-runtime/internal/pb/proto/claw/presets/v1;presetv1`.
+- [ ] Add `schema_version` to all top-level response messages and any long-lived artifact messages.
+- [ ] Define enum messages:
+  - [ ] `ParameterType` (`STRING`, `TEXTAREA`, `NUMBER`, `BOOLEAN`, `SELECT`, `MULTI_SELECT`, `DATE`),
+  - [ ] `Difficulty` (`EASY`, `MEDIUM`, `HARD`).
+- [ ] Define catalog/schema messages:
+  - [ ] `ParameterOption`,
+  - [ ] `ParameterSpec`,
+  - [ ] `ColumnSpec`,
+  - [ ] `TableSpec`,
+  - [ ] `IndexSpec`,
+  - [ ] `ViewSpec`,
+  - [ ] `DbSchema`,
+  - [ ] `TableSummary`,
+  - [ ] `SchemaSummary`,
+  - [ ] `Preset`,
+  - [ ] `PresetSummary`.
+- [ ] Use `google.protobuf.Value` for `ParameterSpec.default_value`.
+- [ ] Use `google.protobuf.Struct` for request `parameters` maps and materialized normalized parameters.
+- [ ] Prefer `int32`/`uint32` for counts/schema versions where possible to avoid unnecessary JS `bigint` handling.
+- [ ] Use `int64` only where values really need it; document that TS receives `bigint` from `fromJson`.
+- [ ] Define API messages:
+  - [ ] `PresetListResponse`,
+  - [ ] `PresetDetailResponse`,
+  - [ ] `PreviewRequest`,
+  - [ ] `PreviewResult`,
+  - [ ] `FieldError`,
+  - [ ] `MaterializeSummary`,
+  - [ ] `StartPresetRunRequest`,
+  - [ ] `StartPresetRunResponse`,
+  - [ ] `PresetApiError` if needed for structured non-preview errors.
+- [ ] Decide request field naming in proto only; rely on protojson lowerCamel JSON and stop hand-authoring mixed snake/camel DTOs.
+- [ ] Add comments in the proto for unsupported/incomplete presets and `/start` semantics.
+- [ ] Validate with `buf lint` once Buf configuration is updated in Phase 11.
+- [ ] Commit Phase 10.
+
+## Phase 11 — Buf v2 Go + TypeScript code generation setup
+
+- [ ] Upgrade `buf.yaml` and `buf.gen.yaml` to Buf v2 syntax.
+- [ ] Keep existing dashboard proto generation working for `proto/claw/dashboard/v1/dashboard.proto`.
+- [ ] Generate Go protobuf code into `internal/pb` with source-relative paths.
+- [ ] Generate TypeScript protobuf code into `web/src/pb` with `protoc-gen-es`/Buf remote plugin:
+  - [ ] `remote: buf.build/bufbuild/es`,
+  - [ ] `target=ts`,
+  - [ ] `import_extension=none`.
+- [ ] Add `@bufbuild/protobuf` v2 runtime dependency to `web/package.json`.
+- [ ] Add or update generation commands:
+  - [ ] root command: `buf generate`,
+  - [ ] optional `go generate ./...` hook if repo convention supports it,
+  - [ ] optional package scripts for frontend type validation.
+- [ ] Run `buf generate` and commit generated Go + TS files.
+- [ ] Validate:
+  - [ ] `buf lint`,
+  - [ ] `buf generate`,
+  - [ ] `go test ./...`,
+  - [ ] `cd web && pnpm install --lockfile-only` if dependency lock changes,
+  - [ ] `cd web && pnpm typecheck`.
+- [ ] Commit Phase 11.
+
+## Phase 12 — Go protobuf adapter layer
+
+- [ ] Add `internal/presets/proto.go` or `internal/presets/adapter_proto.go`.
+- [ ] Implement domain → protobuf conversions:
+  - [ ] `Preset` → `presetv1.Preset`,
+  - [ ] `PresetSummary` → `presetv1.PresetSummary`,
+  - [ ] `DBSchema`/`TableSpec`/`ColumnSpec`/`IndexSpec`/`ViewSpec`,
+  - [ ] `PreviewResult`,
+  - [ ] `MaterializeResult`/`MaterializeSummary`,
+  - [ ] `FieldError`.
+- [ ] Implement protobuf request → domain conversions:
+  - [ ] `presetv1.PreviewRequest` → `presets.PreviewRequest`,
+  - [ ] `presetv1.StartPresetRunRequest` → `presets.StartPresetRunRequest` / `MaterializeRequest`,
+  - [ ] `google.protobuf.Struct` parameters → `map[string]any` accepted by existing validation.
+- [ ] Implement normalized parameter conversion back to `google.protobuf.Struct`.
+- [ ] Add helper functions for `google.protobuf.Value` defaults.
+- [ ] Add tests for conversion edge cases:
+  - [ ] string/textarea defaults,
+  - [ ] numeric defaults and JS-safe representation,
+  - [ ] booleans,
+  - [ ] select/multiselect arrays,
+  - [ ] date strings,
+  - [ ] field errors.
+- [ ] Validate: `go test ./internal/presets ./...`.
+- [ ] Commit Phase 12.
+
+## Phase 13 — REST API migration to protojson payloads
+
+- [ ] Update `internal/api/dashboard_presets.go` to encode responses with `protojson.MarshalOptions{UseProtoNames:false, EmitUnpopulated:false}`.
+- [ ] Decode preview/start request bodies into generated protobuf request messages with `protojson.UnmarshalOptions{DiscardUnknown:false}`.
+- [ ] Replace hand-written REST response DTO usage with generated protobuf messages:
+  - [ ] `GET /api/dashboard/presets` → `presetv1.PresetListResponse`,
+  - [ ] `GET /api/dashboard/presets/{presetId}` → `presetv1.PresetDetailResponse`,
+  - [ ] `POST /api/dashboard/presets/{presetId}/preview` → `presetv1.PreviewResult`,
+  - [ ] `POST /api/dashboard/presets/{presetId}/start` → `presetv1.StartPresetRunResponse`.
+- [ ] Keep JSON transport and `Content-Type: application/json`; do not require binary protobuf over HTTP.
+- [ ] Map validation errors to protobuf-shaped `PreviewResult.field_errors` / JSON `fieldErrors`.
+- [ ] Map generic errors to `PresetApiError` JSON if the proto includes it; otherwise keep the existing `{"error": ...}` temporarily and document the exception.
+- [ ] Update API tests to compare protojson/camelCase response shapes.
+- [ ] Add a golden JSON test for at least:
+  - [ ] list response,
+  - [ ] preview validation error,
+  - [ ] start response.
+- [ ] Validate: `go test ./internal/api ./internal/presets ./...`.
+- [ ] Commit Phase 13.
+
+## Phase 14 — Frontend RTK Query migration to generated protobuf types
+
+- [ ] Replace hand-written preset API mirror interfaces in `web/src/types/presets.ts` with generated imports from `web/src/pb/proto/claw/presets/v1/presets_pb`.
+- [ ] Keep only UI-specific view-model/prop types that differ from wire messages.
+- [ ] Update `web/src/services/dashboardApi.ts` preset endpoints to use `fromJson` in `transformResponse`:
+  - [ ] `PresetListResponseSchema`,
+  - [ ] `PresetDetailResponseSchema`,
+  - [ ] `PreviewResultSchema`,
+  - [ ] `StartPresetRunResponseSchema`.
+- [ ] Ensure request bodies use generated protobuf message JSON via `toJson` or plain camelCase objects accepted by protojson.
+- [ ] Do not normalize protobuf messages in Redux slices; keep generated message shapes in RTK Query cache and transform at widget boundaries.
+- [ ] Update `ScenarioLauncher`, `ScenarioCard`, `ParameterField`, and `PresetPreview` imports/usages as needed.
+- [ ] Handle `google.protobuf.Struct` parameter maps as plain JSON objects in UI form state.
+- [ ] Audit any `bigint` fields before rendering or `JSON.stringify`; avoid `int64` in proto where not needed.
+- [ ] Validate:
+  - [ ] `cd web && pnpm typecheck`,
+  - [ ] `cd web && pnpm build`.
+- [ ] Commit Phase 14.
+
+## Phase 15 — MSW/Storybook protobuf fixture alignment
+
+- [ ] Update MSW preset fixtures to match protojson lowerCamel JSON exactly.
+- [ ] Add generated-type fixture builders where helpful instead of raw untyped objects.
+- [ ] Update Storybook stories for:
+  - [ ] preset list success/loading/empty,
+  - [ ] detail selection,
+  - [ ] preview success,
+  - [ ] preview validation errors,
+  - [ ] start success with `sessionId == runId`,
+  - [ ] duplicate materialization/start conflict.
+- [ ] Ensure Storybook still works with `@bufbuild/protobuf` and generated imports.
+- [ ] Validate:
+  - [ ] `cd web && pnpm typecheck`,
+  - [ ] `cd web && pnpm build-storybook` if feasible.
+- [ ] Commit Phase 15.
+
+## Phase 16 — End-to-end protobuf contract validation and cleanup
+
+- [ ] Add a small Go test or script that emits protojson for representative preset responses.
+- [ ] Add a TS/Vitest test that decodes the same JSON with `fromJson` and validates:
+  - [ ] `schemaVersion` round-trips,
+  - [ ] `Struct` parameters are plain objects,
+  - [ ] repeated fields are arrays,
+  - [ ] field errors decode correctly.
+- [ ] Remove obsolete hand-written DTOs that duplicate generated protobuf response/request types.
+- [ ] Remove stale MSW/TypeScript interfaces that are 1:1 API mirrors.
+- [ ] Update ticket design/handoff docs to state that protobuf schema is the source of truth.
+- [ ] Update API examples to show protojson lowerCamel JSON.
+- [ ] Validate full stack:
+  - [ ] `buf lint`,
+  - [ ] `buf generate`,
+  - [ ] `go test ./...`,
+  - [ ] `cd web && pnpm typecheck`,
+  - [ ] `cd web && pnpm build`.
+- [ ] Commit Phase 16.
+
+## Phase 17 — Additional backend scenarios
 
 - [ ] Add `support-triage-v1` with input/output schemas and deterministic seed data.
 - [ ] Add `inventory-reorder-v1` with input/output schemas and deterministic seed data.
@@ -189,22 +353,22 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 - [ ] Add tests for each scenario's seed data and schema.
 - [ ] Ensure `GET /api/dashboard/presets` returns all complete scenarios.
 - [ ] Validate: `go test ./internal/presets ./internal/api ./...`.
-- [ ] Commit Phase 10.
+- [ ] Commit Phase 17.
 
-## Phase 11 — Operational/devctl smoke support
+## Phase 18 — Operational/devctl smoke support
 
 - [ ] Add devctl dynamic command or documented runbook for preset list/preview/start smoke tests.
 - [ ] Add backend-only curl examples to `DEVCTL.md` or ticket playbook.
 - [ ] Verify with `devctl up --profile backend --force` and curl commands if feasible.
 - [ ] Document generated DB file layout and cleanup policy.
 - [ ] Validate: `go test ./...`.
-- [ ] Commit Phase 11.
+- [ ] Commit Phase 18.
 
-## Phase 12 — Backend handoff to UI ticket
+## Phase 19 — Backend handoff to UI ticket
 
 - [ ] Write or update a backend API handoff document for `CLAW-DASHBOARD-PRESET-UI`.
-- [ ] Include final JSON examples for list/detail/preview/start.
+- [ ] Include final protojson examples for list/detail/preview/start.
 - [ ] Include error response examples.
-- [ ] Include MSW fixture suggestions.
+- [ ] Include generated TypeScript import examples and MSW fixture suggestions.
 - [ ] Mark backend contract ready for UI implementation.
 - [ ] Commit docs.

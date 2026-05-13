@@ -13,6 +13,10 @@ DocType: reference
 Intent: long-term
 Owners: []
 RelatedFiles:
+    - Path: buf.gen.yaml
+      Note: Existing Buf generation config noted for Phase 11
+    - Path: buf.yaml
+      Note: Existing Buf config noted for Phase 11
     - Path: internal/api/dashboard.go
       Note: Current dashboard start-run endpoint that preset start should reuse or wrap
     - Path: internal/api/dashboard_presets.go
@@ -49,6 +53,8 @@ RelatedFiles:
       Note: Runtime input/output DB path handling and prompt defaults
     - Path: internal/store/store.go
       Note: Current output DB run-log schema and input validation
+    - Path: ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/tasks.md
+      Note: Detailed protobuf migration phases added
     - Path: web/src/components/molecules/StartRunForm/StartRunForm.tsx
       Note: Current raw DB path launcher that should evolve into advanced mode
     - Path: web/src/services/dashboardApi.ts
@@ -59,6 +65,7 @@ LastUpdated: 2026-05-13T08:25:18.455125972-04:00
 WhatFor: Record design and implementation decisions for CLAW-DASHBOARD-DB-PRESETS.
 WhenToUse: Read before resuming implementation or reviewing the preset launcher design.
 ---
+
 
 
 
@@ -1138,3 +1145,90 @@ Commands run:
 gofmt -w internal/api/dashboard_presets.go internal/api/dashboard_presets_test.go
 go test ./internal/api ./internal/dashboard ./internal/presets ./...
 ```
+
+## Step 12: Protobuf Migration Task Plan
+
+This step changed the implementation plan in response to the decision to use protobuf now rather than hand-maintained Go/TypeScript DTO mirrors. The ticket now treats protobuf as the source of truth for the preset API contract, while still using JSON transport via `protojson` on the backend and `fromJson` from `@bufbuild/protobuf` in the frontend.
+
+The plan deliberately does not preserve backwards compatibility with the temporary Phase 8/9 JSON DTOs. We can iterate quickly because both sides will be generated from the same `.proto` schema.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, actually let's do proto now. It's not really churn if we generate the two sides of the code, isntead it's less code to modify. Plus we don't need backwards compatibility and can iterate quickly without having to do schema evolution or other backwards compatibility wrappers.
+
+Create detailed tasks split in phases and add them to the ticket"
+
+**Assistant interpretation:** Update the ticket task plan to insert a detailed protobuf migration track before further scenario/devctl/UI handoff work.
+
+**Inferred user intent:** Make protobuf-generated Go/TypeScript code the shared API contract immediately, avoiding duplicate manual type maintenance.
+
+### What I did
+
+- Loaded the protobuf Go/TS schema exchange skill and references.
+- Updated the ticket scope to note that protobuf codegen is tracked here even though UI component work remains in the UI ticket.
+- Inserted detailed protobuf migration phases:
+  - Phase 10: protobuf contract design,
+  - Phase 11: Buf v2 Go + TypeScript code generation setup,
+  - Phase 12: Go protobuf adapter layer,
+  - Phase 13: REST API migration to protojson payloads,
+  - Phase 14: frontend RTK Query migration to generated protobuf types,
+  - Phase 15: MSW/Storybook protobuf fixture alignment,
+  - Phase 16: end-to-end protobuf contract validation and cleanup.
+- Renumbered the remaining future phases:
+  - additional scenarios → Phase 17,
+  - operational/devctl smoke support → Phase 18,
+  - backend handoff to UI ticket → Phase 19.
+
+### Why
+
+Generated protobuf types reduce duplicated DTO maintenance across Go and TypeScript. The current API is young enough that we can replace the temporary JSON DTOs without compatibility shims.
+
+### What worked
+
+- The existing ticket had a clean phase structure, so the protobuf migration could be inserted before additional scenarios and handoff work.
+- The protobuf skill clarified the expected pattern: Buf v2, generated Go + TS, protojson JSON, and frontend `fromJson` in RTK Query transforms.
+
+### What didn't work
+
+- N/A; this was planning-only.
+
+### What I learned
+
+- The repository currently has Buf v1 config and Go-only generation, so the protobuf migration needs an explicit Buf v2/codegen phase before schema use in frontend code.
+- We should avoid unnecessary `int64` fields in the preset proto to reduce frontend `bigint` handling.
+
+### What was tricky to build
+
+The tricky part was preserving the existing backend/UI ticket split while acknowledging that generated TypeScript code belongs to the shared contract. The updated scope keeps UI component implementation in `CLAW-DASHBOARD-PRESET-UI`, but tracks proto-generated TypeScript and RTK Query migration in this backend contract ticket.
+
+### What warrants a second pair of eyes
+
+- Whether frontend RTK Query migration should stay in this backend contract ticket or be mirrored into the UI ticket as dependent tasks.
+- Whether `PresetApiError` should be part of the proto now or whether generic `{error}` responses are acceptable during iteration.
+- Whether `google.protobuf.Struct` is the right representation for free-form parameters, or if a stricter typed parameter-value message is preferable.
+
+### What should be done in the future
+
+- Start Phase 10 by drafting `proto/claw/presets/v1/presets.proto`.
+- Mirror the relevant generated-type integration tasks into the UI ticket if a designer/frontend implementer will pick them up separately.
+
+### Code review instructions
+
+- Review `ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/tasks.md`, especially Phases 10-16.
+- Check that Phase 13/14 preserve JSON transport but replace manual DTOs with generated protobuf types.
+
+### Technical details
+
+Reference skill loaded:
+
+```text
+protobuf-go-ts-schema-exchange
+```
+
+Key decisions recorded in the task plan:
+
+- Buf v2 config with remote plugins.
+- Go output remains under `internal/pb`.
+- TypeScript output goes under `web/src/pb`.
+- Backend emits protojson lowerCamel JSON.
+- Frontend decodes with `fromJson` in RTK Query `transformResponse`.
