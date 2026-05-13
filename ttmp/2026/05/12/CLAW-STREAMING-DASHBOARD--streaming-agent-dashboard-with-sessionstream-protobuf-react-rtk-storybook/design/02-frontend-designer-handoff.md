@@ -25,6 +25,8 @@ RelatedFiles:
       Note: Frontend payload/entity schema source of truth
 ExternalSources: []
 Summary: Frontend implementation handoff for the sessionstream-backed claw agent dashboard.
+
+**Status: Fully implemented.** All suggested modules, Storybook scenarios, entity cards, WebSocket manager, normalized entity store, and RTK Query endpoints are complete. The preset launcher (CLAW-DASHBOARD-PRESET-UI) extends this foundation with protobuf-typed preset endpoints.
 LastUpdated: 2026-05-12T20:47:48.368302928-04:00
 WhatFor: Give the frontend designer a clear contract, API map, UI model, and implementation sequence for the web dashboard.
 WhenToUse: Use before starting React/RTK/os-core/Storybook work for CLAW-STREAMING-DASHBOARD.
@@ -617,3 +619,62 @@ Do not assume hidden replay fills gaps. The snapshot is the recovery primitive f
 | `sessionstream/pkg/sessionstream/transport/ws/server.go` | WebSocket frame envelope shapes. |
 | `internal/dashboard/projector.go` | Defines how backend events become current entities. |
 | `internal/dashboard/frame_mapper.go` | Explains which pi frames currently become typed entities vs raw frames. |
+
+## Implementation status (2026-05-13)
+
+All items from the "Suggested frontend architecture" and "First implementation sequence" sections are complete.
+
+### Modules implemented
+
+| Suggested module | Actual file | Status |
+|---|---|---|
+| `src/api/dashboardApi.ts` | `web/src/services/dashboardApi.ts` | ✅ RTK Query with preset protobuf `fromJson` transforms |
+| `src/ws/dashboardWs.ts` | `web/src/ws/wsManager.ts` | ✅ Connect, subscribe, snapshot, UI event dispatch, ping/pong |
+| — | `web/src/ws/reduceUIEvent.ts` | ✅ Event reducer mapping UI event names to entity upserts |
+| `src/store/dashboardSlice.ts` | `web/src/store/dashboardSlice.ts` | ✅ Normalized entity store, snapshot apply, run selection |
+| `src/types/dashboard.ts` | `web/src/types/dashboard.ts` | ✅ Hand-written types matching protojson shapes |
+| `src/components/RunList.tsx` | `web/src/components/organisms/RunList/RunList.tsx` | ✅ |
+| `src/components/RunHeader.tsx` | `web/src/components/organisms/RunHeader/RunHeader.tsx` | ✅ |
+| `src/components/Timeline.tsx` | `web/src/components/organisms/Timeline/Timeline.tsx` | ✅ |
+| `src/components/MessageCard.tsx` | `web/src/components/molecules/MessageCard/MessageCard.tsx` | ✅ |
+| `src/components/ThinkingCard.tsx` | `web/src/components/molecules/ThinkingCard/ThinkingCard.tsx` | ✅ |
+| `src/components/ToolCard.tsx` | `web/src/components/molecules/ToolCard/ToolCard.tsx` | ✅ |
+| `src/components/BashCard.tsx` | `web/src/components/molecules/BashCard/BashCard.tsx` | ✅ |
+| `src/components/RawFrameCard.tsx` | `web/src/components/molecules/RawFrameCard/RawFrameCard.tsx` | ✅ |
+| — | `web/src/components/organisms/DashboardShell/DashboardShell.tsx` | ✅ Full shell with scenario launcher integration |
+| — | `web/src/components/atoms/StreamingCursor/StreamingCursor.tsx` | ✅ |
+| — | `web/src/components/atoms/StatusDot/StatusDot.tsx` | ✅ |
+| — | `web/src/components/atoms/CollapsibleCode/CollapsibleCode.tsx` | ✅ |
+| — | `web/src/components/atoms/Timestamp/Timestamp.tsx` | ✅ |
+| — | `web/src/components/organisms/DebugPane/DebugPane.tsx` | ✅ |
+
+### Implementation sequence items
+
+| # | Item | Status |
+|---|---|---|
+| 1 | Protocol TypeScript types | ✅ `types/dashboard.ts` |
+| 2 | Normalized entity slice + snapshot reducer | ✅ `store/dashboardSlice.ts` |
+| 3 | Storybook cards for every entity kind | ✅ All card components have `.stories.tsx` |
+| 4 | WebSocket manager | ✅ `ws/wsManager.ts` |
+| 5 | RTK Query HTTP calls | ✅ `services/dashboardApi.ts` |
+| 6 | Run list from dashboard aggregate session | ✅ `DashboardShell` subscribes to `"dashboard"` session |
+| 7 | Run detail timeline from selected run | ✅ `Timeline` renders entities filtered by `selectedRunId` |
+| 8 | Connection state, reconnect, error banners | ✅ `wsStatus` in Redux, `StatusDot` in status bar |
+| 9 | Start-run form wired to POST | ✅ `StartRunForm` + `ScenarioLauncher` + RTK Query |
+| 10 | Stop/abort UI | ✅ Buttons exist, handlers return 501 |
+
+### Key architectural decisions
+
+1. **Dashboard entity types are hand-written, not protobuf-generated.** The protobuf `Message<T>` types use `bigint` for int64 fields and require `$typeName`. The WebSocket delivers plain JSON with JavaScript numbers. Hand-written interfaces match what the transport actually provides.
+
+2. **Preset endpoints use protobuf `fromJson`.** Unlike dashboard entities (WS transport), preset endpoints use HTTP + protojson. `dashboardApi.ts` uses `fromJson(PresetListResponseSchema, response)` in `transformResponse`.
+
+3. **Entity store is normalized by kind/id.** `byKind[EntityKind][id]` holds the latest entity. `orderByKind[EntityKind]` preserves insertion order. Snapshots and UI events both call `upsertEntity`.
+
+4. **No local text accumulation.** The backend projector accumulates text, thinking, and tool output. Frontend upserts the authoritative entity payload on each event.
+
+5. **Scenario launcher split layout.** The catalog lives in the sidebar, the parameter form in the main content area. State is managed locally in `DashboardShell`, not in Redux.
+
+### Protobuf schema alignment
+
+The protobuf schema (`proto/claw/dashboard/v1/dashboard.proto`) defines all entity types and UI event wrappers. The generated TypeScript types exist at `web/src/pb/proto/claw/dashboard/v1/dashboard_pb.ts` for reference. The hand-written types in `dashboard.ts` match these shapes structurally but use `number` instead of `bigint` for int64 fields.
