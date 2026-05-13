@@ -1,0 +1,16 @@
+# Changelog
+
+## 2026-05-13
+
+- Initial workspace created
+
+
+## 2026-05-13
+
+Created implementation guide and diary for GEC-style dashboard WebSocket protobuf transport migration
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-WS-PROTO--dashboard-websocket-protobuf-transport-implementation-guide/design/01-dashboard-websocket-protobuf-transport-implementation-guide.md — Guide for generated sessionstream ServerFrame/ClientFrame and dashboard Any payload decoding
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-WS-PROTO--dashboard-websocket-protobuf-transport-implementation-guide/reference/01-diary.md — Diary for the guide creation step
+
