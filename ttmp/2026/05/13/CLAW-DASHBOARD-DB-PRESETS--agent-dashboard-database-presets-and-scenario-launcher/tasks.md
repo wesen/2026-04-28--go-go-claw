@@ -128,19 +128,19 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 7 — Materialization service
 
-- [ ] Add `Materializer` type with configured runs directory and clock/id generator hooks for tests.
-- [ ] Implement `Materialize(ctx, MaterializeRequest)`.
-- [ ] Generate run ID when missing using preset id + timestamp/uuid-safe suffix.
-- [ ] Create directory layout:
-  - [ ] `.claw-runs/preset-runs/{runID}/input.db`,
-  - [ ] `.claw-runs/preset-runs/{runID}/output.db`,
-  - [ ] `.claw-runs/preset-runs/{runID}/preset.json`,
-  - [ ] `.claw-runs/preset-runs/{runID}/prompt.md`.
-- [ ] Return paths and rendered prompt to caller.
-- [ ] Ensure repeated materialization with the same run id fails clearly unless an explicit overwrite flag is added later.
-- [ ] Add tests for deterministic run ID injection, file creation, prompt file creation, and no-overwrite behavior.
-- [ ] Validate: `go test ./internal/presets ./...`.
-- [ ] Commit Phase 7.
+- [x] Add `Materializer` type with configured runs directory and clock/id generator hooks for tests.
+- [x] Implement `Materialize(ctx, MaterializeRequest)`.
+- [x] Generate run ID when missing using preset id + timestamp/uuid-safe suffix.
+- [x] Create directory layout:
+  - [x] `.claw-runs/preset-runs/{runID}/input.db`,
+  - [x] `.claw-runs/preset-runs/{runID}/output.db`,
+  - [x] `.claw-runs/preset-runs/{runID}/preset.json`,
+  - [x] `.claw-runs/preset-runs/{runID}/prompt.md`.
+- [x] Return paths and rendered prompt to caller.
+- [x] Ensure repeated materialization with the same run id fails clearly unless an explicit overwrite flag is added later.
+- [x] Add tests for deterministic run ID injection, file creation, prompt file creation, and no-overwrite behavior.
+- [x] Validate: `go test ./internal/presets ./...`.
+- [x] Commit Phase 7.
 
 ## Phase 8 — Dashboard preset API routes
 
