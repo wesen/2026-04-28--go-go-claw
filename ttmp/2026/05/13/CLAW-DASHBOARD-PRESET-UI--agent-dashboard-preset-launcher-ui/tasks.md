@@ -108,8 +108,8 @@ Backend preset catalog/materialization/API implementation is tracked in `CLAW-DA
 
 ## Phase 7 — Backend integration pass
 
-- [ ] Replace mocked endpoint assumptions with final backend JSON contract from `CLAW-DASHBOARD-DB-PRESETS`.
-- [ ] Update MSW fixtures to match real responses exactly.
+- [x] Replace mocked endpoint assumptions with final backend JSON contract from `CLAW-DASHBOARD-DB-PRESETS`.
+- [x] Update MSW fixtures to match real responses exactly.
 - [ ] Run against `devctl up --profile fullstack`.
 - [ ] Verify:
   - [ ] preset list loads from backend,
