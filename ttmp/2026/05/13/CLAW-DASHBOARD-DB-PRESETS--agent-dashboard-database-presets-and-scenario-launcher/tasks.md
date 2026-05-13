@@ -366,9 +366,9 @@ The backend contract should make the UI ticket easy: expose a preset catalog, pa
 
 ## Phase 19 — Backend handoff to UI ticket
 
-- [ ] Write or update a backend API handoff document for `CLAW-DASHBOARD-PRESET-UI`.
-- [ ] Include final protojson examples for list/detail/preview/start.
-- [ ] Include error response examples.
-- [ ] Include generated TypeScript import examples and MSW fixture suggestions.
-- [ ] Mark backend contract ready for UI implementation.
-- [ ] Commit docs.
+- [x] Write or update a backend API handoff document for `CLAW-DASHBOARD-PRESET-UI`.
+- [x] Include final protojson examples for list/detail/preview/start.
+- [x] Include error response examples.
+- [x] Include generated TypeScript import examples and MSW fixture suggestions.
+- [x] Mark backend contract ready for UI implementation.
+- [x] Commit docs.

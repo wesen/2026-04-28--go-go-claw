@@ -165,3 +165,14 @@ Phase 15: Validated protobuf-aligned MSW/Storybook build and ignored Storybook b
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/.gitignore — Ignore Storybook build output
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/tasks.md — Phase 15 validation status
 
+
+## 2026-05-13
+
+Phases 17-19: Added Support Triage and Inventory Reorder materializers, preset smoke docs, and protobuf API handoff document (commits 97a4bff, 9cc163d)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/DEVCTL.md — Preset API smoke commands and generated DB layout
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/support_inventory.go — Support and inventory deterministic seed materializers
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/design/02-protobuf-api-handoff-to-ui.md — UI protobuf API handoff
+

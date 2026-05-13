@@ -15,6 +15,8 @@ Owners: []
 RelatedFiles:
     - Path: .gitignore
       Note: Storybook build artifact ignore rule
+    - Path: DEVCTL.md
+      Note: Phase 18 operational preset smoke workflow
     - Path: buf.gen.yaml
       Note: |-
         Existing Buf generation config noted for Phase 11
@@ -50,6 +52,8 @@ RelatedFiles:
       Note: Phase 4 SQLite generation helpers (commit 43d270e)
     - Path: internal/presets/sqlite_test.go
       Note: Phase 4 SQLite helper tests (commit 43d270e)
+    - Path: internal/presets/support_inventory.go
+      Note: Phase 17 additional scenario materializers
     - Path: internal/presets/types.go
       Note: Phase 1 type model (commit 5960609)
     - Path: internal/presets/types_test.go
@@ -62,6 +66,8 @@ RelatedFiles:
       Note: Current output DB run-log schema and input validation
     - Path: proto/claw/presets/v1/presets.proto
       Note: Phase 10 protobuf schema (commit edd3cb6)
+    - Path: ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/design/02-protobuf-api-handoff-to-ui.md
+      Note: Phase 19 UI handoff document
     - Path: ttmp/2026/05/13/CLAW-DASHBOARD-DB-PRESETS--agent-dashboard-database-presets-and-scenario-launcher/tasks.md
       Note: Detailed protobuf migration phases added
     - Path: web/src/components/molecules/StartRunForm/StartRunForm.tsx
@@ -76,6 +82,7 @@ LastUpdated: 2026-05-13T08:25:18.455125972-04:00
 WhatFor: Record design and implementation decisions for CLAW-DASHBOARD-DB-PRESETS.
 WhenToUse: Read before resuming implementation or reviewing the preset launcher design.
 ---
+
 
 
 
@@ -1450,4 +1457,117 @@ Notable warnings:
 ```text
 Use of eval in "@storybook/core/dist/preview/runtime.js" is strongly discouraged...
 (!) Some chunks are larger than 500 kB after minification.
+```
+
+## Step 15: Phases 17-19 Additional Scenarios, Smoke Docs, and UI Handoff
+
+This step completed the requested wrap-up phases after the protobuf migration. Support Triage and Inventory Reorder now have deterministic input DB materializers, the operational runbook includes preset curl/WebSocket smoke commands, and the UI handoff document describes the generated protobuf contract and protojson endpoint shapes.
+
+The preset backend now has three materializable scenarios exposed by the catalog and all three flow through the same materializer/output DB/sessionstream start path.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, 17 - 18, then write the handoff document. continue committing at appropriate intervals, keeping a diary"
+
+**Assistant interpretation:** Implement the remaining backend scenario and operational documentation phases, then produce the final UI/backend handoff document, with commits and diary updates.
+
+**Inferred user intent:** Finish the backend preset contract enough for frontend/UI implementation to proceed from a clear, documented protobuf API.
+
+**Commit (code):** 97a4bff — "Add support and inventory preset materializers"
+
+**Commit (docs):** 9cc163d — "Document preset API smoke workflow"
+
+### What I did
+
+- Added `internal/presets/support_inventory.go`.
+- Implemented `MaterializeSupportTriageInput` with deterministic customers, tickets, and known issues.
+- Implemented `MaterializeInventoryReorderInput` with deterministic products, inventory, and sales forecasts.
+- Updated the materializer dispatch so these presets are startable:
+  - `support-triage-v1`,
+  - `inventory-reorder-v1`.
+- Added `internal/presets/support_inventory_test.go` covering row counts and representative edge cases.
+- Updated the old unsupported-materializer test to use a custom unknown preset instead of Support Triage.
+- Added preset API smoke commands to `DEVCTL.md`:
+  - list presets,
+  - preview Invoice Audit,
+  - start Invoice Audit,
+  - subscribe to the returned sessionstream run id.
+- Documented generated DB layout and cleanup policy.
+- Added `design/02-protobuf-api-handoff-to-ui.md` with:
+  - generated Go/TS files,
+  - frontend imports,
+  - endpoint examples,
+  - protojson request/response examples,
+  - error response guidance,
+  - currently materializable scenarios,
+  - MSW guidance,
+  - validation commands.
+- Marked Phases 17, 18, and 19 complete except the optional “one more scenario if time permits” item.
+
+### Why
+
+The UI handoff is much more useful if every catalog preset can actually be started. Adding Support Triage and Inventory Reorder materializers removes the “coming soon” ambiguity and gives designers multiple real scenario cards to exercise.
+
+### What worked
+
+- The generic SQLite helpers made adding new scenario materializers straightforward.
+- The existing catalog entries were already close enough to materializable schemas; only seed data and dispatch were missing.
+- `go test ./...` caught the stale unsupported-materializer assumption immediately.
+
+### What didn't work
+
+- `TestMaterializerRejectsUnsupportedMaterializer` failed after Support Triage became materializable:
+
+```text
+--- FAIL: TestMaterializerRejectsUnsupportedMaterializer (0.13s)
+    materializer_test.go:72:
+        Error: An error is expected but got nil.
+```
+
+I fixed it by changing the test to use a custom `custom-v1` preset that has a schema and prompt but no registered input materializer.
+
+- The first version of that custom test failed earlier at prompt rendering because the custom preset lacked a prompt template:
+
+```text
+"preset \"custom-v1\" has no prompt template" does not contain "does not have an input materializer"
+```
+
+I fixed it by adding a simple `PromptTemplate` and output schema to the custom test preset.
+
+### What I learned
+
+- Once all default catalog presets are materializable, the catalog can safely expose them without a separate `materializable` flag for v1.
+- The unsupported materializer test is still valuable, but it must use a deliberately custom preset now.
+
+### What was tricky to build
+
+The tricky part was keeping the added scenarios deterministic but still parameter-influenced. Support Triage filters the ticket set when `priority_customers_only` is true; Inventory Reorder filters inventory rows when `warehouse` is `east` or `west`. This gives parameters visible effects without making tests flaky.
+
+### What warrants a second pair of eyes
+
+- Whether Support/Inventory seed data is rich enough for a good demo or should be expanded in a follow-up.
+- Whether generic error responses should be fully protobuf-shaped before UI implementation begins.
+- Whether the UI handoff examples should be copied into the UI ticket directly or referenced from there.
+
+### What should be done in the future
+
+- Optionally add a fourth scenario such as `security-alert-v1` or `data-quality-v1`.
+- Consider adding devctl dynamic commands for preset smoke tests rather than only documented curl examples.
+- UI implementers should now wire against the generated protobuf types and protojson examples in the handoff doc.
+
+### Code review instructions
+
+- Review `internal/presets/support_inventory.go` and `internal/presets/support_inventory_test.go` first.
+- Review `DEVCTL.md` preset smoke commands.
+- Review `design/02-protobuf-api-handoff-to-ui.md` for frontend contract accuracy.
+- Validate with `go test ./...`.
+
+### Technical details
+
+Commands run:
+
+```bash
+gofmt -w internal/presets/support_inventory.go internal/presets/support_inventory_test.go internal/presets/materializer.go internal/presets/materializer_test.go
+go test ./internal/presets ./internal/api ./...
+go test ./...
 ```
