@@ -59,15 +59,15 @@ Frontend work is intentionally deferred. These tasks cover the backend contract 
 
 ## Phase 5 — Runtime event hooks and dual-write compatibility
 
-- [ ] Add a runtime observer/hook interface in `internal/runtime` for run lifecycle, process output, and RPC frames.
-- [ ] Keep existing legacy SQLite writes to `runs`, `events`, `messages`, and `rpc_events` unchanged for compatibility.
-- [ ] Invoke observer hooks from print-mode stdout/stderr streaming.
-- [ ] Invoke observer hooks from RPC lifecycle transitions and every `pirpc.Frame` received.
-- [ ] Ensure observer failures cannot crash or block the runtime indefinitely; log/persist best-effort errors.
-- [ ] Add tests proving existing store behavior still works without an observer.
-- [ ] Add tests proving observer hooks receive expected events in a controlled/local mode.
-- [ ] Validate: `go test ./internal/runtime ./internal/store ./...`.
-- [ ] Commit Phase 5.
+- [x] Add a runtime observer/hook interface in `internal/runtime` for run lifecycle, process output, and RPC frames.
+- [x] Keep existing legacy SQLite writes to `runs`, `events`, `messages`, and `rpc_events` unchanged for compatibility.
+- [x] Invoke observer hooks from print-mode stdout/stderr streaming.
+- [x] Invoke observer hooks from RPC lifecycle transitions and every `pirpc.Frame` received.
+- [x] Ensure observer failures cannot crash or block the runtime indefinitely; log/persist best-effort errors.
+- [x] Add tests proving existing store behavior still works without an observer.
+- [x] Add tests proving observer hooks receive expected events in a controlled/local mode.
+- [x] Validate: `go test ./internal/runtime ./internal/store ./...`.
+- [x] Commit Phase 5.
 
 ## Phase 6 — Dashboard service, command handlers, and hub wiring
 

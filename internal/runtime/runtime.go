@@ -20,6 +20,7 @@ import (
 type Service struct {
 	RunsDir         string
 	DefaultOutputDB string
+	Observer        Observer
 }
 
 type StartRequest struct {
@@ -40,6 +41,13 @@ func New(runsDir string) *Service {
 		runsDir = ".claw-runs"
 	}
 	return &Service{RunsDir: runsDir, DefaultOutputDB: filepath.Join(runsDir, "claw-output.db")}
+}
+
+func (s *Service) WithObserver(observer Observer) *Service {
+	if s != nil {
+		s.Observer = observer
+	}
+	return s
 }
 
 func (s *Service) ResolveOutputDB(path string) string {
@@ -94,6 +102,7 @@ func (s *Service) StartRun(ctx context.Context, req StartRequest) (*store.Run, e
 	if err := st.InsertRun(ctx, r); err != nil {
 		return nil, err
 	}
+	s.notifyRunCreated(ctx, r)
 	_ = st.AddEvent(ctx, runID, "info", "run_created", "Run created", map[string]any{"input_db": req.InputDBPath, "output_db": req.OutputDBPath})
 	if req.Wait {
 		s.execute(ctx, req, runID)
@@ -113,6 +122,7 @@ func (s *Service) execute(ctx context.Context, req StartRequest, runID string) {
 	}
 	defer st.Close()
 	_ = st.UpdateRun(ctx, runID, "running", req.SessionPath, "", false)
+	s.notifyRunStatusChanged(ctx, runID, "running", "", false)
 	if req.PiMode == "rpc" {
 		s.executeRPC(ctx, st, req, runID)
 		return
@@ -122,22 +132,25 @@ func (s *Service) execute(ctx context.Context, req StartRequest, runID string) {
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, err.Error(), true)
+		s.notifyRunStatusChanged(ctx, runID, "failed", err.Error(), true)
 		return
 	}
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
 		_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, err.Error(), true)
+		s.notifyRunStatusChanged(ctx, runID, "failed", err.Error(), true)
 		return
 	}
 	if err := cmd.Start(); err != nil {
 		_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, err.Error(), true)
+		s.notifyRunStatusChanged(ctx, runID, "failed", err.Error(), true)
 		_ = st.AddEvent(ctx, runID, "error", "run_failed", err.Error(), nil)
 		return
 	}
 	var wg sync.WaitGroup
 	wg.Add(2)
-	go streamLines(ctx, &wg, stdout, st, runID, "process_stdout")
-	go streamLines(ctx, &wg, stderr, st, runID, "process_stderr")
+	go s.streamLines(ctx, &wg, stdout, st, runID, "process_stdout")
+	go s.streamLines(ctx, &wg, stderr, st, runID, "process_stderr")
 	err = cmd.Wait()
 	wg.Wait()
 	if _, ingestErr := os.Stat(req.SessionPath); ingestErr == nil {
@@ -149,10 +162,12 @@ func (s *Service) execute(ctx context.Context, req StartRequest, runID string) {
 	}
 	if err != nil {
 		_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, err.Error(), true)
+		s.notifyRunStatusChanged(ctx, runID, "failed", err.Error(), true)
 		_ = st.AddEvent(ctx, runID, "error", "run_failed", strings.TrimSpace(err.Error()), nil)
 		return
 	}
 	_ = st.UpdateRun(ctx, runID, "succeeded", req.SessionPath, "", true)
+	s.notifyRunStatusChanged(ctx, runID, "succeeded", "", true)
 	_ = st.AddEvent(ctx, runID, "info", "run_succeeded", "Run completed", nil)
 }
 
@@ -163,16 +178,19 @@ func (s *Service) executeRPC(ctx context.Context, st *store.Store, req StartRequ
 	client.SetStderrHandler(func(line string) {
 		if strings.TrimSpace(line) != "" {
 			_ = st.AddMessage(ctx, store.Message{RunID: runID, Role: "process_stderr", Content: line})
+			s.notifyProcessOutput(ctx, runID, "stderr", line)
 		}
 	})
 	if err := client.Start(); err != nil {
 		_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, err.Error(), true)
+		s.notifyRunStatusChanged(ctx, runID, "failed", err.Error(), true)
 		_ = st.AddEvent(ctx, runID, "error", "rpc_start_failed", err.Error(), nil)
 		return
 	}
 	_ = st.AddEvent(ctx, runID, "info", "rpc_started", "pi RPC process started", nil)
 	if err := client.Send(pirpc.PromptCommand("initial-prompt", req.Prompt)); err != nil {
 		_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, err.Error(), true)
+		s.notifyRunStatusChanged(ctx, runID, "failed", err.Error(), true)
 		_ = st.AddEvent(ctx, runID, "error", "rpc_prompt_failed", err.Error(), nil)
 		_ = client.Close()
 		return
@@ -185,6 +203,7 @@ func (s *Service) executeRPC(ctx context.Context, st *store.Store, req StartRequ
 			if frame.Raw == nil {
 				continue
 			}
+			s.notifyRPCFrame(ctx, runID, frame)
 			s.handleRPCFrame(ctx, st, runID, frame)
 			if frame.Type == "agent_end" {
 				succeeded = true
@@ -197,15 +216,19 @@ func (s *Service) executeRPC(ctx context.Context, st *store.Store, req StartRequ
 		case <-client.Done():
 			if succeeded {
 				_ = st.UpdateRun(ctx, runID, "succeeded", req.SessionPath, "", true)
+				s.notifyRunStatusChanged(ctx, runID, "succeeded", "", true)
 				_ = st.AddEvent(ctx, runID, "info", "run_succeeded", "RPC run completed", nil)
 			} else {
-				_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, "pi RPC process exited before agent_end", true)
-				_ = st.AddEvent(ctx, runID, "error", "run_failed", "pi RPC process exited before agent_end", nil)
+				errMsg := "pi RPC process exited before agent_end"
+				_ = st.UpdateRun(ctx, runID, "failed", req.SessionPath, errMsg, true)
+				s.notifyRunStatusChanged(ctx, runID, "failed", errMsg, true)
+				_ = st.AddEvent(ctx, runID, "error", "run_failed", errMsg, nil)
 			}
 			return
 		case <-ctx.Done():
 			_ = client.Close()
 			_ = st.UpdateRun(ctx, runID, "cancelled", req.SessionPath, ctx.Err().Error(), true)
+			s.notifyRunStatusChanged(ctx, runID, "cancelled", ctx.Err().Error(), true)
 			_ = st.AddEvent(ctx, runID, "warn", "run_cancelled", ctx.Err().Error(), nil)
 			return
 		}
@@ -297,16 +320,18 @@ func (s *Service) buildCommand(ctx context.Context, req StartRequest) *exec.Cmd 
 	return exec.CommandContext(ctx, "docker", args...)
 }
 
-func streamLines(ctx context.Context, wg *sync.WaitGroup, r io.Reader, st *store.Store, runID, role string) {
+func (s *Service) streamLines(ctx context.Context, wg *sync.WaitGroup, r io.Reader, st *store.Store, runID, role string) {
 	defer wg.Done()
-	s := bufio.NewScanner(r)
-	s.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
-	for s.Scan() {
-		line := s.Text()
+	scanner := bufio.NewScanner(r)
+	scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	for scanner.Scan() {
+		line := scanner.Text()
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
 		_ = st.AddMessage(ctx, store.Message{RunID: runID, Role: role, Content: line})
+		source := strings.TrimPrefix(role, "process_")
+		s.notifyProcessOutput(ctx, runID, source, line)
 	}
 }
 

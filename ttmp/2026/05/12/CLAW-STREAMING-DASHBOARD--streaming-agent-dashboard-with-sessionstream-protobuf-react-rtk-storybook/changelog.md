@@ -67,3 +67,12 @@ Phase 4 complete: added pi RPC frame mapper, immediate coalescer seam, raw-frame
 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/frame_mapper.go — Maps pi RPC JSONL frames to typed dashboard events
 
+
+## 2026-05-12
+
+Phase 5 complete: added runtime observer hooks for lifecycle, process output, and RPC frames while preserving legacy SQLite writes.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/runtime/observer.go — Runtime observer interface and safe notification hooks
+

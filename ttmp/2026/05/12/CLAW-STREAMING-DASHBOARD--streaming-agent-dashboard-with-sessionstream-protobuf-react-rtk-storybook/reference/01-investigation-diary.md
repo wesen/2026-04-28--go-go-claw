@@ -545,3 +545,79 @@ Commands run:
 
 - `gofmt -w internal/dashboard/frame_mapper.go internal/dashboard/frame_mapper_test.go`
 - `go test ./internal/dashboard ./internal/pi ./internal/runtime ./...`
+
+## Step 8: Phase 5 Runtime Observer Hooks
+
+This step added observer hooks to the existing runtime while preserving the legacy SQLite write path. The runtime can now notify a dashboard adapter about run lifecycle changes, process output, and raw RPC frames without forcing the old REST/polling endpoints to change yet.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 3)
+
+**Assistant interpretation:** Continue backend implementation, preserving compatibility and committing phase-sized slices.
+
+**Inferred user intent:** Add streaming integration points without breaking the current dashboard/API.
+
+### What I did
+
+- Added `internal/runtime/observer.go`.
+- Added `Observer` interface with callbacks for:
+  - `RunCreated`,
+  - `RunStatusChanged`,
+  - `ProcessOutput`,
+  - `RPCFrame`.
+- Added `ObserverHooks` adapter for tests and later dashboard integration.
+- Added `Service.Observer` field and `WithObserver` setter.
+- Added safe observer notification helpers that recover from observer panics.
+- Called `notifyRunCreated` after the legacy run row is inserted.
+- Called `notifyRunStatusChanged` for running, succeeded, failed, and cancelled transitions.
+- Converted `streamLines` into a service method and notified process stdout/stderr while keeping `messages` table writes.
+- Notified RPC stderr output through `ProcessOutput`.
+- Notified every received `pirpc.Frame` before legacy `handleRPCFrame` processing.
+- Added observer tests for hook dispatch, panic safety, and legacy message-store behavior during streamed process output.
+- Ran `gofmt` and `go test ./internal/runtime ./internal/store ./...` successfully.
+- Marked Phase 5 tasks complete.
+
+### Why
+
+The dashboard should not rewrite the runtime loop all at once. Observer hooks provide a compatibility seam: the old SQLite rows remain authoritative for current REST endpoints, while the dashboard can receive typed streaming signals in later phases.
+
+### What worked
+
+- The observer seam required only localized changes to runtime startup, status updates, process streaming, and RPC frame receive points.
+- Legacy store writes were preserved; tests verify `streamLines` still writes `messages` rows.
+
+### What didn't work
+
+- The task wording included "cannot block indefinitely". The runtime cannot prevent an arbitrary observer implementation from blocking without adding goroutine queues and backpressure policy. For this phase, I made observer panics non-fatal and documented that implementations must return quickly. The dashboard observer should be designed to publish quickly or enqueue internally.
+
+### What I learned
+
+- The runtime's current direct `st.UpdateRun` calls are spread across print-mode and RPC paths. Future cleanup could wrap status updates in a helper to avoid missing observer notifications.
+
+### What was tricky to build
+
+The balance was preserving behavior while adding hooks. I avoided changing `StartRun` semantics and avoided removing any legacy `AddEvent`, `AddMessage`, or `AddRPCEvent` calls.
+
+### What warrants a second pair of eyes
+
+- Whether observer callbacks should be synchronous (current) or queued/asynchronous.
+- Whether panic recovery should record an internal warning row instead of silently recovering.
+- Whether all status transitions are covered, especially early returns in future runtime changes.
+
+### What should be done in the future
+
+- Phase 6 should implement a dashboard observer that maps runtime hooks to sessionstream events using the Phase 4 frame mapper.
+
+### Code review instructions
+
+- Review `internal/runtime/observer.go`.
+- Review runtime changes around every `UpdateRun` and every RPC frame receive.
+- Run `go test ./internal/runtime ./internal/store ./...`.
+
+### Technical details
+
+Commands run:
+
+- `gofmt -w internal/runtime/runtime.go internal/runtime/observer.go internal/runtime/observer_test.go`
+- `go test ./internal/runtime ./internal/store ./...`
