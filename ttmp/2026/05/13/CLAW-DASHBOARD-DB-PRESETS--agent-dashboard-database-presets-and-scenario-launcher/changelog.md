@@ -54,3 +54,13 @@ Phase 2: Added preset catalog, parameter validation, and initial scenario metada
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/scenarios.go — Initial preset metadata
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/validation.go — Parameter default expansion and validation
 
+
+## 2026-05-13
+
+Phase 3: Added text/template prompt rendering and side-effect-free preset preview responses (commit 5f1a810)
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/preview.go — Prompt rendering and catalog preview implementation
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/preview_test.go — Preview behavior tests
+

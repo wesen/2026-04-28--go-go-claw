@@ -17,6 +17,10 @@ RelatedFiles:
       Note: Current dashboard start-run endpoint that preset start should reuse or wrap
     - Path: internal/presets/catalog.go
       Note: Phase 2 catalog helpers (commit e3fcf07)
+    - Path: internal/presets/preview.go
+      Note: Phase 3 prompt preview implementation (commit 5f1a810)
+    - Path: internal/presets/preview_test.go
+      Note: Phase 3 preview tests (commit 5f1a810)
     - Path: internal/presets/scenarios.go
       Note: Phase 2 scenario metadata (commit e3fcf07)
     - Path: internal/presets/types.go
@@ -39,6 +43,7 @@ LastUpdated: 2026-05-13T08:25:18.455125972-04:00
 WhatFor: Record design and implementation decisions for CLAW-DASHBOARD-DB-PRESETS.
 WhenToUse: Read before resuming implementation or reviewing the preset launcher design.
 ---
+
 
 
 
@@ -551,4 +556,29 @@ The frontend scenario launcher needs preview behavior before materialization exi
 
 The tricky part was deciding what preview should return before paths exist. The design mentioned “estimated generated paths or path pattern,” but Phase 3 intentionally omits paths to keep preview side-effect-free and deterministic. Actual paths will be returned by Phase 7 materialization.
 
-### What warrants
+### What warrants a second pair of eyes
+
+- Whether preview should include future path patterns now or wait until the materialization service defines exact directory naming.
+- Whether broken template errors should be surfaced as `500` API errors or converted into structured scenario configuration errors.
+- Whether prompt templates should be allowed to call helper functions later, or remain pure data interpolation for auditability.
+
+### What should be done in the future
+
+- Phase 4 should add SQLite schema helpers that can create input/output DB files from `DBSchema`.
+- Phase 5 should use those helpers for Invoice Audit seed data.
+- API preview handlers should return validation errors without treating them as server failures.
+
+### Code review instructions
+
+- Start with `internal/presets/preview.go`, especially `Catalog.Preview` error behavior and `RenderPrompt` template options.
+- Review `internal/presets/preview_test.go` to confirm invalid previews still return schema summaries and field-level errors.
+- Validate with `go test ./internal/presets ./...`.
+
+### Technical details
+
+Commands run:
+
+```bash
+gofmt -w internal/presets/preview.go internal/presets/preview_test.go
+go test ./internal/presets ./...
+```
