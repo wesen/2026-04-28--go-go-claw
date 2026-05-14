@@ -38,7 +38,9 @@ RelatedFiles:
     - Path: internal/runtime/runtime.go
       Note: Defines rpc as the default pi execution mode (commit e8eaf91)
     - Path: scripts/devctl-plugin.py
-      Note: devctl profile-aware plugin (commit 324f50a)
+      Note: |-
+        devctl profile-aware plugin (commit 324f50a)
+        Avoids collapsing stale devctl deadlines into one-second build subprocess timeouts (commit 07272b6)
     - Path: ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/design/02-frontend-designer-handoff.md
       Note: Frontend handoff written after backend route/serve completion
     - Path: web/src/app/macos1-bridge.css
@@ -55,6 +57,7 @@ LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 
 

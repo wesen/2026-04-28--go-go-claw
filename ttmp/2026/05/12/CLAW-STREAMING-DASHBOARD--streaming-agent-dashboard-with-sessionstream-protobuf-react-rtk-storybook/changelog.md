@@ -189,3 +189,12 @@ Step 20: Hardened preset prompts with a mandatory output schema contract that al
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/preview.go — Prompt contract generation
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/preview_test.go — Prompt contract tests
 
+
+## 2026-05-14
+
+Step 21: Fixed devctl plugin deadline fallback so Docker builds no longer time out after one second; validated devctl up (commit 07272b6).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/scripts/devctl-plugin.py — Deadline fallback fix
+
