@@ -2,14 +2,18 @@ package dashboard
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"net/http"
+	"os"
 	"sync"
 
 	"github.com/go-go-golems/claw-agent-runtime/internal/runtime"
 	sessionstream "github.com/go-go-golems/sessionstream/pkg/sessionstream"
 	storesqlite "github.com/go-go-golems/sessionstream/pkg/sessionstream/hydration/sqlite"
 	wstransport "github.com/go-go-golems/sessionstream/pkg/sessionstream/transport/ws"
+
+	_ "modernc.org/sqlite"
 )
 
 // Service owns the backend dashboard streaming substrate: protobuf schemas,
@@ -74,6 +78,9 @@ func WithSQLiteDSN(dsn string) Option {
 
 func WithSQLitePath(path string) Option {
 	return func(s *Service) error {
+		if err := migrateLegacySessionstreamSQLite(path); err != nil {
+			return err
+		}
 		dsn, err := storesqlite.FileDSN(path)
 		if err != nil {
 			return err
@@ -189,6 +196,96 @@ func (s *Service) Close() error {
 		}
 	}
 	return first
+}
+
+func migrateLegacySessionstreamSQLite(path string) error {
+	if path == "" {
+		return nil
+	}
+	if _, err := os.Stat(path); err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	if err := addColumnIfMissing(db, "sessionstream_sessions", "snapshot_ordinal", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		return err
+	}
+	if err := addColumnIfMissing(db, "sessionstream_entities", "created_ordinal", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		return err
+	}
+	if err := addColumnIfMissing(db, "sessionstream_entities", "last_event_ordinal", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		return err
+	}
+	if err := addColumnIfMissing(db, "sessionstream_entity_versions", "created_ordinal", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		return err
+	}
+	if err := addColumnIfMissing(db, "sessionstream_entity_versions", "last_event_ordinal", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		return err
+	}
+	_, _ = db.Exec(`UPDATE sessionstream_sessions SET snapshot_ordinal = cursor WHERE snapshot_ordinal = 0 AND cursor IS NOT NULL`)
+	_, _ = db.Exec(`UPDATE sessionstream_entity_versions
+SET created_ordinal = COALESCE((SELECT MIN(v2.ordinal) FROM sessionstream_entity_versions v2 WHERE v2.session_id=sessionstream_entity_versions.session_id AND v2.kind=sessionstream_entity_versions.kind AND v2.entity_id=sessionstream_entity_versions.entity_id), ordinal),
+    last_event_ordinal = CASE WHEN last_event_ordinal = 0 THEN ordinal ELSE last_event_ordinal END
+WHERE created_ordinal = 0 OR last_event_ordinal = 0`)
+	_, _ = db.Exec(`UPDATE sessionstream_entities
+SET created_ordinal = COALESCE((SELECT MIN(v.ordinal) FROM sessionstream_entity_versions v WHERE v.session_id=sessionstream_entities.session_id AND v.kind=sessionstream_entities.kind AND v.entity_id=sessionstream_entities.entity_id), created_ordinal),
+    last_event_ordinal = COALESCE((SELECT MAX(v.ordinal) FROM sessionstream_entity_versions v WHERE v.session_id=sessionstream_entities.session_id AND v.kind=sessionstream_entities.kind AND v.entity_id=sessionstream_entities.entity_id), last_event_ordinal)
+WHERE created_ordinal = 0 OR last_event_ordinal = 0`)
+	_, _ = db.Exec(`DROP INDEX IF EXISTS sessionstream_entities_by_session`)
+	_, _ = db.Exec(`DROP INDEX IF EXISTS sessionstream_entity_versions_by_session`)
+	_, _ = db.Exec(`CREATE INDEX IF NOT EXISTS sessionstream_entities_by_session ON sessionstream_entities(session_id, created_ordinal, last_event_ordinal)`)
+	_, _ = db.Exec(`CREATE INDEX IF NOT EXISTS sessionstream_entity_versions_ordering ON sessionstream_entity_versions(session_id, created_ordinal, last_event_ordinal)`)
+	return nil
+}
+
+func addColumnIfMissing(db *sql.DB, table, column, columnType string) error {
+	exists, err := tableExists(db, table)
+	if err != nil || !exists {
+		return err
+	}
+	hasColumn, err := columnExists(db, table, column)
+	if err != nil || hasColumn {
+		return err
+	}
+	_, err = db.Exec(fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", table, column, columnType))
+	return err
+}
+
+func tableExists(db *sql.DB, table string) (bool, error) {
+	var name string
+	err := db.QueryRow(`SELECT name FROM sqlite_master WHERE type='table' AND name=?`, table).Scan(&name)
+	if err == sql.ErrNoRows {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+func columnExists(db *sql.DB, table, column string) (bool, error) {
+	rows, err := db.Query("PRAGMA table_info(" + table + ")")
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid int
+		var name, typ string
+		var notNull int
+		var defaultValue any
+		var pk int
+		if err := rows.Scan(&cid, &name, &typ, &notNull, &defaultValue, &pk); err != nil {
+			return false, err
+		}
+		if name == column {
+			return true, nil
+		}
+	}
+	return false, rows.Err()
 }
 
 type snapshotProvider struct {
