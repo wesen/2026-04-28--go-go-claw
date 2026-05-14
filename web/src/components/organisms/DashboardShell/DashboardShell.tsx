@@ -14,6 +14,7 @@ import type {
   ParameterSpec,
 } from '@/types';
 import { buildInitialValues } from '@/types';
+import { clearStreamDebugEntries, downloadFrontendDebugJSON, getStreamDebugEntries, streamDebugEnabled, toggleStreamDebug } from '@/ws/streamDebug';
 import './DashboardShell.css';
 
 export interface DashboardShellProps {
@@ -58,6 +59,8 @@ export function DashboardShell({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [startLoading, setStartLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [streamDebugOn, setStreamDebugOn] = useState(() => streamDebugEnabled());
+  const [streamDebugCount, setStreamDebugCount] = useState(() => getStreamDebugEntries().length);
 
   const selectedPreset = useMemo(
     () => presets.find((p) => p.id === selectedPresetId) ?? null,
@@ -126,6 +129,21 @@ export function DashboardShell({
       setPreviewLoading(false);
     }
   }, [selectedPresetId, parameterValues, presets, onPreviewPreset]);
+
+  const handleToggleStreamDebug = useCallback(() => {
+    setStreamDebugOn(toggleStreamDebug());
+    setStreamDebugCount(getStreamDebugEntries().length);
+  }, []);
+
+  const handleDownloadStreamDebug = useCallback(() => {
+    downloadFrontendDebugJSON(selectedRunId);
+    setStreamDebugCount(getStreamDebugEntries().length);
+  }, [selectedRunId]);
+
+  const handleClearStreamDebug = useCallback(() => {
+    clearStreamDebugEntries();
+    setStreamDebugCount(0);
+  }, []);
 
   const handleStart = useCallback(async () => {
     if (!selectedPresetId || !onStartPresetRun) return;
@@ -199,6 +217,30 @@ export function DashboardShell({
                 className="dashboard-shell__toggle-raw"
               >
                 {showRawFrames ? 'Hide unmapped RPC frames' : 'Developer: show unmapped RPC frames'}
+              </button>
+              <button
+                type="button"
+                data-part="btn"
+                onClick={handleToggleStreamDebug}
+                className="dashboard-shell__toggle-raw"
+              >
+                {streamDebugOn ? 'Disable frontend stream recording' : 'Enable frontend stream recording'}
+              </button>
+              <button
+                type="button"
+                data-part="btn"
+                onClick={handleDownloadStreamDebug}
+                className="dashboard-shell__toggle-raw"
+              >
+                Download frontend events JSON ({streamDebugCount})
+              </button>
+              <button
+                type="button"
+                data-part="btn"
+                onClick={handleClearStreamDebug}
+                className="dashboard-shell__toggle-raw"
+              >
+                Clear frontend events
               </button>
             </div>
           </>

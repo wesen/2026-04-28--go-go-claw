@@ -5,6 +5,7 @@ import { debugFrameFromServerFrame, debugFrameFromUIEvent } from './debugFrames'
 import { decodeServerFrame, encodePingFrame, encodeSubscribeFrame, encodeUnsubscribeFrame, numberFromBigInt } from './protobuf';
 import { parseSnapshotEntities } from './snapshotMapping';
 import { parseUIEventEntities } from './uiEventMapping';
+import { recordLifecycle, recordParsedFrame, recordRawWS, recordSnapshotDebug, recordUIEventDebug } from './streamDebug';
 
 const DASHBOARD_SESSION_ID = 'dashboard';
 
@@ -30,33 +31,39 @@ export class DashboardWsManager {
     const currentNonce = this.nonce;
 
     dispatch(dashboardSlice.actions.setWsStatus('connecting'));
+    recordLifecycle(this.selectedRunId || DASHBOARD_SESSION_ID, 'connect-start', { url });
     const ws = new WebSocket(url);
     this.ws = ws;
 
     ws.onopen = () => {
       if (currentNonce !== this.nonce) return;
       dispatch(dashboardSlice.actions.setWsStatus('connected'));
+      recordLifecycle(this.selectedRunId || DASHBOARD_SESSION_ID, 'open');
 
       this.pingInterval = setInterval(() => {
         this.sendEncoded(encodePingFrame(String(Date.now())));
       }, 30_000);
     };
 
-    ws.onclose = () => {
+    ws.onclose = (event) => {
       if (currentNonce !== this.nonce) return;
+      recordLifecycle(this.selectedRunId || DASHBOARD_SESSION_ID, 'close', { code: event.code, reason: event.reason });
       dispatch(dashboardSlice.actions.setWsStatus('closed'));
       this.cleanup();
     };
 
     ws.onerror = () => {
       if (currentNonce !== this.nonce) return;
+      recordLifecycle(this.selectedRunId || DASHBOARD_SESSION_ID, 'error');
       dispatch(dashboardSlice.actions.setWsStatus('error'));
     };
 
     ws.onmessage = (event) => {
       if (currentNonce !== this.nonce) return;
       try {
-        const parsed = JSON.parse(String(event.data));
+        const raw = String(event.data);
+        recordRawWS(this.selectedRunId || DASHBOARD_SESSION_ID, raw);
+        const parsed = JSON.parse(raw);
         const frame = decodeServerFrame(parsed);
         this.handleFrame(frame, dispatch);
       } catch (err) {
@@ -114,6 +121,7 @@ export class DashboardWsManager {
     const debugFrame = debugFrameFromServerFrame(frame);
     if (debugFrame) {
       dispatch(dashboardSlice.actions.pushDebugEvent(debugFrame));
+      recordParsedFrame(this.selectedRunId || DASHBOARD_SESSION_ID, debugFrame.name, debugFrame.ordinal, debugFrame);
     }
 
     switch (frame.frame.case) {
@@ -127,6 +135,7 @@ export class DashboardWsManager {
         const ordinal = numberFromBigInt(snapshot.snapshotOrdinal);
         const entities = parseSnapshotEntities(snapshot);
 
+        recordSnapshotDebug(snapshot.sessionId, ordinal, entities.length, entities);
         dispatch(dashboardSlice.actions.applySnapshot({ entities, ordinal }));
         this.hydratedSessions.add(snapshot.sessionId);
         this.flushBuffered(snapshot.sessionId, dispatch);
@@ -170,6 +179,7 @@ export class DashboardWsManager {
 
     const ordinal = numberFromBigInt(frame.eventOrdinal);
     const entities = parseUIEventEntities(frame);
+    recordUIEventDebug(frame.sessionId, frame.name, ordinal, entities);
     for (const entity of entities) {
       if (entity.id) {
         dispatch(dashboardSlice.actions.upsertEntityAction({
