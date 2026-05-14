@@ -1,5 +1,5 @@
-// Protocol types matching the sessionstream WebSocket transport
-// as documented in the frontend handoff and sessionstream/ws/server.go
+// Store/view types for the dashboard. WebSocket wire contracts come from
+// generated protobuf files under web/src/pb, not from this file.
 
 // ─── Entity kinds ────────────────────────────────────────────────────────────
 
@@ -11,7 +11,7 @@ export type EntityKind =
   | 'ClawThinking'
   | 'ClawRawFrame';
 
-// ─── Protobuf payload shapes (lowerCamelCase from protojson) ────────────────
+// ─── Store payload shapes after protobuf boundary normalization ─────────────
 
 export interface ClawRunEntity {
   runId: string;
@@ -95,63 +95,7 @@ export type UIEventName =
   | 'ClawRawFrameUpsert'
   | 'ClawRunListChanged';
 
-// ─── WebSocket frame types ──────────────────────────────────────────────────
-
-export interface HelloFrame {
-  type: 'hello';
-  connectionId: string;
-}
-
-export interface SnapshotFrame {
-  type: 'snapshot';
-  sessionId: string;
-  ordinal: string;
-  entities?: SnapshotEntity[];
-}
-
-export interface SubscribedFrame {
-  type: 'subscribed';
-  sessionId: string;
-  sinceOrdinal: string;
-}
-
-export interface UnsubscribedFrame {
-  type: 'unsubscribed';
-  sessionId: string;
-}
-
-export interface UIEventFrame {
-  type: 'ui-event';
-  sessionId: string;
-  ordinal: string;
-  name: UIEventName | string;
-  payload: Record<string, unknown>;
-}
-
-export interface ErrorFrame {
-  type: 'error';
-  sessionId?: string;
-  error: string;
-}
-
-export interface PingFrame {
-  type: 'ping';
-}
-
-export interface PongFrame {
-  type: 'pong';
-}
-
-export type ServerFrame =
-  | HelloFrame
-  | SnapshotFrame
-  | SubscribedFrame
-  | UnsubscribedFrame
-  | UIEventFrame
-  | ErrorFrame
-  | PingFrame
-  | PongFrame
-  | Record<string, unknown>;
+// ─── HTTP response shapes ───────────────────────────────────────────────────
 
 export interface SnapshotEntity {
   kind: string;
@@ -159,21 +103,6 @@ export interface SnapshotEntity {
   tombstone?: boolean;
   payload?: Record<string, unknown>;
 }
-
-// ─── Client → server frames ─────────────────────────────────────────────────
-
-export interface ClientSubscribeFrame {
-  type: 'subscribe';
-  sessionId: string;
-  sinceOrdinal: string;
-}
-
-export interface ClientUnsubscribeFrame {
-  type: 'unsubscribe';
-  sessionId: string;
-}
-
-// ─── HTTP response shapes ───────────────────────────────────────────────────
 
 export interface DashboardSessionResponse {
   sessionId: string;

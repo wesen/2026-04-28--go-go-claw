@@ -1,21 +1,28 @@
 import type { AppDispatch } from '@/store/store';
 import { dashboardSlice } from '@/store/dashboardSlice';
-import type { ServerFrame, SnapshotFrame, UIEventFrame } from '@/types';
-import { reduceUIEvent } from './reduceUIEvent';
+import type { ServerFrame, UiEventFrame } from '@/pb/external/sessionstream/transport_pb';
+import { debugFrameFromServerFrame, debugFrameFromUIEvent } from './debugFrames';
+import { decodeServerFrame, encodePingFrame, encodeSubscribeFrame, encodeUnsubscribeFrame, numberFromBigInt } from './protobuf';
+import { parseSnapshotEntities } from './snapshotMapping';
+import { parseUIEventEntities } from './uiEventMapping';
 
 const DASHBOARD_SESSION_ID = 'dashboard';
 
 /**
- * DashboardWsManager manages a single WebSocket connection that can
- * subscribe to multiple sessions: the aggregate "dashboard" session
- * for run list updates, and per-run sessions for detailed timeline.
+ * DashboardWsManager manages a single sessionstream WebSocket connection that
+ * subscribes to the aggregate dashboard session and, when selected, one run
+ * session. The wire contract is protobuf JSON:
+ *
+ *   ClientFrame/ServerFrame from sessionstream.v1.transport.proto
+ *     + google.protobuf.Any payloads containing claw.dashboard.v1 messages.
  */
 export class DashboardWsManager {
   private ws: WebSocket | null = null;
   private nonce = 0;
-  private hydrated = false;
-  private pendingFrames: UIEventFrame[] = [];
+  private hydratedSessions = new Set<string>();
+  private pendingBySession = new Map<string, UiEventFrame[]>();
   private pingInterval: ReturnType<typeof setInterval> | null = null;
+  private selectedRunId: string | null = null;
 
   connect(url: string, dispatch: AppDispatch): void {
     this.disconnect();
@@ -30,12 +37,8 @@ export class DashboardWsManager {
       if (currentNonce !== this.nonce) return;
       dispatch(dashboardSlice.actions.setWsStatus('connected'));
 
-      // Subscribe to the aggregate dashboard session on connect
-      this.send({ type: 'subscribe', sessionId: DASHBOARD_SESSION_ID, sinceOrdinal: '0' });
-
-      // Start ping interval
       this.pingInterval = setInterval(() => {
-        this.send({ type: 'ping' });
+        this.sendEncoded(encodePingFrame(String(Date.now())));
       }, 30_000);
     };
 
@@ -53,10 +56,16 @@ export class DashboardWsManager {
     ws.onmessage = (event) => {
       if (currentNonce !== this.nonce) return;
       try {
-        const frame: ServerFrame = JSON.parse(String(event.data));
+        const parsed = JSON.parse(String(event.data));
+        const frame = decodeServerFrame(parsed);
         this.handleFrame(frame, dispatch);
-      } catch {
-        // Ignore malformed frames
+      } catch (err) {
+        dispatch(dashboardSlice.actions.pushDebugEvent({
+          name: 'ws-decode-error',
+          ordinal: 0,
+          payload: String(err).slice(0, 200),
+        }));
+        dispatch(dashboardSlice.actions.setWsStatus('error'));
       }
     };
   }
@@ -70,25 +79,25 @@ export class DashboardWsManager {
       // Already closed
     }
     this.ws = null;
-    this.hydrated = false;
-    this.pendingFrames = [];
+    this.hydratedSessions.clear();
+    this.pendingBySession.clear();
   }
 
   subscribe(sessionId: string, sinceOrdinal = 0): void {
-    this.send({ type: 'subscribe', sessionId, sinceOrdinal: String(sinceOrdinal) });
+    this.sendEncoded(encodeSubscribeFrame(sessionId, sinceOrdinal));
   }
 
   unsubscribe(sessionId: string): void {
-    this.send({ type: 'unsubscribe', sessionId });
+    this.hydratedSessions.delete(sessionId);
+    this.pendingBySession.delete(sessionId);
+    this.sendEncoded(encodeUnsubscribeFrame(sessionId));
   }
 
   selectRun(runId: string | null, dispatch: AppDispatch): void {
-    // Unsubscribe from previous run session if any
-    const prev = (window as any).__clawSelectedRunId as string | undefined;
-    if (prev && prev !== runId) {
-      this.unsubscribe(prev);
+    if (this.selectedRunId && this.selectedRunId !== runId) {
+      this.unsubscribe(this.selectedRunId);
     }
-    (window as any).__clawSelectedRunId = runId ?? undefined;
+    this.selectedRunId = runId;
 
     dispatch(dashboardSlice.actions.selectRun(runId));
 
@@ -102,81 +111,87 @@ export class DashboardWsManager {
   }
 
   private handleFrame(frame: ServerFrame, dispatch: AppDispatch): void {
-    const type = (frame as any).type as string;
-
-    if (type === 'hello') {
-      const connectionId = (frame as any).connectionId as string;
-      dispatch(dashboardSlice.actions.setConnectionId(connectionId));
-      return;
+    const debugFrame = debugFrameFromServerFrame(frame);
+    if (debugFrame) {
+      dispatch(dashboardSlice.actions.pushDebugEvent(debugFrame));
     }
 
-    if (type === 'snapshot') {
-      const sf = frame as SnapshotFrame;
-      const ordinal = safeOrdinal(sf.ordinal);
-      const entities = sf.entities ?? [];
+    switch (frame.frame.case) {
+      case 'hello':
+        dispatch(dashboardSlice.actions.setConnectionId(frame.frame.value.connectionId));
+        this.subscribe(DASHBOARD_SESSION_ID, 0);
+        return;
 
-      dispatch(dashboardSlice.actions.applySnapshot({ entities, ordinal }));
-      this.hydrated = true;
+      case 'snapshot': {
+        const snapshot = frame.frame.value;
+        const ordinal = numberFromBigInt(snapshot.snapshotOrdinal);
+        const entities = parseSnapshotEntities(snapshot);
 
-      // Flush buffered UI events that arrived before the snapshot
-      const buffered = this.pendingFrames;
-      this.pendingFrames = [];
-      for (const next of buffered) {
-        this.applyUIEvent(next, dispatch);
-      }
-
-      dispatch(dashboardSlice.actions.setWsStatus('hydrated'));
-      return;
-    }
-
-    if (type === 'subscribed') {
-      // No action needed
-      return;
-    }
-
-    if (type === 'ui-event') {
-      if (!this.hydrated) {
-        this.pendingFrames.push(frame as UIEventFrame);
+        dispatch(dashboardSlice.actions.applySnapshot({ entities, ordinal }));
+        this.hydratedSessions.add(snapshot.sessionId);
+        this.flushBuffered(snapshot.sessionId, dispatch);
+        dispatch(dashboardSlice.actions.setWsStatus('hydrated'));
         return;
       }
-      this.applyUIEvent(frame as UIEventFrame, dispatch);
-      return;
-    }
 
-    if (type === 'error') {
-      console.warn('Dashboard WS error:', (frame as any).error);
-      return;
-    }
+      case 'subscribed':
+        return;
 
-    if (type === 'pong') {
-      return;
+      case 'unsubscribed':
+        this.hydratedSessions.delete(frame.frame.value.sessionId);
+        this.pendingBySession.delete(frame.frame.value.sessionId);
+        return;
+
+      case 'uiEvent': {
+        const uiEvent = frame.frame.value;
+        if (!this.hydratedSessions.has(uiEvent.sessionId)) {
+          const pending = this.pendingBySession.get(uiEvent.sessionId) ?? [];
+          pending.push(uiEvent);
+          this.pendingBySession.set(uiEvent.sessionId, pending.slice(-500));
+          return;
+        }
+        this.applyUIEvent(uiEvent, dispatch);
+        return;
+      }
+
+      case 'error':
+        dispatch(dashboardSlice.actions.setWsStatus('error'));
+        return;
+
+      case 'pong':
+      case 'ping':
+      default:
+        return;
     }
   }
 
-  private applyUIEvent(frame: UIEventFrame, dispatch: AppDispatch): void {
-    // Record debug event
-    dispatch(dashboardSlice.actions.pushDebugEvent({
-      name: frame.name,
-      ordinal: safeOrdinal(frame.ordinal),
-      payload: JSON.stringify(frame.payload).slice(0, 200),
-    }));
+  private applyUIEvent(frame: UiEventFrame, dispatch: AppDispatch): void {
+    dispatch(dashboardSlice.actions.pushDebugEvent(debugFrameFromUIEvent(frame)));
 
-    const entities = reduceUIEvent(frame);
+    const entities = parseUIEventEntities(frame);
     for (const entity of entities) {
       if (entity.id) {
         dispatch(dashboardSlice.actions.upsertEntityAction(entity));
       }
     }
 
-    const ordinal = safeOrdinal(frame.ordinal);
+    const ordinal = numberFromBigInt(frame.eventOrdinal);
     if (ordinal > 0) {
       dispatch(dashboardSlice.actions.setLastOrdinal(ordinal));
     }
   }
 
-  private send(frame: Record<string, unknown>): void {
+  private flushBuffered(sessionId: string, dispatch: AppDispatch): void {
+    const buffered = this.pendingBySession.get(sessionId) ?? [];
+    this.pendingBySession.delete(sessionId);
+    for (const next of buffered) {
+      this.applyUIEvent(next, dispatch);
+    }
+  }
+
+  private sendEncoded(frame: string): void {
     if (this.ws?.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(frame));
+      this.ws.send(frame);
     }
   }
 
@@ -186,15 +201,6 @@ export class DashboardWsManager {
       this.pingInterval = null;
     }
   }
-}
-
-function safeOrdinal(raw: unknown): number {
-  if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
-  if (typeof raw === 'string' && raw.trim()) {
-    const n = Number(raw);
-    if (Number.isFinite(n)) return n;
-  }
-  return 0;
 }
 
 export function buildDashboardWsUrl(basePrefix?: string): string {

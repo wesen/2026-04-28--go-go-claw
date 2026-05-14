@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
-import type { EntityKind, TimelineEntity, SnapshotEntity } from '@/types';
+import type { TimelineEntity } from '@/types';
 
 // ─── State shape ─────────────────────────────────────────────────────────────
 
@@ -51,16 +51,12 @@ function upsertEntity(state: DashboardState, entity: TimelineEntity) {
   }
 }
 
-function applySnapshotEntities(state: DashboardState, entities: SnapshotEntity[]) {
-  // Snapshot is authoritative: replace current state for the session
-  // We merge rather than clear-all because we may subscribe to multiple sessions
-  for (const e of entities) {
-    upsertEntity(state, {
-      kind: e.kind as EntityKind,
-      id: e.id,
-      tombstone: e.tombstone ?? false,
-      payload: (e.payload as Record<string, unknown>) ?? {},
-    });
+function applySnapshotEntities(state: DashboardState, entities: TimelineEntity[]) {
+  // Snapshot is authoritative for its session. We merge rather than clear-all
+  // because the dashboard subscribes to the aggregate dashboard session and a
+  // selected per-run session at the same time.
+  for (const entity of entities) {
+    upsertEntity(state, entity);
   }
 }
 
@@ -72,7 +68,7 @@ export const dashboardSlice = createSlice({
       upsertEntity(state, action.payload);
     },
 
-    applySnapshot(state, action: PayloadAction<{ entities: SnapshotEntity[]; ordinal: number }>) {
+    applySnapshot(state, action: PayloadAction<{ entities: TimelineEntity[]; ordinal: number }>) {
       applySnapshotEntities(state, action.payload.entities);
       state.lastOrdinal = action.payload.ordinal;
     },
