@@ -1768,6 +1768,8 @@ type ClawThinkingEntity struct {
 	Text            string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
 	Streaming       bool                   `protobuf:"varint,4,opt,name=streaming,proto3" json:"streaming,omitempty"`
 	ParentMessageId string                 `protobuf:"bytes,5,opt,name=parent_message_id,json=parentMessageId,proto3" json:"parent_message_id,omitempty"`
+	CreatedAtMs     int64                  `protobuf:"varint,6,opt,name=created_at_ms,json=createdAtMs,proto3" json:"created_at_ms,omitempty"`
+	UpdatedAtMs     int64                  `protobuf:"varint,7,opt,name=updated_at_ms,json=updatedAtMs,proto3" json:"updated_at_ms,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -1835,6 +1837,20 @@ func (x *ClawThinkingEntity) GetParentMessageId() string {
 		return x.ParentMessageId
 	}
 	return ""
+}
+
+func (x *ClawThinkingEntity) GetCreatedAtMs() int64 {
+	if x != nil {
+		return x.CreatedAtMs
+	}
+	return 0
+}
+
+func (x *ClawThinkingEntity) GetUpdatedAtMs() int64 {
+	if x != nil {
+		return x.UpdatedAtMs
+	}
+	return 0
 }
 
 type ClawRawFrameEntity struct {
@@ -2378,14 +2394,16 @@ const file_proto_claw_dashboard_v1_dashboard_proto_rawDesc = "" +
 	"\acommand\x18\x03 \x01(\tR\acommand\x12\x16\n" +
 	"\x06output\x18\x04 \x01(\tR\x06output\x12\x1b\n" +
 	"\texit_code\x18\x05 \x01(\x05R\bexitCode\x12$\n" +
-	"\x0eexecuted_at_ms\x18\x06 \x01(\x03R\fexecutedAtMs\"\xa8\x01\n" +
+	"\x0eexecuted_at_ms\x18\x06 \x01(\x03R\fexecutedAtMs\"\xf0\x01\n" +
 	"\x12ClawThinkingEntity\x12\x1d\n" +
 	"\n" +
 	"message_id\x18\x01 \x01(\tR\tmessageId\x12\x15\n" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12\x1c\n" +
 	"\tstreaming\x18\x04 \x01(\bR\tstreaming\x12*\n" +
-	"\x11parent_message_id\x18\x05 \x01(\tR\x0fparentMessageId\"\xa6\x01\n" +
+	"\x11parent_message_id\x18\x05 \x01(\tR\x0fparentMessageId\x12\"\n" +
+	"\rcreated_at_ms\x18\x06 \x01(\x03R\vcreatedAtMs\x12\"\n" +
+	"\rupdated_at_ms\x18\a \x01(\x03R\vupdatedAtMs\"\xa6\x01\n" +
 	"\x12ClawRawFrameEntity\x12\x19\n" +
 	"\bframe_id\x18\x01 \x01(\tR\aframeId\x12\x15\n" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x1d\n" +

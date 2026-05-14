@@ -100,6 +100,10 @@ func ProjectClawEvent(_ context.Context, ev sessionstream.Event, view sessionstr
 			entity.Text += payload.GetChunk()
 		}
 		entity.Streaming = payload.GetStreaming()
+		if entity.CreatedAtMs == 0 {
+			entity.CreatedAtMs = now.UnixMilli()
+		}
+		entity.UpdatedAtMs = now.UnixMilli()
 		return wrapThinking(entity), nil
 	case *dashboardv1.ClawAgentThinkingFinished:
 		entity := currentThinkingEntity(view, payload.GetMessageId())
@@ -107,6 +111,10 @@ func ProjectClawEvent(_ context.Context, ev sessionstream.Event, view sessionstr
 		entity.RunId = payload.GetRunId()
 		entity.Text = firstNonEmpty(payload.GetText(), entity.GetText())
 		entity.Streaming = false
+		if entity.CreatedAtMs == 0 {
+			entity.CreatedAtMs = now.UnixMilli()
+		}
+		entity.UpdatedAtMs = now.UnixMilli()
 		return wrapThinking(entity), nil
 	case *dashboardv1.ClawToolExecutionStarted:
 		entity := currentToolExecutionEntity(view, payload.GetToolCallId())

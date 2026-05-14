@@ -78,6 +78,8 @@ export function thinkingPayload(thinking: ClawThinkingEntity): Record<string, un
     text: thinking.text,
     streaming: thinking.streaming,
     parentMessageId: thinking.parentMessageId,
+    createdAtMs: numberFromBigInt(thinking.createdAtMs),
+    updatedAtMs: numberFromBigInt(thinking.updatedAtMs),
   };
 }
 

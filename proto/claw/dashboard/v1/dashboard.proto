@@ -195,6 +195,8 @@ message ClawThinkingEntity {
   string text = 3;
   bool streaming = 4;
   string parent_message_id = 5;
+  int64 created_at_ms = 6;
+  int64 updated_at_ms = 7;
 }
 
 message ClawRawFrameEntity {

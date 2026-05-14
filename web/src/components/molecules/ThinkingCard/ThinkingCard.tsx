@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StreamingCursor } from '../../atoms';
+import { StreamingCursor, Timestamp } from '../../atoms';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import type { ClawThinkingEntity } from '@/types';
 import './ThinkingCard.css';
@@ -19,6 +19,7 @@ export function ThinkingCard({ payload, defaultCollapsed = false }: ThinkingCard
       <div className="thinking-card__header" onClick={() => setCollapsed((c) => !c)} aria-expanded={!collapsed}>
         <span className="thinking-card__arrow">{collapsed ? '▶' : '▼'}</span>
         <span>Thinking</span>
+        {payload.createdAtMs ? <Timestamp ms={payload.createdAtMs} format="datetime" /> : null}
         {isStreaming && <StreamingCursor />}
       </div>
       {!collapsed && (

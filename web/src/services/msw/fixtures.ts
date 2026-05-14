@@ -70,6 +70,8 @@ export const fixtures = {
     text: 'I need to inspect the database schema first. Let me check the available tables and their foreign key relationships before making recommendations.',
     streaming: false,
     parentMessageId: '',
+    createdAtMs: Date.now() - 2500,
+    updatedAtMs: Date.now() - 1000,
   } satisfies ClawThinkingEntity,
 
   toolExecution: {

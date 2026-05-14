@@ -65,6 +65,8 @@ export interface ClawThinkingEntity {
   text: string;
   streaming: boolean;
   parentMessageId: string;
+  createdAtMs: number;
+  updatedAtMs: number;
 }
 
 export interface ClawRawFrameEntity {
