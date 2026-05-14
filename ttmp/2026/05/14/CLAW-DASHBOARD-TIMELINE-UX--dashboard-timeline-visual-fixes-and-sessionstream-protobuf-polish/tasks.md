@@ -15,6 +15,6 @@
 - [x] Phase 11: Validate with the real `inventory-reorder-v1-20260514T194913.819471434` RPC run or an equivalent replay fixture.
 - [x] Phase 12: Show timeline entity IDs, ordinals, and tool call IDs in the UI.
 - [x] Phase 13: Redesign ToolCard around command preview, arguments, result text, raw JSON, and metadata sections.
-- [ ] Phase 14: Add frontend stream debug recording and downloadable frontend event exports.
+- [x] Phase 14: Add frontend stream debug recording and downloadable frontend event exports.
 - [ ] Phase 15: Add backend dashboard exports for timeline JSON/YAML, session JSONL, runtime/RPC events, SQLite artifacts, and full ZIP bundles.
 - [ ] Phase 16: Add export menu UI and validate with inventory reorder run.

@@ -1297,3 +1297,95 @@ The parser currently recognizes:
 plain text
 arbitrary JSON
 ```
+
+## Step 16: Add frontend stream debug recording and JSON download
+
+This step added the frontend half of end-to-end observability. The dashboard can now record WebSocket lifecycle events, raw WebSocket messages, parsed server frames, snapshots, and UI event entity mappings into an in-memory debug log that is gated by a developer toggle.
+
+The implementation mirrors the CoinVault/web-chat pattern but uses Claw-specific names and export schema. It does not put raw traffic in Redux; Redux still holds app state and a small visible debug summary. The full stream recorder lives outside Redux, is opt-in, and can be downloaded as JSON for bug reports.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 14)
+
+**Assistant interpretation:** Implement Phase 14 from the ticket: frontend stream debug recording and downloadable frontend event exports.
+
+**Inferred user intent:** The user wants debugging evidence from the browser, not just backend snapshots, so UI mapping bugs can be diagnosed after the fact.
+
+**Commit (code):** `dbe8939` — "Record frontend stream debug events"
+
+### What I did
+
+- Added `web/src/ws/streamDebug.ts` with:
+  - opt-in localStorage/memory toggle;
+  - bounded in-memory debug entries;
+  - lifecycle/raw/parsed/snapshot/UI-event record helpers;
+  - `frontendDebugExport()`;
+  - `downloadFrontendDebugJSON()`;
+  - `window.__clawStreamDebug` console hook.
+- Added `web/src/ws/streamDebug.test.ts`.
+- Wired `wsManager.ts` to record:
+  - connect/open/close/error lifecycle;
+  - raw WebSocket messages;
+  - parsed debug frames;
+  - snapshot entity mappings;
+  - UI event entity mappings.
+- Added developer controls in `DashboardShell`:
+  - enable/disable frontend stream recording;
+  - download frontend events JSON;
+  - clear frontend events.
+- Ran:
+  - `cd web && pnpm typecheck`
+  - `cd web && pnpm test -- streamDebug`
+
+### Why
+
+- The user explicitly asked to allow downloading/tracking events in the frontend.
+- Browser-side recording is necessary to debug decode/mapping/rendering drift that backend exports cannot see.
+
+### What worked
+
+- Typecheck passed.
+- Stream debug tests passed.
+- Existing WebSocket mapping/protobuf tests also ran and passed under the filtered Vitest invocation.
+
+### What didn't work
+
+- The visible event count updates when the user toggles/downloads/clears, not continuously as frames arrive. This is acceptable for the first implementation but can be improved with a subscription mechanism later.
+
+### What I learned
+
+- Claw already had small `debugEvents` in Redux for the debug pane, but that is intentionally truncated and unsuitable as a full evidence export. A separate opt-in recorder is the right boundary.
+
+### What was tricky to build
+
+- The recorder must work in tests where `window.localStorage` may not exist, while still using localStorage in the browser so the toggle survives refreshes. The implementation uses a memory fallback and guards browser-only APIs.
+
+### What warrants a second pair of eyes
+
+- Review whether raw WebSocket payload capture should have a stricter maximum byte cap per frame.
+- Review whether frontend stream recording controls belong in the main timeline controls temporarily or should move into a dedicated export menu after Phase 16.
+
+### What should be done in the future
+
+- Add backend upload to build a reconciliation SQLite from frontend records.
+- Include frontend debug JSON/SQLite in the full run ZIP.
+
+### Code review instructions
+
+- Start with `web/src/ws/streamDebug.ts`.
+- Then inspect the `wsManager.ts` record call sites.
+- Validate with `cd web && pnpm typecheck && pnpm test -- streamDebug`.
+
+### Technical details
+
+The frontend JSON export schema starts with:
+
+```json
+{
+  "schemaVersion": "claw.frontendDebug.v1",
+  "runId": "...",
+  "exportedAt": "...",
+  "entries": []
+}
+```

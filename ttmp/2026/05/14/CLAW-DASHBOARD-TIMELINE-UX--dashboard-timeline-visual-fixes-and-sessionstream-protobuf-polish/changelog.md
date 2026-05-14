@@ -111,3 +111,14 @@ Phase 13: Redesigned ToolCard around command preview, call IDs, structured argum
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/molecules/ToolCard/toolParsing.test.ts — Parser coverage for bash args and result shapes
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/molecules/ToolCard/toolParsing.ts — Structured tool argument/result parser
 
+
+## 2026-05-14
+
+Phase 14: Added opt-in frontend stream debug recording and JSON download controls (commit dbe8939).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/organisms/DashboardShell/DashboardShell.tsx — Developer controls for stream recording and JSON download
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/ws/streamDebug.ts — Frontend stream recorder and JSON export
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/ws/wsManager.ts — Records lifecycle
+
