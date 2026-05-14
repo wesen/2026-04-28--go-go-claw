@@ -100,3 +100,14 @@ Phase 12: Added developer toggle for timeline entity IDs, ordinals, run IDs, and
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/organisms/Timeline/Timeline.tsx — Renders entity metadata strips
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/store/dashboardSlice.ts — Stores showEntityIds debug toggle
 
+
+## 2026-05-14
+
+Phase 13: Redesigned ToolCard around command preview, call IDs, structured argument/result sections, and tested tool result parsing (commit ad2a161).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/molecules/ToolCard/ToolCard.tsx — Prominent tool call/result layout
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/molecules/ToolCard/toolParsing.test.ts — Parser coverage for bash args and result shapes
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/molecules/ToolCard/toolParsing.ts — Structured tool argument/result parser
+

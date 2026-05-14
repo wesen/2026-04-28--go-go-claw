@@ -1204,3 +1204,96 @@ entity.lastOrdinal
 entity.payload.runId
 entity.payload.toolCallId
 ```
+
+## Step 15: Redesign ToolCard around command preview and structured results
+
+This step addressed the user's main complaint: tool calls technically existed, but the UI did not make them legible as tool calls. The card now says `Tool call`, shows the tool name and call ID, pulls bash command previews out of JSON arguments, summarizes result type/line count/byte count, and separates result text from raw result JSON.
+
+The implementation also moved parsing out of the React component into a small tested parser module. That keeps the UI readable and gives us a place to keep improving result detection for MCP content arrays, process-style stdout/stderr/exit-code payloads, JSON payloads, and plain text.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 14)
+
+**Assistant interpretation:** Continue implementing the phases one by one; Phase 13 is the ToolCard redesign described by the new guide.
+
+**Inferred user intent:** The user wants tool calls/results to be understandable without opening raw frames or reading ambiguous code blocks.
+
+**Commit (code):** `ad2a161` — "Clarify tool call result rendering"
+
+### What I did
+
+- Rewrote `ToolCard.tsx` to render:
+  - a stronger `Tool call` header;
+  - tool name and status pill;
+  - command/argument summary;
+  - `call_id`;
+  - start/end timestamps and duration;
+  - summary metrics for argument capture, result type, line count, byte count, and exit code;
+  - command preview for bash-style calls;
+  - collapsible `Arguments JSON`;
+  - `Result text` and optional `stdout`/`stderr` sections;
+  - collapsible `Raw result JSON` when the parsed result differs from display text.
+- Added `toolParsing.ts` with:
+  - `parseToolArguments`;
+  - `parseToolResult`;
+  - MCP content-array detection;
+  - process-result stdout/stderr/exit-code detection;
+  - JSON/plain-text fallback behavior.
+- Added `toolParsing.test.ts` for the parser behavior.
+- Reworked `ToolCard.css` for a more prominent macOS1-style card.
+- Ran:
+  - `cd web && pnpm typecheck`
+  - `cd web && pnpm test -- ToolCard`
+
+### Why
+
+- The previous card showed `Result` but did not teach the reader what tool call produced it.
+- Tool output should be monospace/structured, while raw JSON should be available but not the primary reading path.
+
+### What worked
+
+- Typecheck passed.
+- ToolCard/parser tests passed after fixing the invalid JSON test fixture.
+
+### What didn't work
+
+- The first parser test used a manually escaped JSON string that was invalid. The failure was:
+  - `expected undefined to be 'sqlite3 /data/input.db ".schema"'`
+- I fixed it by constructing the test input with `JSON.stringify(...)` instead of hand-escaping nested quotes.
+
+### What I learned
+
+- Tool call readability depends on the argument parser as much as the result parser. Showing the command preview in the header changes the card from “random result block” into “this command produced this output.”
+
+### What was tricky to build
+
+- MCP content-array results and process stdout/stderr results are different shapes, but both should produce a simple default `Result text` for readers. The parser returns a view model so the UI can render the same card structure across shapes.
+
+### What warrants a second pair of eyes
+
+- Review whether the parser should recognize more pi-specific fields beyond `content`, `stdout`, `stderr`, and `exit_code`.
+- Review if the summary grid is too visually dense for very narrow screens.
+
+### What should be done in the future
+
+- Add table detection for ASCII/pipe/CSV output.
+- Add copy buttons per command/result section.
+- Add a full-width output viewer for large SQL results.
+
+### Code review instructions
+
+- Start with `web/src/components/molecules/ToolCard/toolParsing.ts` and tests.
+- Then review `ToolCard.tsx` for the resulting view model rendering.
+- Validate with `cd web && pnpm typecheck && pnpm test -- ToolCard`.
+
+### Technical details
+
+The parser currently recognizes:
+
+```ts
+{ content: [{ type: 'text', text: '...' }] }
+{ stdout: '...', stderr: '...', exit_code: 0 }
+plain text
+arbitrary JSON
+```
