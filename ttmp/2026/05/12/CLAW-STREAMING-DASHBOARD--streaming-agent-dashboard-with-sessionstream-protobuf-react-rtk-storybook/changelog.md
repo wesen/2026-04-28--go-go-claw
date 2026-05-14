@@ -179,3 +179,13 @@ Step 19: Made RPC mode the default dashboard run mode and tightened RPC frame ma
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/frame_mapper.go — RPC frame mapping
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/runtime/runtime.go — RPC default
 
+
+## 2026-05-14
+
+Step 20: Hardened preset prompts with a mandatory output schema contract that allows scratch tables but forbids modifying required result tables (commit 8c9f448).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/preview.go — Prompt contract generation
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/presets/preview_test.go — Prompt contract tests
+

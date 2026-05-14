@@ -31,6 +31,10 @@ RelatedFiles:
       Note: Projects ClawProcessOutput into per-source message upserts (commit 5bf2314)
     - Path: internal/dashboard/ws_proto.go
       Note: Adds WebSocket subscribe/publish trace logs (commit 5bf2314)
+    - Path: internal/presets/preview.go
+      Note: Appends mandatory output schema contract to rendered preset prompts (commit 8c9f448)
+    - Path: internal/presets/preview_test.go
+      Note: Verifies prompt hardening contract text and schema details (commit 8c9f448)
     - Path: internal/runtime/runtime.go
       Note: Defines rpc as the default pi execution mode (commit e8eaf91)
     - Path: scripts/devctl-plugin.py
@@ -51,6 +55,7 @@ LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 
 
