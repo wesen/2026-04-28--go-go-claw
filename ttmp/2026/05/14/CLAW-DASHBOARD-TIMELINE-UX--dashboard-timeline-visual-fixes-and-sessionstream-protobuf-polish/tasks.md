@@ -13,7 +13,7 @@
 - [x] Phase 9: Fix dashboard layout so the debug/sidebar panes do not overlap the main timeline and the timeline shrinks to available width.
 - [x] Phase 10: Add Storybook fixtures and UI tests for interleaved thinking/tool/message order and long code blocks.
 - [x] Phase 11: Validate with the real `inventory-reorder-v1-20260514T194913.819471434` RPC run or an equivalent replay fixture.
-- [ ] Phase 12: Show timeline entity IDs, ordinals, and tool call IDs in the UI.
+- [x] Phase 12: Show timeline entity IDs, ordinals, and tool call IDs in the UI.
 - [ ] Phase 13: Redesign ToolCard around command preview, arguments, result text, raw JSON, and metadata sections.
 - [ ] Phase 14: Add frontend stream debug recording and downloadable frontend event exports.
 - [ ] Phase 15: Add backend dashboard exports for timeline JSON/YAML, session JSONL, runtime/RPC events, SQLite artifacts, and full ZIP bundles.

@@ -1121,3 +1121,86 @@ GET /api/dashboard/sessions/{id}/export/artifact/{name}
 GET /api/dashboard/sessions/{id}/export/bundle.zip
 POST /api/dashboard/sessions/{id}/debug/frontend/upload
 ```
+
+## Step 14: Show timeline entity IDs, ordinals, and correlation IDs
+
+This step implemented the first debuggability phase from the new guide. The timeline can now expose the wrapper metadata that was already present in Redux but hidden from the UI: entity kind, entity ID, sessionstream ordinal range, run ID, message/thinking/frame IDs, and tool call ID.
+
+The key design choice was to render metadata at the timeline wrapper level rather than bolting it into every card payload. The wrapper owns `kind`, `id`, `firstOrdinal`, and `lastOrdinal`, so it is the correct place to render traceability metadata consistently across messages, thinking blocks, tool calls, bash executions, and raw frames.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Ok, add tasks and phases to the ticket, then implement them one by one, keeping a detailed diary, and committing at appropriate times"
+
+**Assistant interpretation:** Continue from the debug/export design guide, make the ticket tasks actionable, then implement each phase with focused commits and diary updates.
+
+**Inferred user intent:** The user wants the design guide turned into production changes incrementally while preserving reviewable documentation and git history.
+
+**Commit (code):** `835aaa9` — "Show timeline entity debug identifiers"
+
+### What I did
+
+- Added `showEntityIds` to the dashboard Redux state.
+- Added a `toggleEntityIds` reducer/action.
+- Wired `showEntityIds` through `App.tsx` into `DashboardShell` and `Timeline`.
+- Added a developer toggle labeled `Developer: show timeline entity IDs` next to the raw-frame toggle.
+- Updated `Timeline.tsx` to render a metadata strip under each visible timeline card when enabled.
+- The metadata strip shows:
+  - `kind/id`;
+  - ordinal range;
+  - run ID;
+  - tool call ID for tool cards;
+  - message/thinking/frame IDs where available.
+- Added a `Copy ID` button that copies the combined debug label.
+- Ran `cd web && pnpm typecheck`.
+
+### Why
+
+- The user specifically asked for timeline entity IDs to make debugging easier.
+- The current UI made it impossible to point to a specific broken card without a screenshot.
+
+### What worked
+
+- TypeScript typecheck passed.
+- The change was frontend-only and did not require protobuf or backend changes because the wrapper metadata was already available.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- Passing only card payloads hides exactly the metadata needed for observability. The timeline wrapper has to remain visible in the component model even when the visual card primarily renders payload content.
+
+### What was tricky to build
+
+- The implementation had to keep normal users out of developer noise while still making IDs easy to reveal. A global developer toggle is a reasonable first step; a future iteration can add hover-only or per-card debug disclosures.
+
+### What warrants a second pair of eyes
+
+- Review whether `showEntityIds` should persist in localStorage like the planned frontend stream debug toggle.
+- Review if `Copy ID` should copy only the stable entity identifier or the full debug label.
+
+### What should be done in the future
+
+- Add entity ID display to Storybook fixtures.
+- Add deeplinks/anchors for timeline entities once routing or URL state exists.
+
+### Code review instructions
+
+- Start with `web/src/components/organisms/Timeline/Timeline.tsx` and `Timeline.css`.
+- Then review Redux wiring in `web/src/store/dashboardSlice.ts`, `web/src/App.tsx`, and `DashboardShell.tsx`.
+- Validate with `cd web && pnpm typecheck`.
+
+### Technical details
+
+The metadata strip is intentionally derived from `TimelineEntity`, not protobuf payloads alone:
+
+```ts
+entity.kind
+entity.id
+entity.firstOrdinal
+entity.lastOrdinal
+entity.payload.runId
+entity.payload.toolCallId
+```

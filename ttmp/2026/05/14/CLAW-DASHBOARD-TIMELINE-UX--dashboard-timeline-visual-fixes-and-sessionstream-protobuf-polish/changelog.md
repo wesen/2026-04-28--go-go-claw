@@ -89,3 +89,14 @@ Uploaded timeline debuggability/export guide to reMarkable at /ai/2026/05/14/CLA
 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX--dashboard-timeline-visual-fixes-and-sessionstream-protobuf-polish/design/03-timeline-debuggability-and-export-implementation-guide.md — Uploaded to reMarkable
 
+
+## 2026-05-14
+
+Phase 12: Added developer toggle for timeline entity IDs, ordinals, run IDs, and tool call IDs (commit 835aaa9).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/organisms/DashboardShell/DashboardShell.tsx — Exposes developer entity ID toggle
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/organisms/Timeline/Timeline.tsx — Renders entity metadata strips
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/store/dashboardSlice.ts — Stores showEntityIds debug toggle
+
