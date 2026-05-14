@@ -70,3 +70,22 @@ Completed remaining timeline UX tasks: thinking timestamps, Storybook fixtures, 
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/molecules/ThinkingCard/ThinkingCard.tsx — Renders thinking timestamp and markdown
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/organisms/Timeline/Timeline.stories.tsx — Interleaved timeline Storybook fixture
 
+
+## 2026-05-14
+
+Added design guide for timeline debuggability/export pass, including entity IDs, ToolCard redesign, frontend stream recording, backend artifact exports, and full debug ZIP bundles.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX--dashboard-timeline-visual-fixes-and-sessionstream-protobuf-polish/design/03-timeline-debuggability-and-export-implementation-guide.md — New intern-facing implementation guide
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX--dashboard-timeline-visual-fixes-and-sessionstream-protobuf-polish/tasks.md — Added follow-up implementation phases 12-16
+
+
+## 2026-05-14
+
+Uploaded timeline debuggability/export guide to reMarkable at /ai/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX/CLAW_Timeline_Debug_Export_Guide.pdf.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX--dashboard-timeline-visual-fixes-and-sessionstream-protobuf-polish/design/03-timeline-debuggability-and-export-implementation-guide.md — Uploaded to reMarkable
+

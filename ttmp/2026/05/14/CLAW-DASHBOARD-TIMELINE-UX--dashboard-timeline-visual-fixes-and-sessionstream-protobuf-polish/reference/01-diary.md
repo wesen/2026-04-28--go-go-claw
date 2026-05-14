@@ -1036,3 +1036,88 @@ cd web && pnpm typecheck
 cd web && pnpm test -- src/ws
 cd web && pnpm build
 ```
+
+## Step 13: Design timeline debuggability and export observability pass
+
+The latest browser review showed that the timeline is improved but still not understandable enough: tool calls are visually too subtle, tool results do not clearly explain what command produced them, and weird formatting makes it hard to distinguish agent prose from tool stdout. Rather than patching one card in isolation, I wrote a new intern-facing implementation guide for the next pass: visible entity IDs, stronger tool call/result pairing, frontend stream recording, backend artifact exports, and full debug ZIP bundles.
+
+This step intentionally produced design/documentation rather than production code. The goal was to turn the user’s screenshot feedback into a clear technical plan with file references, API shapes, data contracts, implementation order, tests, and CoinVault/web-chat observability references.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Ok so it's still not great, it's better but not perfect. For example, I don't really understand the tool results / don't see to have tool calls. /tmp/pi-clipboard-115c4a9a-8c37-4667-b3b7-f639d9184a62.png 
+
+There's also some weird formatting: /tmp/pi-clipboard-6f8965f8-91a9-4d2b-9b0d-5698a649f338.png
+
+
+Maybe it would be useful to show timeline entity ids, and also a download button to get a yaml/json export of the timeline, but also of the session jsonl, and also whatever else we have in the sqlite / the sqlite dbs themselves too. And also a ZIP with everything, that way we can debug things. Also allow downloading / tracking events in the frontend. I think we have full end to end observability / debugging in coinvault / web-chat. so maybe there is something to be found there.
+
+Create a new design / implementation guide in the ticket.
+
+Create  a detailed analysis / design / implementation guide that is for a new intern, explaining all the parts of the system needed to understand what it is, with prose paragraphs and bullet point sand pseudocode and diagrams and api references and file references. It should be very clear and technical. Store in the ticket and the nupload to remarkable."
+
+**Assistant interpretation:** Analyze the screenshot feedback, compare Claw’s current timeline/debug path with CoinVault/web-chat observability, and create a detailed implementation guide in the existing docmgr ticket, then upload it to reMarkable.
+
+**Inferred user intent:** The user wants the next implementation pass scoped clearly before more coding: better tool-call readability and a complete debug/export evidence path for future troubleshooting.
+
+### What I did
+
+- Created `design/03-timeline-debuggability-and-export-implementation-guide.md` in the `CLAW-DASHBOARD-TIMELINE-UX` ticket.
+- Analyzed the two supplied screenshots with a vision model and folded the findings into the guide.
+- Reviewed current Claw files for tool rendering, timeline switching, WebSocket debug frames, dashboard API, dashboard service, and projection/mapping.
+- Reviewed CoinVault/web-chat reference files for export actions, stream debug recording, debug routes, and reconciliation SQLite patterns.
+- Added new unchecked implementation tasks for entity IDs, ToolCard redesign, frontend stream debug, backend exports, and export menu validation.
+- Related the new design document to the most important Claw and CoinVault files.
+
+### Why
+
+- The remaining issue is not just formatting; it is missing observability and traceability from visible UI card to raw event evidence.
+- CoinVault/web-chat already solved several adjacent problems, so the Claw guide should reuse those proven patterns without importing chat-specific concepts.
+
+### What worked
+
+- The guide now gives an intern a clear map of the system and a commit-by-commit implementation sequence.
+- The design includes concrete API routes, ZIP layout, frontend recorder pseudocode, backend export pseudocode, security constraints, and tests.
+
+### What didn't work
+
+- N/A for implementation, because this step was documentation-only.
+
+### What I learned
+
+- Claw currently has small Redux debug-frame summaries, while CoinVault has a richer in-memory frontend stream recorder plus backend debug/reconcile export routes.
+- Passing only `payload` into timeline cards hides the wrapper metadata (`kind`, `id`, `firstOrdinal`, `lastOrdinal`) that the UI now needs for debugging.
+
+### What was tricky to build
+
+- The guide had to separate three related but distinct concerns: readable tool result UX, stable timeline/entity identity, and downloadable debug evidence. Treating them as one observability design keeps the implementation coherent.
+
+### What warrants a second pair of eyes
+
+- Review the proposed backend export route names and artifact enum before implementation.
+- Review whether YAML export should add a dependency or be deferred behind JSON/JSONL.
+- Review safe artifact resolution from run entity paths to avoid path traversal.
+
+### What should be done in the future
+
+- Implement the newly added Phase 12–16 tasks in focused commits.
+- Add browser smoke tests or Playwright assertions around downloaded artifacts once the export API exists.
+
+### Code review instructions
+
+- Start with `design/03-timeline-debuggability-and-export-implementation-guide.md`.
+- Cross-check the CoinVault references listed in the guide before implementing the frontend stream recorder or backend debug SQLite.
+- Validate docs with `docmgr doctor --ticket CLAW-DASHBOARD-TIMELINE-UX --stale-after 30`.
+
+### Technical details
+
+The new guide proposes these endpoint families:
+
+```text
+GET /api/dashboard/sessions/{id}/export/timeline?format=json|yaml&download=true
+GET /api/dashboard/sessions/{id}/export/session-jsonl
+GET /api/dashboard/sessions/{id}/export/rpc-events?format=json|jsonl|sqlite
+GET /api/dashboard/sessions/{id}/export/artifact/{name}
+GET /api/dashboard/sessions/{id}/export/bundle.zip
+POST /api/dashboard/sessions/{id}/debug/frontend/upload
+```
