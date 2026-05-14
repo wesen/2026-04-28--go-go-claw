@@ -19,12 +19,20 @@ RelatedFiles:
       Note: |-
         Serve command initializes dashboard service (commit 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2)
         Glazed serve command flags and dashboard DB/DSN wiring (commit a09e8265ee38b16de9a000dd9f9eae4c20640a5b)
+    - Path: internal/dashboard/commands.go
+      Note: Normalizes empty dashboard start commands to the default rpc mode (commit e8eaf91)
+    - Path: internal/dashboard/frame_mapper.go
+      Note: Maps pi RPC message/tool frames with stable IDs and accumulated partials (commit e8eaf91)
+    - Path: internal/dashboard/frame_mapper_test.go
+      Note: Tests RPC message identity
     - Path: internal/dashboard/observer.go
       Note: Adds runtime observer trace logs for smoke debugging (commit 5bf2314)
     - Path: internal/dashboard/projector.go
       Note: Projects ClawProcessOutput into per-source message upserts (commit 5bf2314)
     - Path: internal/dashboard/ws_proto.go
       Note: Adds WebSocket subscribe/publish trace logs (commit 5bf2314)
+    - Path: internal/runtime/runtime.go
+      Note: Defines rpc as the default pi execution mode (commit e8eaf91)
     - Path: scripts/devctl-plugin.py
       Note: devctl profile-aware plugin (commit 324f50a)
     - Path: ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/design/02-frontend-designer-handoff.md
@@ -43,6 +51,7 @@ LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 
 

@@ -169,3 +169,13 @@ Step 18: Full-stack smoke test showed print-mode process output was not projecte
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/projector.go — Process output projection
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/types/presets.ts — Preset default unwrapping
 
+
+## 2026-05-14
+
+Step 19: Made RPC mode the default dashboard run mode and tightened RPC frame mapping after real preset smoke validation (commit e8eaf91).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/frame_mapper.go — RPC frame mapping
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/runtime/runtime.go — RPC default
+
