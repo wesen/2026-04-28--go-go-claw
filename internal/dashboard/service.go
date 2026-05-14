@@ -9,7 +9,6 @@ import (
 	"github.com/go-go-golems/claw-agent-runtime/internal/runtime"
 	sessionstream "github.com/go-go-golems/sessionstream/pkg/sessionstream"
 	storesqlite "github.com/go-go-golems/sessionstream/pkg/sessionstream/hydration/sqlite"
-	wstransport "github.com/go-go-golems/sessionstream/pkg/sessionstream/transport/ws"
 )
 
 // Service owns the backend dashboard streaming substrate: protobuf schemas,
@@ -20,7 +19,7 @@ type Service struct {
 	reg     *sessionstream.SchemaRegistry
 	store   sessionstream.HydrationStore
 	closers []func() error
-	ws      *wstransport.Server
+	ws      *protoWSServer
 	hub     *sessionstream.Hub
 	obs     *runtimeObserver
 
@@ -111,7 +110,7 @@ func NewService(opts ...Option) (*Service, error) {
 		s.closers = append(s.closers, store.Close)
 	}
 
-	ws, err := wstransport.NewServer(snapshotProvider{store: s.store})
+	ws, err := newProtoWSServer(snapshotProvider{store: s.store})
 	if err != nil {
 		_ = s.Close()
 		return nil, err

@@ -32,35 +32,37 @@ func TestDashboardWebSocketSubscribeSnapshotAndPing(t *testing.T) {
 
 	_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 	hello := readWSFrame(t, conn)
-	require.Equal(t, "hello", hello["type"])
-	require.NotEmpty(t, hello["connectionId"])
+	helloPayload := oneofFrame(t, hello, "hello")
+	require.NotEmpty(t, helloPayload["connectionId"])
 
 	require.NoError(t, conn.WriteJSON(map[string]any{
-		"type":         "subscribe",
-		"sessionId":    "ws-smoke-run",
-		"sinceOrdinal": "0",
+		"subscribe": map[string]any{
+			"sessionId":            "ws-smoke-run",
+			"sinceSnapshotOrdinal": "0",
+		},
 	}))
 
 	first := readWSFrame(t, conn)
 	second := readWSFrame(t, conn)
 	frames := map[string]map[string]any{
-		frameType(first):  first,
-		frameType(second): second,
+		oneofCase(first):  oneofPayload(first),
+		oneofCase(second): oneofPayload(second),
 	}
 
 	snapshot := frames["snapshot"]
 	require.NotNil(t, snapshot, "expected snapshot frame in %#v / %#v", first, second)
 	require.Equal(t, "ws-smoke-run", snapshot["sessionId"])
-	require.Equal(t, "0", snapshot["ordinal"])
+	require.Equal(t, "0", snapshot["snapshotOrdinal"])
 
 	subscribed := frames["subscribed"]
 	require.NotNil(t, subscribed, "expected subscribed frame in %#v / %#v", first, second)
 	require.Equal(t, "ws-smoke-run", subscribed["sessionId"])
-	require.Equal(t, "0", subscribed["sinceOrdinal"])
+	require.Equal(t, "0", subscribed["sinceSnapshotOrdinal"])
 
-	require.NoError(t, conn.WriteJSON(map[string]any{"type": "ping"}))
+	require.NoError(t, conn.WriteJSON(map[string]any{"ping": map[string]any{"nonce": "n1"}}))
 	pong := readWSFrame(t, conn)
-	require.Equal(t, "pong", pong["type"])
+	pongPayload := oneofFrame(t, pong, "pong")
+	require.Equal(t, "n1", pongPayload["nonce"])
 }
 
 func readWSFrame(t *testing.T, conn *websocket.Conn) map[string]any {
@@ -72,7 +74,22 @@ func readWSFrame(t *testing.T, conn *websocket.Conn) map[string]any {
 	return frame
 }
 
-func frameType(frame map[string]any) string {
-	typ, _ := frame["type"].(string)
-	return typ
+func oneofFrame(t *testing.T, frame map[string]any, name string) map[string]any {
+	t.Helper()
+	require.Equal(t, name, oneofCase(frame), "frame: %#v", frame)
+	return oneofPayload(frame)
+}
+
+func oneofCase(frame map[string]any) string {
+	for _, name := range []string{"hello", "snapshot", "subscribed", "unsubscribed", "uiEvent", "error", "ping", "pong"} {
+		if _, ok := frame[name]; ok {
+			return name
+		}
+	}
+	return ""
+}
+
+func oneofPayload(frame map[string]any) map[string]any {
+	payload, _ := frame[oneofCase(frame)].(map[string]any)
+	return payload
 }
