@@ -38,6 +38,7 @@ function DashboardApp() {
   const orderByKind = useAppSelector((s) => s.dashboard.orderByKind);
   const selectedRunId = useAppSelector((s) => s.dashboard.selectedRunId);
   const showRawFrames = useAppSelector((s) => s.dashboard.showRawFrames);
+  const showEntityIds = useAppSelector((s) => s.dashboard.showEntityIds);
   const wsStatus = useAppSelector((s) => s.dashboard.wsStatus);
   const debugEvents = useAppSelector((s) => s.dashboard.debugEvents);
   const wsRef = useRef(false);
@@ -107,6 +108,10 @@ function DashboardApp() {
     dispatch(dashboardSlice.actions.toggleRawFrames());
   }, [dispatch]);
 
+  const handleToggleEntityIds = useCallback(() => {
+    dispatch(dashboardSlice.actions.toggleEntityIds());
+  }, [dispatch]);
+
   const handlePreviewPreset = useCallback(
     async (presetId: string, parameters: Record<string, unknown>): Promise<PresetPreviewResponse | null> => {
       try {
@@ -146,6 +151,7 @@ function DashboardApp() {
         timelineEntities={timelineEntities}
         wsStatus={wsStatus}
         showRawFrames={showRawFrames}
+        showEntityIds={showEntityIds}
         presets={presets}
         presetsLoading={presetsLoading}
         onSelectRun={handleSelectRun}
@@ -153,6 +159,7 @@ function DashboardApp() {
         onPreviewPreset={handlePreviewPreset}
         onStartPresetRun={handleStartPresetRun}
         onToggleRawFrames={handleToggleRawFrames}
+        onToggleEntityIds={handleToggleEntityIds}
       />
       {debugOpen && (
         <DebugPane events={debugEvents} />

@@ -18,6 +18,8 @@ export type DashboardState = {
   connectionId: string | null;
   /** Show raw frames in the timeline */
   showRawFrames: boolean;
+  /** Show entity ids, tool call ids, and ordinal ranges in timeline cards */
+  showEntityIds: boolean;
   /** Debug event log (development only) */
   debugEvents: { name: string; ordinal: number; payload: string }[];
 };
@@ -38,6 +40,7 @@ const initialState: DashboardState = {
   lastOrdinal: 0,
   connectionId: null,
   showRawFrames: false,
+  showEntityIds: false,
   debugEvents: [],
 };
 
@@ -107,6 +110,10 @@ export const dashboardSlice = createSlice({
       state.showRawFrames = !state.showRawFrames;
     },
 
+    toggleEntityIds(state) {
+      state.showEntityIds = !state.showEntityIds;
+    },
+
     pushDebugEvent(state, action: PayloadAction<{ name: string; ordinal: number; payload: string }>) {
       state.debugEvents.push(action.payload);
       // Keep bounded
@@ -139,6 +146,7 @@ export const {
   setLastOrdinal,
   selectRun,
   toggleRawFrames,
+  toggleEntityIds,
   clearSession,
   pushDebugEvent,
 } = dashboardSlice.actions;

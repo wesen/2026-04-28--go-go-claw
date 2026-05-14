@@ -23,6 +23,7 @@ export interface DashboardShellProps {
   timelineEntities: TimelineEntity[];
   wsStatus: 'disconnected' | 'connecting' | 'connected' | 'hydrated' | 'error' | 'closed';
   showRawFrames: boolean;
+  showEntityIds: boolean;
   presets: PresetSummary[];
   presetsLoading?: boolean;
   onSelectRun: (runId: string) => void;
@@ -30,6 +31,7 @@ export interface DashboardShellProps {
   onPreviewPreset?: (presetId: string, parameters: Record<string, unknown>) => Promise<PresetPreviewResponse | null>;
   onStartPresetRun?: (presetId: string, parameters: Record<string, unknown>) => Promise<void>;
   onToggleRawFrames: () => void;
+  onToggleEntityIds: () => void;
 }
 
 export function DashboardShell({
@@ -39,6 +41,7 @@ export function DashboardShell({
   timelineEntities,
   wsStatus,
   showRawFrames,
+  showEntityIds,
   presets,
   presetsLoading = false,
   onSelectRun,
@@ -46,6 +49,7 @@ export function DashboardShell({
   onPreviewPreset,
   onStartPresetRun,
   onToggleRawFrames,
+  onToggleEntityIds,
 }: DashboardShellProps) {
   // ─── Preset launcher state ──────────────────────────────────────────
   const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null);
@@ -178,15 +182,25 @@ export function DashboardShell({
         {selectedRun ? (
           <>
             <RunHeader run={selectedRun} />
-            <Timeline entities={timelineEntities} showRawFrames={showRawFrames} />
-            <button
-              type="button"
-              data-part="btn"
-              onClick={onToggleRawFrames}
-              className="dashboard-shell__toggle-raw"
-            >
-              {showRawFrames ? 'Hide unmapped RPC frames' : 'Developer: show unmapped RPC frames'}
-            </button>
+            <Timeline entities={timelineEntities} showRawFrames={showRawFrames} showEntityIds={showEntityIds} />
+            <div className="dashboard-shell__timeline-controls" aria-label="Timeline developer controls">
+              <button
+                type="button"
+                data-part="btn"
+                onClick={onToggleEntityIds}
+                className="dashboard-shell__toggle-raw"
+              >
+                {showEntityIds ? 'Hide timeline entity IDs' : 'Developer: show timeline entity IDs'}
+              </button>
+              <button
+                type="button"
+                data-part="btn"
+                onClick={onToggleRawFrames}
+                className="dashboard-shell__toggle-raw"
+              >
+                {showRawFrames ? 'Hide unmapped RPC frames' : 'Developer: show unmapped RPC frames'}
+              </button>
+            </div>
           </>
         ) : showPresetForm ? (
           <div className="dashboard-shell__preset-form">
