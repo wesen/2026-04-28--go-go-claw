@@ -14,14 +14,24 @@ Owners: []
 RelatedFiles:
     - Path: ../../../../../../../../../../code/gec/2026-03-16--gec-rag/web/src/ws/protobuf.ts
       Note: GEC reference implementation for generated sessionstream frame decoding and Any payload registry
+    - Path: docs/generated-artifacts.md
+      Note: Generated artifact policy for dashboard and sessionstream protobuf bindings
     - Path: internal/dashboard/schema.go
       Note: Backend schema registration already maps dashboard events
     - Path: internal/dashboard/service.go
       Note: Dashboard service wires schema registry
+    - Path: internal/dashboard/ws_proto.go
+      Note: Implemented hard-cut protobuf JSON WebSocket fanout adapter for dashboard
     - Path: proto/claw/dashboard/v1/dashboard.proto
       Note: Source of truth for dashboard WebSocket payload schemas
     - Path: web/src/types/dashboard.ts
       Note: Current hand-written dashboard wire/store types to split into generated wire types and store-level view types
+    - Path: web/src/ws/protobuf.ts
+      Note: Generated sessionstream ClientFrame/ServerFrame frontend codec
+    - Path: web/src/ws/snapshotMapping.ts
+      Note: Generated Any snapshot payload mapper
+    - Path: web/src/ws/uiEventMapping.ts
+      Note: Generated Any UI event payload mapper
     - Path: web/src/ws/wsManager.ts
       Note: Current frontend WebSocket manager to migrate from legacy frame.type parsing to generated ServerFrame handling
 ExternalSources: []
@@ -30,6 +40,7 @@ LastUpdated: 2026-05-13T18:34:58.072995797-04:00
 WhatFor: Use when implementing a protobuf-backed dashboard WebSocket transport and frontend decoder.
 WhenToUse: Before replacing the current hand-written dashboard WebSocket TypeScript types with generated sessionstream and claw.dashboard.v1 schemas.
 ---
+
 
 
 # Dashboard WebSocket Protobuf Transport Implementation Guide
