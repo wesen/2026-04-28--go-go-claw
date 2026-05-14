@@ -230,3 +230,185 @@ remarquee upload bundle \
   --toc-depth 2 \
   --non-interactive
 ```
+
+## Step 3: Add a ruthless sessionstream cleanup guide
+
+After the user clarified that sessionstream has been updated and should remain a general-purpose library usable by Claw, Pinocchio web-chat, and CoinVault, I added a second design document focused on cleanup. This document treats Claw's `internal/dashboard/ws_proto.go` as a temporary duplicate that should now be removed in favor of `sessionstream/pkg/sessionstream/transport/ws.Server`.
+
+The guide is intentionally not a compatibility plan. It identifies the local WebSocket adapter, old inline polling UI, `/v1/runs` HTTP routes, `--disable-dashboard`, nil-dashboard behavior, and duplicate frontend API modules as cleanup targets. It keeps the distinction between deleting legacy dashboard complexity and preserving useful current artifacts such as pi RPC JSON input, runtime evidence tables, preset output tables, and the sessionstream hydration DB.
+
+### Prompt Context
+
+**User prompt (verbatim):** "ok, make a proper cleanup document now that we have the new sessionsteram, ruthlessly remove legacy and complexity. we dont need backwards compatibility or legacy wrappers. Store as design + implementation guide in the ticket and upload to tablet."
+
+**Assistant interpretation:** Create a new design/implementation guide in the existing ticket that explains how to remove Claw-local legacy transport and compatibility code now that sessionstream provides the generic protobuf transport, then upload it to reMarkable.
+
+**Inferred user intent:** The user wants a clear cleanup mandate that keeps sessionstream general-purpose and avoids accumulating app-specific wrappers or backwards-compatibility paths.
+
+### What I did
+
+- Added design document `design/02-sessionstream-cleanup-and-legacy-removal-implementation-guide.md`.
+- Compared the desired Claw architecture against the updated sessionstream transport, Pinocchio web-chat wiring, and CoinVault wiring.
+- Defined a strict delete list:
+  - `internal/dashboard/ws_proto.go`
+  - `internal/dashboard/ws_proto_test.go`
+  - inline `indexHTML`/`appJS` polling UI
+  - `/v1/runs` polling API routes
+  - `--disable-dashboard`
+  - nil-dashboard fallback behavior
+  - unused duplicate frontend dashboard API modules
+- Defined a keep list:
+  - pi RPC JSON frame handling
+  - runtime output DB where still needed for evidence and preset results
+  - sessionstream hydration DB
+  - preset protobuf APIs
+  - dashboard start API where still needed
+- Wrote phased implementation instructions and acceptance criteria.
+
+### Why
+
+- The local sessionstream now provides the protobuf WebSocket transport that Claw previously duplicated locally.
+- Keeping both `ws_proto.go` and the generic sessionstream transport would create two transport implementations with the same job.
+- The old polling UI and `/v1/runs` routes force future developers to preserve two dashboard models even though the product direction is sessionstream/protobuf.
+
+### What worked
+
+- The updated sessionstream code clearly supports the target architecture: generated `ClientFrame`/`ServerFrame`, `Any` payload packing, real snapshot entity ordinals, and hydration buffering.
+- Pinocchio web-chat and CoinVault provide concrete reference implementations that use `wstransport.NewServer` without app-specific WebSocket adapters.
+
+### What didn't work
+
+- No code was changed in this step; this is a design/cleanup guide only.
+- The Claw repo still contains the cleanup targets until the implementation phases are executed.
+
+### What I learned
+
+- The latest sessionstream has moved beyond the earlier gap that justified Claw's local `ws_proto.go` adapter.
+- CoinVault demonstrates the right way to keep app-specific authorization outside the generic transport: wrap only the `SnapshotProvider`, not the whole WebSocket server.
+- Claw can be simplified to match the same app pattern used by web-chat and CoinVault.
+
+### What was tricky to build
+
+- The tricky distinction is between deleting legacy dashboard complexity and deleting useful current storage. pi RPC JSON is not old dashboard transport; it is the upstream agent protocol. The per-run output DB is not automatically legacy either, because it contains preset output tables and useful post-run evidence. The cleanup guide therefore targets duplicate transport/UI/API surfaces rather than all JSON or all SQLite.
+
+### What warrants a second pair of eyes
+
+- Review whether `/v1/runs` should be deleted immediately or whether any external operator workflow still depends on it. The guide recommends deletion because the user explicitly rejected backwards compatibility, but this is still the highest-impact API removal.
+- Review whether `GET /api/dashboard/sessions/{id}` should be kept as a debug snapshot endpoint or removed in favor of WebSocket hydration only.
+- Review the exact frontend API module deletion after checking imports.
+
+### What should be done in the future
+
+- Implement the cleanup in small commits following the guide:
+  1. replace `ws_proto.go` with `wstransport.NewServer`;
+  2. update snapshot ordinal handling and generated TS transport artifacts;
+  3. remove old HTTP UI/routes;
+  4. remove `--disable-dashboard`;
+  5. clean frontend duplicate modules and raw-frame UX.
+
+### Code review instructions
+
+- Start review with `design/02-sessionstream-cleanup-and-legacy-removal-implementation-guide.md`.
+- Compare Claw's intended `dashboard.Service` wiring to:
+  - `/home/manuel/workspaces/2026-05-12/pi-agent-dashboard/pinocchio/cmd/web-chat/app/server.go`
+  - `/home/manuel/workspaces/2026-05-13/coinvault-loop-analysis/2026-03-16--gec-rag/internal/webchat/sessionstream/sessionstream_server.go`
+- Validate implementation later with:
+  - `buf lint`
+  - `buf generate`
+  - `go test ./internal/dashboard ./internal/api ./internal/presets`
+  - `cd web && pnpm typecheck`
+  - `cd web && pnpm test -- src/ws`
+  - `devctl up --force --timeout 900s`
+
+### Technical details
+
+Key target import after cleanup:
+
+```go
+wstransport "github.com/go-go-golems/sessionstream/pkg/sessionstream/transport/ws"
+```
+
+Target Claw service wiring:
+
+```go
+ws, err := wstransport.NewServer(snapshotProvider{store: s.store})
+if err != nil {
+    _ = s.Close()
+    return nil, err
+}
+s.ws = ws
+
+hub, err := sessionstream.NewHub(
+    sessionstream.WithSchemaRegistry(reg),
+    sessionstream.WithHydrationStore(s.store),
+    sessionstream.WithUIFanout(ws),
+)
+```
+
+## Step 4: Upload the sessionstream cleanup guide to reMarkable
+
+After validating the ticket, I uploaded the new cleanup guide as a reMarkable bundle. The bundle includes the cleanup guide and this diary so the review copy contains both the implementation plan and the chronology of why the guide was added.
+
+The uploaded file is `CLAW_SESSIONSTREAM_CLEANUP_GUIDE.pdf` in `/ai/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX`.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 3)
+
+**Assistant interpretation:** Publish the cleanup guide to the tablet after storing it in the docmgr ticket.
+
+**Inferred user intent:** The user wants the cleanup plan available for reading/review outside the code editor.
+
+### What I did
+
+- Ran `docmgr doctor --ticket CLAW-DASHBOARD-TIMELINE-UX --stale-after 30`; all checks passed.
+- Uploaded the cleanup guide and diary with `remarquee upload bundle`.
+
+### Why
+
+- The user explicitly asked to upload the guide to the tablet.
+- Running docmgr validation before upload prevents sending malformed ticket documentation.
+
+### What worked
+
+- The upload succeeded with: `OK: uploaded CLAW_SESSIONSTREAM_CLEANUP_GUIDE.pdf -> /ai/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX`.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- The existing ticket remains docmgr-clean after adding the second design document and new related file links.
+
+### What was tricky to build
+
+- N/A; this step was publishing and validation only.
+
+### What warrants a second pair of eyes
+
+- Review the uploaded guide before implementation, especially the proposal to delete `/v1/runs` and the old embedded polling UI.
+
+### What should be done in the future
+
+- Commit the new guide and diary updates.
+- Start implementation with the generic sessionstream transport replacement.
+
+### Code review instructions
+
+- Validate docs with `docmgr doctor --ticket CLAW-DASHBOARD-TIMELINE-UX --stale-after 30`.
+- Confirm the reMarkable source is `design/02-sessionstream-cleanup-and-legacy-removal-implementation-guide.md`.
+
+### Technical details
+
+Upload command:
+
+```bash
+remarquee upload bundle \
+  ttmp/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX--dashboard-timeline-visual-fixes-and-sessionstream-protobuf-polish/design/02-sessionstream-cleanup-and-legacy-removal-implementation-guide.md \
+  ttmp/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX--dashboard-timeline-visual-fixes-and-sessionstream-protobuf-polish/reference/01-diary.md \
+  --name "CLAW SESSIONSTREAM CLEANUP GUIDE" \
+  --remote-dir "/ai/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX" \
+  --toc-depth 2 \
+  --non-interactive
+```
