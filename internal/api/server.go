@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 
 	"github.com/go-go-golems/claw-agent-runtime/internal/dashboard"
@@ -36,6 +37,12 @@ func New(rt *runtime.Service, opts ...Option) *Server {
 }
 
 func (s *Server) Handler() http.Handler {
+	if s == nil || s.runtime == nil {
+		panic(fmt.Errorf("api server requires runtime service"))
+	}
+	if s.dashboard == nil {
+		panic(fmt.Errorf("api server requires dashboard service"))
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"ok": true, "default_output_db": s.runtime.DefaultOutputDB})

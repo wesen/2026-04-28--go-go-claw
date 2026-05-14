@@ -50,10 +50,6 @@ type dashboardSnapshotEntity struct {
 }
 
 func (s *Server) createDashboardSession(w http.ResponseWriter, r *http.Request) {
-	if s == nil || s.dashboard == nil {
-		writeErrText(w, http.StatusServiceUnavailable, "dashboard service not initialized")
-		return
-	}
 	var in createDashboardSessionRequest
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil && err.Error() != "EOF" {
 		writeErr(w, http.StatusBadRequest, err)
@@ -83,10 +79,6 @@ func (s *Server) createDashboardSession(w http.ResponseWriter, r *http.Request) 
 }
 
 func (s *Server) getDashboardSession(w http.ResponseWriter, r *http.Request) {
-	if s == nil || s.dashboard == nil {
-		writeErrText(w, http.StatusServiceUnavailable, "dashboard service not initialized")
-		return
-	}
 	sid := sessionstream.SessionId(strings.TrimSpace(r.PathValue("id")))
 	if sid == "" {
 		writeErrText(w, http.StatusBadRequest, "missing session id")
@@ -101,10 +93,6 @@ func (s *Server) getDashboardSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) stopDashboardSession(w http.ResponseWriter, r *http.Request) {
-	if s == nil || s.dashboard == nil {
-		writeErrText(w, http.StatusServiceUnavailable, "dashboard service not initialized")
-		return
-	}
 	runID := strings.TrimSpace(r.PathValue("id"))
 	if runID == "" {
 		writeErrText(w, http.StatusBadRequest, "missing session id")
@@ -118,10 +106,6 @@ func (s *Server) stopDashboardSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) abortDashboardSession(w http.ResponseWriter, r *http.Request) {
-	if s == nil || s.dashboard == nil {
-		writeErrText(w, http.StatusServiceUnavailable, "dashboard service not initialized")
-		return
-	}
 	runID := strings.TrimSpace(r.PathValue("id"))
 	if runID == "" {
 		writeErrText(w, http.StatusBadRequest, "missing session id")
@@ -135,10 +119,6 @@ func (s *Server) abortDashboardSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) dashboardWS(w http.ResponseWriter, r *http.Request) {
-	if s == nil || s.dashboard == nil || s.dashboard.WebSocketHandler() == nil {
-		writeErrText(w, http.StatusServiceUnavailable, "dashboard websocket transport not initialized")
-		return
-	}
 	s.dashboard.WebSocketHandler().ServeHTTP(w, r)
 }
 

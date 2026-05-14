@@ -11,18 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestDashboardRoutesReturnServiceUnavailableWhenNotConfigured(t *testing.T) {
-	srv := httptest.NewServer(New(runtime.New(t.TempDir())).Handler())
-	defer srv.Close()
-
-	resp, err := http.Get(srv.URL + "/api/dashboard/sessions/run-1")
-	require.NoError(t, err)
-	defer resp.Body.Close()
-	require.Equal(t, http.StatusServiceUnavailable, resp.StatusCode)
-
-	var body map[string]any
-	require.NoError(t, json.NewDecoder(resp.Body).Decode(&body))
-	require.Contains(t, body["error"], "dashboard service not initialized")
+func TestDashboardServiceIsRequired(t *testing.T) {
+	require.PanicsWithError(t, "api server requires dashboard service", func() {
+		_ = New(runtime.New(t.TempDir())).Handler()
+	})
 }
 
 func TestDashboardSnapshotRouteReturnsEmptySnapshot(t *testing.T) {

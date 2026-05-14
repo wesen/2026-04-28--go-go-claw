@@ -81,10 +81,6 @@ func (s *Server) previewPreset(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) startPreset(w http.ResponseWriter, r *http.Request) {
-	if s == nil || s.dashboard == nil {
-		writeErrText(w, http.StatusServiceUnavailable, "dashboard service not initialized")
-		return
-	}
 	m := s.presetMaterializer()
 	presetID := strings.TrimSpace(r.PathValue("presetId"))
 	var pbReq presetv1.StartPresetRunRequest
