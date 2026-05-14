@@ -35,7 +35,7 @@ func TestMapRPCFrameMessageUpdateStringContent(t *testing.T) {
 	payload := requirePayload[*dashboardv1.ClawAgentTextDelta](t, events[0].Payload)
 	require.Equal(t, "msg-1", payload.GetMessageId())
 	require.Equal(t, "assistant", payload.GetRole())
-	require.Equal(t, "hello", payload.GetChunk())
+	require.Equal(t, "hello", payload.GetAccumulatedText())
 	require.True(t, payload.GetStreaming())
 }
 
@@ -46,10 +46,22 @@ func TestMapRPCFrameMessageUpdateContentBlocks(t *testing.T) {
 	require.Len(t, events, 2)
 
 	text := requirePayload[*dashboardv1.ClawAgentTextDelta](t, events[0].Payload)
-	require.Equal(t, "hello world", text.GetChunk())
+	require.Equal(t, "hello world", text.GetAccumulatedText())
 	thinking := requirePayload[*dashboardv1.ClawAgentThinkingDelta](t, events[1].Payload)
-	require.Equal(t, "plan", thinking.GetChunk())
+	require.Equal(t, "plan", thinking.GetAccumulatedText())
 	require.Equal(t, "msg-1:thinking", thinking.GetMessageId())
+}
+
+func TestMapRPCFrameMessageUpdateUsesResponseIDAndAccumulatedPartial(t *testing.T) {
+	raw := `{"type":"message_update","assistantMessageEvent":{"type":"thinking_delta","delta":" more","partial":{"role":"assistant","content":[{"type":"thinking","thinking":"plan more"}],"responseId":"resp-1"}},"message":{"role":"assistant","content":[{"type":"thinking","thinking":"plan more"}],"responseId":"resp-1"}}`
+	events, err := MapRPCFrame("run-1", frame(raw), FrameMapOptions{})
+	require.NoError(t, err)
+	require.Len(t, events, 1)
+
+	thinking := requirePayload[*dashboardv1.ClawAgentThinkingDelta](t, events[0].Payload)
+	require.Equal(t, "resp-1:thinking", thinking.GetMessageId())
+	require.Equal(t, "plan more", thinking.GetAccumulatedText())
+	require.Empty(t, thinking.GetChunk())
 }
 
 func TestMapRPCFrameMessageUpdateBashExecutionRole(t *testing.T) {
@@ -94,6 +106,12 @@ func TestMapRPCFrameToolLifecycle(t *testing.T) {
 	endPayload := requirePayload[*dashboardv1.ClawToolExecutionFinished](t, end[0].Payload)
 	require.Equal(t, "completed", endPayload.GetStatus())
 	require.Equal(t, "ok", endPayload.GetResult())
+}
+
+func TestMapRPCFrameExtensionUIRequestIsIgnored(t *testing.T) {
+	events, err := MapRPCFrame("run-1", frame(`{"type":"extension_ui_request","method":"setWidget"}`), FrameMapOptions{})
+	require.NoError(t, err)
+	require.Empty(t, events)
 }
 
 func TestMapRPCFrameUnknownFallsBackToRaw(t *testing.T) {

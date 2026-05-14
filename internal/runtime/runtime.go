@@ -17,6 +17,8 @@ import (
 	"github.com/go-go-golems/claw-agent-runtime/internal/store"
 )
 
+const DefaultPiMode = "rpc"
+
 type Service struct {
 	RunsDir         string
 	DefaultOutputDB string
@@ -75,7 +77,7 @@ func (s *Service) StartRun(ctx context.Context, req StartRequest) (*store.Run, e
 		req.Prompt = "Read /data/input.db for context, complete the requested task, and explain progress clearly."
 	}
 	if req.PiMode == "" {
-		req.PiMode = "print"
+		req.PiMode = DefaultPiMode
 	}
 	if err := store.ValidateInput(ctx, req.InputDBPath); err != nil {
 		return nil, fmt.Errorf("validate input DB: %w", err)

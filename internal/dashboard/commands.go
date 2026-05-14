@@ -38,6 +38,10 @@ func (s *Service) handleStartRun(ctx context.Context, cmd sessionstream.Command,
 	if runID == "" {
 		return fmt.Errorf("start_run missing run id")
 	}
+	if strings.TrimSpace(payload.GetPiMode()) == "" {
+		payload = clone(payload)
+		payload.PiMode = runtime.DefaultPiMode
+	}
 	if cmd.SessionId != sessionstream.SessionId(runID) {
 		return fmt.Errorf("start_run run_id/session mismatch: run_id=%q session_id=%q", runID, cmd.SessionId)
 	}

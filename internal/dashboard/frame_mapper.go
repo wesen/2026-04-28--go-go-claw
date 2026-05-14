@@ -66,14 +66,14 @@ func MapRPCFrame(runID string, frame pirpc.Frame, opts FrameMapOptions) ([]sessi
 		}, nil
 	case "message_start":
 		msg := parseMessageFrame(frame.Raw)
-		messageID := firstNonEmpty(msg.ID, frame.ID, stableID(runID, frameType, string(frame.Raw)))
+		messageID := rpcMessageID(runID, frameType, frame.ID, msg)
 		role := firstNonEmpty(msg.Role, "assistant")
 		return []sessionstream.Event{{Name: EventClawAgentTextDelta, SessionId: sid, Payload: &dashboardv1.ClawAgentTextDelta{RunId: runID, MessageId: messageID, Role: role, Streaming: true}}}, nil
 	case "message_update":
 		return mapMessageUpdate(runID, sid, frame)
 	case "message_end":
 		msg := parseMessageFrame(frame.Raw)
-		messageID := firstNonEmpty(msg.ID, frame.ID, stableID(runID, frameType, string(frame.Raw)))
+		messageID := rpcMessageID(runID, frameType, frame.ID, msg)
 		role := firstNonEmpty(msg.Role, "assistant")
 		text, thinking, bash := extractMessageContent(msg.Content)
 		events := []sessionstream.Event{}
@@ -101,18 +101,24 @@ func MapRPCFrame(runID string, frame pirpc.Frame, opts FrameMapOptions) ([]sessi
 		return []sessionstream.Event{{Name: EventClawTurnStarted, SessionId: sid, Payload: &dashboardv1.ClawTurnStarted{RunId: runID, TurnId: firstNonEmpty(rawString(frame.Raw, "turn_id"), rawString(frame.Raw, "turnId"), frame.ID)}}}, nil
 	case "turn_end":
 		return []sessionstream.Event{{Name: EventClawTurnFinished, SessionId: sid, Payload: &dashboardv1.ClawTurnFinished{RunId: runID, TurnId: firstNonEmpty(rawString(frame.Raw, "turn_id"), rawString(frame.Raw, "turnId"), frame.ID)}}}, nil
+	case "extension_ui_request":
+		return nil, nil
 	default:
 		return rawFrame(runID, frameType, frame.Raw), nil
 	}
 }
 
 type messageFrame struct {
-	ID      string
-	Role    string
-	Content json.RawMessage
-	Command string
-	Output  string
-	Summary string
+	ID         string
+	Role       string
+	Content    json.RawMessage
+	Command    string
+	Output     string
+	Summary    string
+	ResponseID string
+	Timestamp  string
+	ToolCallID string
+	ToolName   string
 }
 
 type toolFrame struct {
@@ -127,7 +133,7 @@ type toolFrame struct {
 
 func mapMessageUpdate(runID string, sid sessionstream.SessionId, frame pirpc.Frame) ([]sessionstream.Event, error) {
 	msg := parseMessageFrame(frame.Raw)
-	messageID := firstNonEmpty(msg.ID, frame.ID, stableID(runID, frame.Type, string(frame.Raw)))
+	messageID := rpcMessageID(runID, frame.Type, frame.ID, msg)
 	role := firstNonEmpty(msg.Role, "assistant")
 	text, thinking, bashExecutions := extractMessageContent(msg.Content)
 	if msg.Role == "bashExecution" {
@@ -136,10 +142,10 @@ func mapMessageUpdate(runID string, sid sessionstream.SessionId, frame pirpc.Fra
 
 	events := []sessionstream.Event{}
 	if text != "" {
-		events = append(events, sessionstream.Event{Name: EventClawAgentTextDelta, SessionId: sid, Payload: &dashboardv1.ClawAgentTextDelta{RunId: runID, MessageId: messageID, Role: role, Chunk: text, Streaming: true}})
+		events = append(events, sessionstream.Event{Name: EventClawAgentTextDelta, SessionId: sid, Payload: &dashboardv1.ClawAgentTextDelta{RunId: runID, MessageId: messageID, Role: role, AccumulatedText: text, Streaming: true}})
 	}
 	if thinking != "" {
-		events = append(events, sessionstream.Event{Name: EventClawAgentThinkingDelta, SessionId: sid, Payload: &dashboardv1.ClawAgentThinkingDelta{RunId: runID, MessageId: messageID + ":thinking", Chunk: thinking, Streaming: true}})
+		events = append(events, sessionstream.Event{Name: EventClawAgentThinkingDelta, SessionId: sid, Payload: &dashboardv1.ClawAgentThinkingDelta{RunId: runID, MessageId: messageID + ":thinking", AccumulatedText: thinking, Streaming: true}})
 	}
 	for _, bash := range bashExecutions {
 		events = append(events, sessionstream.Event{Name: EventClawBashExecution, SessionId: sid, Payload: bash})
@@ -158,15 +164,30 @@ func parseMessageFrame(raw json.RawMessage) messageFrame {
 		msgRaw = raw
 	}
 	var msg struct {
-		ID      string          `json:"id"`
-		Role    string          `json:"role"`
-		Content json.RawMessage `json:"content"`
-		Command string          `json:"command"`
-		Output  string          `json:"output"`
-		Summary string          `json:"summary"`
+		ID         string          `json:"id"`
+		Role       string          `json:"role"`
+		Content    json.RawMessage `json:"content"`
+		Command    string          `json:"command"`
+		Output     string          `json:"output"`
+		Summary    string          `json:"summary"`
+		ResponseID string          `json:"responseId"`
+		Timestamp  string          `json:"timestamp"`
+		ToolCallID string          `json:"toolCallId"`
+		ToolName   string          `json:"toolName"`
 	}
 	_ = json.Unmarshal(msgRaw, &msg)
-	return messageFrame{ID: msg.ID, Role: msg.Role, Content: msg.Content, Command: msg.Command, Output: msg.Output, Summary: msg.Summary}
+	return messageFrame{ID: msg.ID, Role: msg.Role, Content: msg.Content, Command: msg.Command, Output: msg.Output, Summary: msg.Summary, ResponseID: msg.ResponseID, Timestamp: msg.Timestamp, ToolCallID: msg.ToolCallID, ToolName: msg.ToolName}
+}
+
+func rpcMessageID(runID, frameType, frameID string, msg messageFrame) string {
+	return firstNonEmpty(
+		msg.ID,
+		frameID,
+		msg.ResponseID,
+		msg.ToolCallID,
+		stableID(runID, firstNonEmpty(msg.Role, "message"), msg.Timestamp),
+		stableID(runID, frameType, string(msg.Content)),
+	)
 }
 
 func extractMessageContent(raw json.RawMessage) (text string, thinking string, bash []*dashboardv1.ClawBashExecution) {
