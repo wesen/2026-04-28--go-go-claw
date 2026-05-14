@@ -51,7 +51,16 @@ def deadline_timeout(ctx, default):
     deadline = ctx.get("deadline_ms")
     if not deadline:
         return default
-    remaining = max(1, (int(deadline) / 1000) - time.time() - 1)
+    remaining = (int(deadline) / 1000) - time.time() - 1
+    # devctl may pass an operation/global deadline that is already nearly
+    # expired by the time later build steps run. Returning 1 second here makes
+    # long-but-expected steps such as `make docker-build` fail immediately even
+    # though the operator did not request a one-second subprocess timeout.
+    # In that near-expired case, let the subprocess use its normal step budget;
+    # devctl itself can still enforce the outer operation timeout.
+    if remaining <= 5:
+        log(f"deadline nearly expired ({remaining:.1f}s remaining); using step timeout {default}s")
+        return default
     return min(default, remaining)
 
 
