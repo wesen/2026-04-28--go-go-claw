@@ -35,6 +35,8 @@ topics:
       description: Topic for scenarios
     - slug: sqlite
       description: Topic for sqlite
+    - slug: ux
+      description: User experience and visual interaction design
 docTypes:
     - slug: design-doc
       description: Structured rationale and architecture notes
