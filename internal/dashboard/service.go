@@ -16,13 +16,14 @@ import (
 // sessionstream Hub, hydration store, websocket fanout, and the runtime observer
 // that bridges pi RPC activity into sessionstream events.
 type Service struct {
-	runtime *runtime.Service
-	reg     *sessionstream.SchemaRegistry
-	store   sessionstream.HydrationStore
-	closers []func() error
-	ws      *wstransport.Server
-	hub     *sessionstream.Hub
-	obs     *runtimeObserver
+	runtime    *runtime.Service
+	reg        *sessionstream.SchemaRegistry
+	store      sessionstream.HydrationStore
+	sqlitePath string
+	closers    []func() error
+	ws         *wstransport.Server
+	hub        *sessionstream.Hub
+	obs        *runtimeObserver
 
 	mu     sync.Mutex
 	closed bool
@@ -77,7 +78,11 @@ func WithSQLitePath(path string) Option {
 		if err != nil {
 			return err
 		}
-		return WithSQLiteDSN(dsn)(s)
+		if err := WithSQLiteDSN(dsn)(s); err != nil {
+			return err
+		}
+		s.sqlitePath = path
+		return nil
 	}
 }
 
@@ -149,6 +154,13 @@ func NewService(opts ...Option) (*Service, error) {
 func (s *Service) Hub() *sessionstream.Hub { return s.hub }
 
 func (s *Service) WebSocketHandler() http.Handler { return s.ws }
+
+func (s *Service) SQLitePath() string {
+	if s == nil {
+		return ""
+	}
+	return s.sqlitePath
+}
 
 func (s *Service) Snapshot(ctx context.Context, sid sessionstream.SessionId) (sessionstream.Snapshot, error) {
 	if s == nil || s.store == nil {
