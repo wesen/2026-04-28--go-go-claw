@@ -26,6 +26,14 @@ func TestRenderPromptInvoiceAudit(t *testing.T) {
 	require.Contains(t, prompt, "tone = firm")
 	require.Contains(t, prompt, "/data/input.db")
 	require.Contains(t, prompt, "/data/output.db")
+	require.Contains(t, prompt, "Output database contract (mandatory):")
+	require.Contains(t, prompt, "You may create and use additional scratch/work tables if helpful.")
+	require.Contains(t, prompt, "You MUST write your final results into the required result tables")
+	require.Contains(t, prompt, "Do NOT DROP, CREATE OR RECREATE, ALTER, RENAME, TRUNCATE")
+	require.Contains(t, prompt, "findings — Prioritized invoice/customer findings.")
+	require.Contains(t, prompt, "- run_id TEXT")
+	require.Contains(t, prompt, "recommended_actions — Next actions for each finding.")
+	require.Contains(t, prompt, "- finding_id TEXT (references findings.id)")
 }
 
 func TestCatalogPreviewIsSideEffectFreeAndStable(t *testing.T) {
