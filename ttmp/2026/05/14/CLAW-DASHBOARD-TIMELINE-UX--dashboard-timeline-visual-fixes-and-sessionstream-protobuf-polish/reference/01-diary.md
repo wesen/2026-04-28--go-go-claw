@@ -786,3 +786,253 @@ cd web && pnpm build
 ```
 
 Vite still reports the pre-existing warnings about `outDir ../static/dist` being outside the web project root and the large bundle chunk.
+
+## Step 10: Add thinking timestamps to protobuf entities
+
+This step closed the remaining timestamp gap from the previous rendering pass. Message, tool, bash, raw-frame, and run cards already had usable timestamps, but thinking entities did not carry timestamp fields in the dashboard protobuf schema. I added `created_at_ms` and `updated_at_ms` to `ClawThinkingEntity`, regenerated Go and TypeScript protobuf bindings, and updated the projector/frontend mapper/card to carry and render those values.
+
+The result is that thinking blocks now behave like message blocks from a transcript perspective: they can be ordered by sessionstream ordinals, rendered as markdown, left expanded by default, and labeled with a real date/time in the header.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead."
+
+**Assistant interpretation:** Continue from the prior implementation summary and complete the remaining known TODOs: thinking timestamps, Storybook/replay fixtures, and browser smoke validation.
+
+**Inferred user intent:** The user wants the cleanup/timeline ticket finished rather than stopping after the initial cleanup batch.
+
+**Commit (code):** `2549512` — "Add thinking timestamps to dashboard entities"
+
+### What I did
+
+- Added `created_at_ms` and `updated_at_ms` fields to `proto/claw/dashboard/v1/dashboard.proto` `ClawThinkingEntity`.
+- Ran `buf generate` to update:
+  - `internal/pb/proto/claw/dashboard/v1/dashboard.pb.go`
+  - `web/src/pb/proto/claw/dashboard/v1/dashboard_pb.ts`
+- Updated `internal/dashboard/projector.go` to set thinking `CreatedAtMs`/`UpdatedAtMs` on delta and finished events.
+- Updated frontend view type `ClawThinkingEntity` with `createdAtMs` and `updatedAtMs`.
+- Updated `web/src/ws/snapshotMapping.ts` to map generated thinking timestamp fields into view payloads.
+- Updated `ThinkingCard` to render a date/time timestamp in the header.
+- Updated MSW fixtures with thinking timestamps.
+
+### Why
+
+- The user explicitly asked for date/time in individual block headers.
+- Thinking blocks were the one timeline card type that lacked timestamp data at the entity schema level.
+
+### What worked
+
+- `go test ./internal/dashboard` passed.
+- `cd web && pnpm typecheck` passed.
+- `cd web && pnpm test -- src/ws` passed.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- Adding the timestamp at the protobuf entity level is cleaner than inventing a frontend-only timestamp because snapshots, live events, Redux state, and component props all receive the same durable value.
+
+### What was tricky to build
+
+- The timestamp is a projected entity concern, not an RPC frame concern. The incoming thinking delta does not need to carry time; the projector can assign `now` consistently, as it already does for message and raw-frame entities.
+
+### What warrants a second pair of eyes
+
+- Review protobuf field numbering and confirm adding fields 6 and 7 is acceptable for current generated clients.
+
+### What should be done in the future
+
+- If thinking segments are later split into multiple subsegments, revisit whether timestamps belong per segment or per aggregate thinking entity.
+
+### Code review instructions
+
+- Review `proto/claw/dashboard/v1/dashboard.proto` and `internal/dashboard/projector.go` first.
+- Validate with `buf generate`, `go test ./internal/dashboard`, and `cd web && pnpm typecheck`.
+
+### Technical details
+
+New proto fields:
+
+```protobuf
+message ClawThinkingEntity {
+  string message_id = 1;
+  string run_id = 2;
+  string text = 3;
+  bool streaming = 4;
+  string parent_message_id = 5;
+  int64 created_at_ms = 6;
+  int64 updated_at_ms = 7;
+}
+```
+
+## Step 11: Add Storybook fixtures for markdown thinking, tool args/results, and interleaved timelines
+
+This step added visual fixtures for the main timeline UX cases so future frontend work has durable examples. The new stories cover markdown-rendered thinking, bash tool arguments with extracted text results, and an interleaved thinking → tool → thinking → message transcript.
+
+These stories do not replace browser smoke testing, but they make the problematic states easy to inspect without launching a live agent or depending on the inventory reorder run artifacts.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 10)
+
+**Assistant interpretation:** Add the Storybook/replay-style visual fixtures that were still listed as TODOs.
+
+**Inferred user intent:** The user wants visible regression examples for the issues they reported.
+
+**Commit (code):** `4302739` — "Add timeline UX Storybook fixtures"
+
+### What I did
+
+- Updated `ThinkingCard.stories.tsx`:
+  - renamed the default story to `DefaultExpanded`;
+  - kept an explicit `Collapsed` story;
+  - added a `Markdown` story with bullets and fenced SQL.
+- Updated `ToolCard.stories.tsx`:
+  - added `BashArgumentsAndResult` showing JSON `args` and RPC content-array result extraction.
+- Updated `Timeline.stories.tsx`:
+  - added `firstOrdinal`/`lastOrdinal` metadata to fixtures;
+  - added `InterleavedThinkingToolAndMessage` with thinking, tool call, second thinking block, and final message.
+- Ran `cd web && pnpm typecheck`.
+- Ran `cd web && pnpm build-storybook`.
+
+### Why
+
+- The user-visible bugs were visual/transcript issues, so Storybook examples are useful for review and future regression checks.
+- Interleaving is easier to reason about with a small deterministic fixture than with a thousand-frame live run.
+
+### What worked
+
+- Typecheck passed.
+- Storybook build passed.
+
+### What didn't work
+
+- Storybook still emits the pre-existing warning about `eval` in Storybook preview runtime.
+- Storybook build still emits large chunk warnings.
+
+### What I learned
+
+- The Timeline organism itself renders the order it receives; ordering is owned by `App.tsx`/selectors. Storybook fixtures therefore sort the sample array by ordinals to demonstrate the intended final render order.
+
+### What was tricky to build
+
+- The stories need to show the exact problematic combinations without importing live WebSocket state. That means the fixture must include both entity payloads and ordering metadata.
+
+### What warrants a second pair of eyes
+
+- Review whether a dedicated replay harness should supplement these Storybook examples for automated end-to-end timeline validation.
+
+### What should be done in the future
+
+- Add a Redux selector/unit test for interleaving once timeline selection is extracted from `App.tsx`.
+
+### Code review instructions
+
+- Review the three changed story files.
+- Run `cd web && pnpm build-storybook`.
+
+### Technical details
+
+Validation:
+
+```bash
+cd web && pnpm typecheck
+cd web && pnpm build-storybook
+```
+
+## Step 12: Run full validation and browser smoke against the inventory reorder run
+
+The final step in this batch restarted the fullstack app through `devctl`, opened the Vite frontend, and selected the existing `inventory-reorder-v1-20260514T194913.819471434` run. The dashboard hydrated from sessionstream and rendered the real inventory timeline with interleaved thinking/tool/message cards, visible tool results, developer raw-frame wording, and the debug pane in a non-overlapping layout column.
+
+This validates the cleanup path end-to-end at the UI level without launching a new live agent run. The existing inventory reorder run is the user-provided evidence case and exercises the relevant frame mix: thinking deltas, tool starts, tool updates/results, final messages, and a large amount of RPC activity.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 10)
+
+**Assistant interpretation:** Complete final validation, including browser smoke against the real example run.
+
+**Inferred user intent:** The user wants confidence that the cleanup and visual changes work in the running dashboard, not only in unit tests.
+
+### What I did
+
+- Ran `CLAW_DEVCTL_DOCKER_BUILD=0 devctl up --force --timeout 900s`.
+- Opened `http://127.0.0.1:5173` with Playwright.
+- Confirmed scenario catalog loaded.
+- Confirmed WebSocket status reached `hydrated`.
+- Selected the existing inventory reorder run.
+- Confirmed the run timeline rendered with:
+  - run header;
+  - thinking blocks;
+  - tool result cards;
+  - final assistant message;
+  - developer raw-frame toggle text;
+  - debug pane as a right-side layout column rather than overlaying the timeline.
+- Ran full validation commands after the smoke test.
+
+### Why
+
+- The browser smoke directly exercises the real user-provided run and the latest generic sessionstream transport.
+- It also checks layout behavior that unit tests cannot see.
+
+### What worked
+
+- `devctl up` completed successfully and started backend/frontend services.
+- Browser loaded the app at `http://127.0.0.1:5173`.
+- The dashboard hydrated both the aggregate dashboard session and the selected inventory run session.
+- The real inventory run timeline rendered after selecting the sidebar run.
+- Full validation passed:
+  - `go test ./...`
+  - `cd web && pnpm typecheck`
+  - `cd web && pnpm test -- src/ws`
+  - `cd web && pnpm build`
+
+### What didn't work
+
+- Browser console still showed known non-blocking issues:
+  - `WebSocket connection to 'ws://127.0.0.1:5173/api/dashboard/ws' failed: WebSocket is closed before the connection is established.`
+  - `Failed to load resource: the server responded with a status of 404 (Not Found) @ /favicon.ico`
+- `pnpm build` still showed the pre-existing Vite warnings:
+  - `outDir .../static/dist is not inside project root and will not be emptied`
+  - large chunk warning.
+
+### What I learned
+
+- The generic sessionstream transport hydrates the existing run correctly.
+- The debug pane layout no longer hides the main timeline in the tested viewport.
+- The real inventory run is still a useful smoke fixture because it has many interleaved RPC events and large SQL/tool outputs.
+
+### What was tricky to build
+
+- The browser smoke selected an already-existing run rather than launching a new live agent. This avoids LLM/API variability while still validating the rendering and hydration path for the user-provided problematic run.
+
+### What warrants a second pair of eyes
+
+- Review visual spacing and labels in the actual browser; the accessibility snapshot confirms content and layout structure, but a human should judge density and readability.
+- Investigate the initial WebSocket close warning if it appears after a clean browser/session startup; it may be a React StrictMode/dev-server reconnect artifact.
+
+### What should be done in the future
+
+- Add a favicon or suppress the favicon 404.
+- Consider code splitting to address Vite's large chunk warning.
+- Add automated browser assertions for selected-run timeline ordering.
+
+### Code review instructions
+
+- Start dev stack with `CLAW_DEVCTL_DOCKER_BUILD=0 devctl up --force --timeout 900s`.
+- Open `http://127.0.0.1:5173`.
+- Select `inventory-reorder-v1-20260514T194913.819471434` from the run list.
+- Confirm the timeline is readable and the debug pane does not overlap the main timeline.
+
+### Technical details
+
+Validation commands:
+
+```bash
+go test ./...
+cd web && pnpm typecheck
+cd web && pnpm test -- src/ws
+cd web && pnpm build
+```

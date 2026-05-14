@@ -20,22 +20,30 @@ RelatedFiles:
       Note: Shared projector groups tool events by toolCallId and emits timeline/UI entity upserts
     - Path: internal/dashboard/ws_proto.go
       Note: Protobuf WebSocket adapter provides UI event ordinals needed for ordering
+    - Path: proto/claw/dashboard/v1/dashboard.proto
+      Note: Thinking timestamp fields complete date/time block headers (commit 2549512)
     - Path: web/src/App.css
       Note: Grid layout reserves debug pane space (commit 5202fd2)
     - Path: web/src/App.tsx
       Note: |-
         Selected-run timeline derivation currently groups entities by kind instead of true event order
         Implemented ordinal-based selected-run timeline sorting (commit f730a9e)
+    - Path: web/src/components/molecules/ThinkingCard/ThinkingCard.stories.tsx
+      Note: Markdown/default-expanded thinking stories (commit 4302739)
     - Path: web/src/components/molecules/ThinkingCard/ThinkingCard.tsx
       Note: |-
         Thinking card should render markdown and default expanded
         Thinking markdown rendering and default-expanded behavior (commit 5202fd2)
+    - Path: web/src/components/molecules/ToolCard/ToolCard.stories.tsx
+      Note: Tool arguments/result story fixture (commit 4302739)
     - Path: web/src/components/molecules/ToolCard/ToolCard.tsx
       Note: |-
         Tool card should show arguments and grouped results
         Tool arguments and grouped result rendering (commit 5202fd2)
     - Path: web/src/components/organisms/DebugPane/DebugPane.css
       Note: Fixed debug pane currently overlaps timeline instead of reserving layout space
+    - Path: web/src/components/organisms/Timeline/Timeline.stories.tsx
+      Note: Interleaved thinking/tool/message story fixture (commit 4302739)
     - Path: web/src/store/dashboardSlice.ts
       Note: |-
         Normalized entity storage needs first/last ordinal metadata to preserve transcript ordering
@@ -50,6 +58,7 @@ LastUpdated: 2026-05-14T16:30:00-04:00
 WhatFor: Use this when implementing or reviewing the next dashboard UX pass for interleaved RPC events and sessionstream protobuf timeline entities.
 WhenToUse: Before changing timeline rendering, frame mapping, dashboard protobuf entities, or the WebSocket/sessionstream hydration path.
 ---
+
 
 
 
