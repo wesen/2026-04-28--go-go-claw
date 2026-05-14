@@ -159,3 +159,13 @@ Step 17: Add devctl fullstack/backend/storybook profiles and mode-aware plugin p
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/DEVCTL.md — Profile runbook
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/scripts/devctl-plugin.py — Mode-aware devctl plugin
 
+
+## 2026-05-14
+
+Step 18: Full-stack smoke test showed print-mode process output was not projected; added process-output message upserts, tracing logs, and preset default unwrapping (commit 5bf2314).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/projector.go — Process output projection
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/types/presets.ts — Preset default unwrapping
+

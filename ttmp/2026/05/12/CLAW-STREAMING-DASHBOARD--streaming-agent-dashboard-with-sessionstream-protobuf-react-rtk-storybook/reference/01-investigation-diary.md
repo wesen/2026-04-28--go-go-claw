@@ -19,6 +19,12 @@ RelatedFiles:
       Note: |-
         Serve command initializes dashboard service (commit 1b96a7b6cd3c9f5068ebd919c0689283fd7c81a2)
         Glazed serve command flags and dashboard DB/DSN wiring (commit a09e8265ee38b16de9a000dd9f9eae4c20640a5b)
+    - Path: internal/dashboard/observer.go
+      Note: Adds runtime observer trace logs for smoke debugging (commit 5bf2314)
+    - Path: internal/dashboard/projector.go
+      Note: Projects ClawProcessOutput into per-source message upserts (commit 5bf2314)
+    - Path: internal/dashboard/ws_proto.go
+      Note: Adds WebSocket subscribe/publish trace logs (commit 5bf2314)
     - Path: scripts/devctl-plugin.py
       Note: devctl profile-aware plugin (commit 324f50a)
     - Path: ttmp/2026/05/12/CLAW-STREAMING-DASHBOARD--streaming-agent-dashboard-with-sessionstream-protobuf-react-rtk-storybook/design/02-frontend-designer-handoff.md
@@ -29,12 +35,15 @@ RelatedFiles:
       Note: Main layout organism (commit f890e78)
     - Path: web/src/services/dashboardApi.ts
       Note: RTK Query API slice (commit f890e78)
+    - Path: web/src/types/presets.ts
+      Note: Unwraps generated protobuf Value defaults for preset forms (commit 5bf2314)
 ExternalSources: []
 Summary: ""
 LastUpdated: 0001-01-01T00:00:00Z
 WhatFor: ""
 WhenToUse: ""
 ---
+
 
 
 
