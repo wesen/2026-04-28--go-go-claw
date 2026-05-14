@@ -1688,3 +1688,107 @@ The key backend trace pattern is now:
 dashboard observer: process output run_id=... source=stdout bytes=67
 dashboard ws: publish ui session_id=... ordinal=12 events=1 subscribers=1
 ```
+
+## Step 19: Make RPC Mode the Dashboard Default
+
+The previous smoke test proved that print mode can be made visible, but it is still the wrong primary path for the dashboard because it only gives stdout/stderr in real time. RPC mode is the intended streaming path: pi emits JSONL protocol frames, the runtime maps those frames to typed dashboard events, and sessionstream forwards rich message/thinking/tool/run updates to the frontend.
+
+I changed the runtime default from print mode to RPC mode and tightened the mapper based on a real RPC smoke run. That run produced thousands of live RPC frames, so I also fixed message identity/accumulation to avoid creating one entity per token and ignored noisy `extension_ui_request` widget frames instead of flooding the dashboard with raw-frame cards.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead, rpc mode shuold really be the main mode"
+
+**Assistant interpretation:** Make RPC mode the default execution path for dashboard/preset runs, then validate that real runs produce rich live events.
+
+**Inferred user intent:** Use the pi agent's structured RPC stream as the main dashboard transport source instead of relying on print-mode output or session JSONL tailing.
+
+**Commit (code):** e8eaf91295a320153bead17c0fd602fa28a20499 — "Default dashboard runs to pi RPC mode"
+
+### What I did
+
+- Added `runtime.DefaultPiMode = "rpc"` and changed `StartRun` to use it when `pi_mode` is omitted.
+- Changed the CLI `start --pi-mode` default from `print` to `runtime.DefaultPiMode` and updated flag help.
+- Normalized empty dashboard `StartRunCommand.pi_mode` to `runtime.DefaultPiMode` before observer registration, so logs and runtime behavior agree.
+- Updated RPC frame mapping so `message_update` events use stable message IDs from `responseId` / tool call IDs instead of hashing each raw delta.
+- Changed text/thinking delta mapping to send accumulated text from pi partial messages, avoiding duplicate concatenation in the projector.
+- Ignored high-volume `extension_ui_request` widget frames in the dashboard mapper; the runtime DB still records them, but they no longer become raw-frame UI spam.
+- Added mapper tests for response-ID identity, accumulated partials, and ignoring `extension_ui_request`.
+- Ran a real `invoice-audit-v1` RPC smoke run with no explicit `piMode` in the request to prove the new default is active.
+
+### Why
+
+RPC mode is the only mode that gives the dashboard semantic live events: assistant text, thinking, tool execution starts/updates/finishes, agent lifecycle, and raw fallback frames for unknown protocol additions. Print mode is now a fallback/debug mode, not the dashboard default.
+
+### What worked
+
+- A preset start request without `piMode` launched through RPC mode and completed successfully.
+- The output run DB recorded `1940` RPC frames for the second smoke run, including `agent_start`, `agent_end`, `message_*`, `tool_execution_*`, `turn_*`, and `extension_ui_request` frames.
+- Hydration after mapper fixes looked sane:
+  - `ClawMessage`: 16 entities,
+  - `ClawThinking`: 6 entities,
+  - `ClawToolExecution`: 11 entities,
+  - `ClawRun`: 1 entity.
+- The first RPC smoke run before mapper fixes proved why stable IDs were needed: token updates created hundreds of message/thinking entities.
+- Validation passed:
+  - `go test ./internal/dashboard ./internal/runtime ./internal/commands ./internal/api`
+  - `cd web && pnpm typecheck`
+
+### What didn't work
+
+- Playwright's shared browser profile became unavailable during this step, so I validated the RPC default with direct HTTP API calls and SQLite/hydration inspection instead of a fresh browser walkthrough.
+- The real agent still chose to drop/recreate scenario output tables with its own schema during the RPC run. The run completed and the session transcript says it wrote task results, but the host-side scenario tables did not contain rows under the expected preset schema in my final SQLite check. This confirms the existing caveat that direct agent writes to scenario-specific output DB tables need a stricter contract/prompt/tooling follow-up.
+
+### What I learned
+
+- The core pi RPC stream is rich and very active; it is suitable as the dashboard's primary live source.
+- The pi RPC `message_update` frame shape uses accumulated partial messages with `responseId`, not necessarily stable top-level `id` fields. Mapping each raw frame hash as a message ID is therefore wrong for streaming text.
+- `extension_ui_request` can be very high volume for terminal/widget UI updates and should not be shown as raw frames in the dashboard timeline by default.
+
+### What was tricky to build
+
+The tricky part was that the first successful RPC run looked rich at the transport layer but poor at the projection layer: `message_update` frames were individually unique because their raw JSON changed for every token. Using `responseId` as the stable message identity and treating pi partial content as accumulated state fixed the entity explosion and aligned the mapper with the projector's authoritative-upsert model.
+
+### What warrants a second pair of eyes
+
+- Whether `extension_ui_request` should be fully ignored, coalesced into a widget/debug entity, or hidden behind an explicit debug toggle.
+- Whether the RPC mapper should parse `assistantMessageEvent.type` more deeply instead of relying primarily on the accumulated `message.content` partial.
+- The discrepancy between the agent's reported output-table writes and the final expected preset schema counts warrants a dedicated output-contract follow-up.
+
+### What should be done in the future
+
+- Add an automated RPC smoke test that starts a preset with omitted `piMode` and asserts nonzero `rpc_events` plus bounded `ClawMessage`/`ClawThinking` entity counts.
+- Consider changing preset prompts to explicitly forbid dropping/recreating output tables and require inserting into the pre-created schema.
+- Add richer mapping for `extension_error` and possibly useful extension UI events, while keeping noisy widget heartbeats out of the main timeline.
+
+### Code review instructions
+
+- Start with `internal/runtime/runtime.go` to confirm `DefaultPiMode` and default behavior.
+- Review `internal/dashboard/commands.go` to confirm dashboard command normalization happens before observer registration.
+- Review `internal/dashboard/frame_mapper.go` for stable RPC message IDs, accumulated text handling, and ignored widget frames.
+- Review `internal/dashboard/frame_mapper_test.go` for the new mapper coverage.
+- Validate with:
+  - `go test ./internal/dashboard ./internal/runtime ./internal/commands ./internal/api`
+  - `cd web && pnpm typecheck`
+  - start `invoice-audit-v1` without `piMode` and verify `rpc_events > 0`.
+
+### Technical details
+
+Smoke command shape:
+
+```bash
+curl -fsS -X POST http://127.0.0.1:8787/api/dashboard/presets/invoice-audit-v1/start \
+  -H 'content-type: application/json' \
+  -d '{"parameters":{"task":"Find overdue invoices above $500, prioritize high-value accounts, and draft concise collection next actions.","minimum_amount_cents":50000,"include_email_drafts":true,"tone":"firm","today":"2026-05-14"}}'
+```
+
+Second RPC smoke run:
+
+```text
+invoice-audit-v1-20260514T185544.944463951
+status=succeeded
+rpc_events=1940
+ClawMessage entities=16
+ClawThinking entities=6
+ClawToolExecution entities=11
+```
