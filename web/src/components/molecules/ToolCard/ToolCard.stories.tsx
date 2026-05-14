@@ -12,6 +12,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Completed: Story = { args: { payload: fixtures.toolExecution } };
+export const BashArgumentsAndResult: Story = {
+  args: {
+    payload: {
+      ...fixtures.toolExecution,
+      toolName: 'bash',
+      input: '{"command":"sqlite3 /data/input.db \\".schema\\""}',
+      result: '{"content":[{"type":"text","text":"CREATE TABLE products (id TEXT PRIMARY KEY, sku TEXT, name TEXT);\\nCREATE TABLE inventory (product_id TEXT, warehouse_id TEXT, on_hand INTEGER);"}],"details":{}}',
+    },
+  },
+};
 export const Running: Story = { args: { payload: { ...fixtures.toolExecution, status: 'running', result: '', durationMs: 0 } } };
 export const Failed: Story = { args: { payload: { ...fixtures.toolExecution, status: 'failed', result: 'Permission denied', durationMs: 50 } } };
 export const LongOutput: Story = {
