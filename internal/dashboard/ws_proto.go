@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"sort"
 	"strconv"
@@ -70,6 +71,7 @@ func (s *protoWSServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.conns[cid] = c
 	s.mu.Unlock()
+	log.Printf("dashboard ws: connected connection_id=%s remote=%s", cid, r.RemoteAddr)
 
 	go s.writeLoop(c)
 	_ = s.sendFrame(c, serverFrame("hello", map[string]any{"connectionId": string(cid)}))
@@ -81,7 +83,9 @@ func (s *protoWSServer) PublishUI(_ context.Context, sid sessionstream.SessionId
 	if len(events) == 0 {
 		return nil
 	}
-	for _, c := range s.connectionsForSession(sid) {
+	conns := s.connectionsForSession(sid)
+	log.Printf("dashboard ws: publish ui session_id=%s ordinal=%d events=%d subscribers=%d", sid, ord, len(events), len(conns))
+	for _, c := range conns {
 		for _, event := range events {
 			payload, err := protoAnyJSON(event.Payload)
 			if err != nil {
@@ -157,6 +161,7 @@ func (s *protoWSServer) handleClientFrame(ctx context.Context, c *protoWSConn, f
 		}
 		set[c.id] = struct{}{}
 		s.mu.Unlock()
+		log.Printf("dashboard ws: subscribed connection_id=%s session_id=%s since=%d snapshot_ordinal=%d entities=%d", c.id, sid, since, snap.Ordinal, len(snap.Entities))
 		return s.sendFrame(c, serverFrame("subscribed", map[string]any{"sessionId": string(sid), "sinceSnapshotOrdinal": fmt.Sprintf("%d", since)}))
 	case frame["unsubscribe"] != nil:
 		unsub := asMap(frame["unsubscribe"])
@@ -205,6 +210,7 @@ func (s *protoWSServer) closeConnection(c *protoWSConn) {
 		c.closed.Store(true)
 		close(c.send)
 		_ = c.ws.Close()
+		log.Printf("dashboard ws: disconnected connection_id=%s subscriptions=%d", c.id, len(subs))
 	})
 }
 

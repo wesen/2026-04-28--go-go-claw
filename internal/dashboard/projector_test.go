@@ -129,6 +129,24 @@ func TestProjectBashExecution(t *testing.T) {
 	require.Equal(t, int64(123), entity.GetExecutedAtMs())
 }
 
+func TestProjectProcessOutputAccumulatesBySource(t *testing.T) {
+	first := project(t, sessionstream.Event{Name: EventClawProcessOutput, Payload: &dashboardv1.ClawProcessOutput{RunId: "run-1", Source: "stdout", Line: "line one"}}, newTestView(), time.UnixMilli(10))
+	require.Len(t, first, 1)
+	assertEntityAndUIParity(t, first[0])
+
+	view := newTestView(first[0].Entity)
+	second := project(t, sessionstream.Event{Name: EventClawProcessOutput, Payload: &dashboardv1.ClawProcessOutput{RunId: "run-1", Source: "stdout", Line: "line two"}}, view, time.UnixMilli(20))
+	require.Len(t, second, 1)
+
+	entity := requirePayload[*dashboardv1.ClawMessageEntity](t, second[0].Entity.Payload)
+	require.Equal(t, "run-1", entity.GetRunId())
+	require.Equal(t, "stdout", entity.GetRole())
+	require.Equal(t, "line one\nline two", entity.GetText())
+	require.True(t, entity.GetStreaming())
+	require.Equal(t, int64(10), entity.GetCreatedAtMs())
+	require.Equal(t, int64(20), entity.GetUpdatedAtMs())
+}
+
 func TestProjectRawFrame(t *testing.T) {
 	upserts := project(t, sessionstream.Event{Name: EventClawRawFrame, Payload: &dashboardv1.ClawRawFrameEvent{RunId: "run-1", FrameType: "future_event", RawJson: `{"type":"future_event"}`}}, newTestView(), time.UnixMilli(123))
 	require.Len(t, upserts, 1)

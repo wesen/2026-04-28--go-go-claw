@@ -2,6 +2,7 @@ package dashboard
 
 import (
 	"context"
+	"log"
 	"sync"
 	"time"
 
@@ -35,6 +36,7 @@ func (o *runtimeObserver) register(runID string, pub sessionstream.EventPublishe
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	o.runs[runID] = observedRun{publisher: pub, command: clone(cmd)}
+	log.Printf("dashboard observer: registered run_id=%s input=%q output=%q pi_mode=%q", runID, cmd.GetInputDbPath(), cmd.GetOutputDbPath(), cmd.GetPiMode())
 }
 
 func (o *runtimeObserver) lookup(runID string) (observedRun, bool) {
@@ -61,6 +63,7 @@ func (o *runtimeObserver) RunCreated(ctx context.Context, run store.Run) {
 		Prompt:       cmd.GetPrompt(),
 		StartedAtMs:  run.StartedAt.UnixMilli(),
 	}
+	log.Printf("dashboard observer: run created run_id=%s input=%q output=%q", run.ID, payload.GetInputDbPath(), payload.GetOutputDbPath())
 	o.publishRunAndDashboard(ctx, observed.publisher, EventClawRunCreated, payload)
 }
 
@@ -73,6 +76,7 @@ func (o *runtimeObserver) RunStatusChanged(ctx context.Context, runID string, st
 	if finished {
 		payload.FinishedAtMs = time.Now().UnixMilli()
 	}
+	log.Printf("dashboard observer: run status run_id=%s status=%s finished=%t error=%q", runID, status, finished, errMsg)
 	o.publishRunAndDashboard(ctx, observed.publisher, EventClawRunStatusChanged, payload)
 }
 
@@ -81,6 +85,7 @@ func (o *runtimeObserver) ProcessOutput(ctx context.Context, runID string, sourc
 	if !ok {
 		return
 	}
+	log.Printf("dashboard observer: process output run_id=%s source=%s bytes=%d", runID, source, len(line))
 	_ = observed.publisher.Publish(ctx, sessionstream.Event{Name: EventClawProcessOutput, SessionId: sessionstream.SessionId(runID), Payload: &dashboardv1.ClawProcessOutput{RunId: runID, Source: source, Line: line}})
 }
 

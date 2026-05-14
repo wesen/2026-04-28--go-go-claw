@@ -152,6 +152,23 @@ func ProjectClawEvent(_ context.Context, ev sessionstream.Event, view sessionstr
 			ExecutedAtMs: now.UnixMilli(),
 		}
 		return wrapBashExecution(entity), nil
+	case *dashboardv1.ClawProcessOutput:
+		messageID := stableID(payload.GetRunId(), "process", payload.GetSource())
+		entity := currentMessageEntity(view, messageID)
+		entity.MessageId = messageID
+		entity.RunId = payload.GetRunId()
+		entity.Role = firstNonEmpty(payload.GetSource(), "process")
+		if entity.GetText() == "" {
+			entity.Text = payload.GetLine()
+		} else {
+			entity.Text += "\n" + payload.GetLine()
+		}
+		entity.Streaming = true
+		if entity.CreatedAtMs == 0 {
+			entity.CreatedAtMs = now.UnixMilli()
+		}
+		entity.UpdatedAtMs = now.UnixMilli()
+		return wrapMessage(entity), nil
 	case *dashboardv1.ClawRawFrameEvent:
 		entity := &dashboardv1.ClawRawFrameEntity{
 			FrameId:      stableID(payload.GetRunId(), payload.GetFrameType(), payload.GetRawJson()),
@@ -161,7 +178,7 @@ func ProjectClawEvent(_ context.Context, ev sessionstream.Event, view sessionstr
 			ObservedAtMs: now.UnixMilli(),
 		}
 		return wrapRawFrame(entity), nil
-	case *dashboardv1.ClawProcessOutput, *dashboardv1.ClawTurnStarted, *dashboardv1.ClawTurnFinished:
+	case *dashboardv1.ClawTurnStarted, *dashboardv1.ClawTurnFinished:
 		return nil, nil
 	default:
 		if ev.Payload == nil {

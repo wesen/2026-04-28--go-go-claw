@@ -53,7 +53,7 @@ export type OutputSummary = SchemaSummary;
 export function buildInitialValues(params: ParameterSpec[]): Record<string, unknown> {
   const values: Record<string, unknown> = {};
   for (const p of params) {
-    values[p.name] = p.defaultValue ?? defaultValueForType(p.type);
+    values[p.name] = plainDefaultValue(p.defaultValue) ?? defaultValueForType(p.type);
   }
   return values;
 }
@@ -89,6 +89,25 @@ export function difficultyLabel(difficulty: number): string | null {
       return 'Hard';
     default:
       return null;
+  }
+}
+
+function plainDefaultValue(value: unknown): unknown {
+  if (!value || typeof value !== 'object') {
+    return value;
+  }
+  const maybeValue = value as { kind?: { case?: string; value?: unknown } };
+  switch (maybeValue.kind?.case) {
+    case 'nullValue':
+      return null;
+    case 'numberValue':
+    case 'stringValue':
+    case 'boolValue':
+    case 'structValue':
+    case 'listValue':
+      return maybeValue.kind.value;
+    default:
+      return value;
   }
 }
 
