@@ -412,3 +412,377 @@ remarquee upload bundle \
   --toc-depth 2 \
   --non-interactive
 ```
+
+## Step 5: Replace the Claw-local WebSocket adapter with the generic sessionstream transport
+
+The first implementation step removed the now-redundant Claw-local protobuf WebSocket server. The dashboard service now wires `sessionstream/pkg/sessionstream/transport/ws.Server` directly, matching the Pinocchio web-chat and CoinVault pattern documented in the cleanup guide.
+
+This commit also updated HTTP snapshot encoding to use the new `sessionstream.Snapshot.SnapshotOrdinal` field and real `TimelineEntity.CreatedOrdinal` / `TimelineEntity.LastEventOrdinal` values instead of placeholder zeros. That makes the backend compatible with the latest sessionstream API and removes the largest local transport duplication.
+
+### Prompt Context
+
+**User prompt (verbatim):** "go ahead, commit at appropriate intervals, keep a diary"
+
+**Assistant interpretation:** Implement the cleanup plan in focused commits, validate each step, and keep the docmgr diary current.
+
+**Inferred user intent:** The user wants the repository simplified now, not just planned, while preserving reviewable commit boundaries and a clear implementation trail.
+
+**Commit (code):** `ee2a829` — "Use generic sessionstream websocket transport"
+
+### What I did
+
+- Replaced `internal/dashboard.Service.ws` from `*protoWSServer` to `*wstransport.Server`.
+- Wired `wstransport.NewServer(snapshotProvider{store: s.store})` in `internal/dashboard/service.go`.
+- Deleted `internal/dashboard/ws_proto.go`.
+- Deleted `internal/dashboard/ws_proto_test.go`.
+- Updated `internal/api/dashboard.go` snapshot encoding from `snap.Ordinal` to `snap.SnapshotOrdinal`.
+- Updated REST snapshot entities to use real `CreatedOrdinal` and `LastEventOrdinal` from sessionstream entities.
+- Adjusted the WebSocket API smoke test to accept protojson omission of zero-valued ordinals.
+
+### Why
+
+- The updated sessionstream library now owns the generic protobuf WebSocket transport.
+- Keeping Claw's local adapter would duplicate transport behavior and create two places to fix generic hydration/fanout bugs.
+
+### What worked
+
+- `go test ./internal/dashboard ./internal/api` passed after the swap and test update.
+- The generic transport matched the frontend's protobuf JSON oneof shape.
+
+### What didn't work
+
+- The initial test run failed because `internal/dashboard/ws_proto.go` still referenced `snap.Ordinal`, which no longer exists in the updated sessionstream API.
+- After switching to the generic transport, `TestDashboardWebSocketSubscribeSnapshotAndPing` failed because protojson omits zero scalar fields. The test expected explicit string `"0"` for `snapshotOrdinal` and `sinceSnapshotOrdinal`; the generic transport omits those fields when zero.
+
+### What I learned
+
+- The latest sessionstream transport has fully replaced the need for Claw's local adapter.
+- Protojson zero-value omission is observable in tests that decode frames into `map[string]any`; generated TypeScript decoders still see default `0n` values.
+
+### What was tricky to build
+
+- The tricky part was not the transport wiring itself; it was aligning tests with generated protobuf JSON semantics. The old adapter manually inserted zero-valued ordinal strings. The generic transport serializes generated protobuf messages, so absent zero fields are correct.
+
+### What warrants a second pair of eyes
+
+- Review whether tests should decode WebSocket frames through generated protobuf Go types instead of raw maps to avoid protojson zero-value assumptions.
+
+### What should be done in the future
+
+- Remove any remaining Claw docs that imply `internal/dashboard/ws_proto.go` is active.
+
+### Code review instructions
+
+- Start in `internal/dashboard/service.go` and verify the service uses `wstransport.NewServer`.
+- Confirm `internal/dashboard/ws_proto.go` no longer exists.
+- Validate with `go test ./internal/dashboard ./internal/api`.
+
+### Technical details
+
+Target import now used by Claw:
+
+```go
+wstransport "github.com/go-go-golems/sessionstream/pkg/sessionstream/transport/ws"
+```
+
+## Step 6: Remove legacy polling API, legacy inline UI, and dashboard-disabled mode
+
+The second cleanup step removed the old runtime polling API and inline HTML/JS dashboard from the main API server. The server now mounts the dashboard API, dashboard WebSocket, and preset API routes, but no longer serves the old `/v1/runs` polling route family or the inline `/app.js` page.
+
+I also removed the `--disable-dashboard` serve flag and made the dashboard service mandatory at API handler construction time. This matches the cleanup guide's rule: do not preserve a legacy-only runtime server mode when the product direction is the sessionstream dashboard.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 5)
+
+**Assistant interpretation:** Continue the ruthless cleanup plan by removing old compatibility surfaces.
+
+**Inferred user intent:** The user wants future code paths to be unambiguous: dashboard means sessionstream/protobuf, not the old polling UI.
+
+**Commit (code):** `0d1a44f` — "Remove legacy polling API and mandatory dashboard fallback"
+
+**Commit (code):** `d9f82cb` — "Require dashboard API service"
+
+### What I did
+
+- Removed `/v1/runs`, `/v1/runs/{id}`, `/events`, `/messages`, and `/rpc-events` handlers from `internal/api/server.go`.
+- Removed old inline `indexHTML` and `appJS` from `internal/api/server.go`.
+- Removed `GET /` and `GET /app.js` handler mounting for the old UI.
+- Removed `--disable-dashboard` from `internal/commands/root.go`.
+- Always construct the dashboard service in `serveHTTP`.
+- Wired `api.WithPresetMaterializer(presets.NewMaterializer(...))` in `serveHTTP` so preset routes remain functional after cleanup.
+- Added a handler-construction invariant that `api.Server` requires both runtime and dashboard services.
+- Removed per-handler dashboard-not-configured fallback branches.
+
+### Why
+
+- The old UI and route family supported the pre-sessionstream polling model.
+- Leaving them mounted would keep two dashboard models alive and increase future maintenance cost.
+- `--disable-dashboard` only existed to support that legacy-only mode.
+
+### What worked
+
+- `go test ./internal/api ./internal/commands` passed after the route and CLI cleanup.
+- `go test ./...` later passed with the cleanup included.
+
+### What didn't work
+
+- The cleanup was split into two commits because the first pass removed the legacy routes and flag but still left handler-level dashboard-not-configured fallbacks. I followed up by making the dashboard service mandatory.
+
+### What I learned
+
+- `serveHTTP` needed explicit preset materializer wiring; otherwise the cleanup would leave preset routes dependent on fallback materializer behavior rather than the configured runs directory.
+
+### What was tricky to build
+
+- The tricky part was deciding where to enforce the mandatory dashboard invariant. I used `Server.Handler()` to panic if `runtime` or `dashboard` is missing. This keeps the existing option-style constructor but prevents silently serving a half-configured API.
+
+### What warrants a second pair of eyes
+
+- Review whether the API constructor should be refactored further to return `(*Server, error)` instead of panicking from `Handler()` when required services are absent.
+- Confirm no external script still relies on `/v1/runs`.
+
+### What should be done in the future
+
+- If the Go backend should serve the built React app in production, add a dedicated embedded static handler rather than reviving the inline polling UI.
+
+### Code review instructions
+
+- Review `internal/api/server.go` to confirm only current dashboard/preset routes are mounted.
+- Review `internal/commands/root.go` to confirm `--disable-dashboard` is gone and dashboard construction is unconditional.
+- Validate with `go test ./...`.
+
+### Technical details
+
+Removed legacy route family:
+
+```text
+POST /v1/runs
+GET  /v1/runs
+GET  /v1/runs/{id}
+GET  /v1/runs/{id}/events
+GET  /v1/runs/{id}/messages
+GET  /v1/runs/{id}/rpc-events
+```
+
+## Step 7: Remove the unused frontend dashboard API wrapper
+
+After the backend cleanup, I removed a stale frontend API wrapper that was not imported by the active app. The canonical frontend REST path is the RTK Query service under `web/src/services/dashboardApi.ts`.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 5)
+
+**Assistant interpretation:** Continue deleting unused compatibility/duplicate frontend code.
+
+**Inferred user intent:** The user wants one obvious frontend API path, not parallel wrappers.
+
+**Commit (code):** `40086c2` — "Remove unused dashboard API wrapper"
+
+### What I did
+
+- Deleted `web/src/api/dashboardApi.ts`.
+- Removed empty `web/src/api/` directory.
+- Verified no imports referenced the deleted wrapper.
+- Ran `cd web && pnpm typecheck`.
+
+### Why
+
+- The active app imports `web/src/services/dashboardApi.ts` for RTK Query.
+- Keeping an unused imperative fetch wrapper creates confusion about the supported frontend API layer.
+
+### What worked
+
+- TypeScript typecheck passed after deletion.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- The duplicate wrapper was entirely unused and safe to remove.
+
+### What was tricky to build
+
+- N/A
+
+### What warrants a second pair of eyes
+
+- N/A
+
+### What should be done in the future
+
+- Keep new REST calls in `web/src/services/dashboardApi.ts` unless there is a deliberate architecture change.
+
+### Code review instructions
+
+- Confirm no imports of `@/api/dashboardApi` remain.
+- Validate with `cd web && pnpm typecheck`.
+
+### Technical details
+
+Search used:
+
+```bash
+rg "@/api/dashboardApi|src/api/dashboardApi|fetchSnapshot\(|startSession\(|stopSession\(|abortSession\(" web/src
+```
+
+## Step 8: Preserve sessionstream ordinals through the frontend and sort timeline globally
+
+The next implementation step fixed the main ordering bug. The frontend no longer derives selected-run timeline entities by fixed kind buckets. It now preserves `createdOrdinal` / `lastEventOrdinal` from snapshot entities and stamps live UI events with `eventOrdinal`, then sorts all selected-run entities by ordinal/time.
+
+This makes thinking, tool calls, tool results, bash execution, messages, and raw fallback frames interleave according to sessionstream order instead of by entity kind.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 5)
+
+**Assistant interpretation:** Implement the timeline ordering part of the visual/sessionstream cleanup.
+
+**Inferred user intent:** The user wants the dashboard transcript to read in the same order the agent actually executed work.
+
+**Commit (code):** `f730a9e` — "Order dashboard timeline by sessionstream ordinals"
+
+### What I did
+
+- Added `firstOrdinal`, `lastOrdinal`, and `sortTimeMs` to frontend `TimelineEntity`.
+- Updated `web/src/ws/snapshotMapping.ts` to preserve `SnapshotEntity.createdOrdinal` and `lastEventOrdinal`.
+- Updated `web/src/ws/wsManager.ts` to stamp live UI event entities with `eventOrdinal`.
+- Updated `web/src/store/dashboardSlice.ts` to preserve an entity's first ordinal across later upserts.
+- Replaced fixed kind-order timeline derivation in `web/src/App.tsx` with a global selected-run collection and sort.
+- Updated WebSocket mapping tests for ordinal metadata.
+
+### Why
+
+- The previous `RENDER_ORDER` loop grouped all thinking before all messages before all tool calls, which destroyed the transcript order.
+- Tool result updates should update the same card without moving the card from its original call position.
+
+### What worked
+
+- `cd web && pnpm typecheck` passed.
+- `cd web && pnpm test -- src/ws` passed after updating expected mapped entity shape.
+
+### What didn't work
+
+- The first test run failed because mapping tests expected exact entity objects without the newly added metadata fields.
+
+### What I learned
+
+- The updated sessionstream snapshot transport gives the frontend enough ordering metadata to fix hydrated timeline order, not just live event order.
+
+### What was tricky to build
+
+- The key invariant is that `firstOrdinal` must be stable. Later tool or message updates should change content and `lastOrdinal`, but should not move the card to the end of the transcript.
+
+### What warrants a second pair of eyes
+
+- Review the fallback ordering rules in `compareTimelineEntities`, especially behavior when one entity has an ordinal and another only has a timestamp.
+
+### What should be done in the future
+
+- Add a dedicated Redux selector test for thinking → tool → message ordering.
+
+### Code review instructions
+
+- Review `web/src/App.tsx`, `web/src/store/dashboardSlice.ts`, and `web/src/ws/snapshotMapping.ts` first.
+- Validate with `cd web && pnpm test -- src/ws`.
+
+### Technical details
+
+Primary sort order:
+
+```text
+firstOrdinal or lastOrdinal
+then sortTimeMs
+then kind tie-break only as a final fallback
+```
+
+## Step 9: Polish timeline rendering, code readability, tool arguments, raw-frame UX, and layout
+
+The final implementation step in this batch addressed the most visible timeline issues: thinking is markdown-rendered and expanded by default, tool cards show arguments and results clearly, code blocks no longer use underline styling, timestamps are added where entity payloads expose time fields, and the debug pane now participates in layout instead of overlaying the main timeline.
+
+The backend RPC mapper now also reads real pi `tool_execution_start.args` objects, which were present in the inventory reorder run. Without that change the frontend could not show tool call arguments even if the card UI supported them.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 5)
+
+**Assistant interpretation:** Implement the visual fixes that can be completed without adding new protobuf fields.
+
+**Inferred user intent:** The user wants the dashboard to become a readable transcript, not just a raw stream of loosely grouped cards.
+
+**Commit (code):** `5202fd2` — "Polish dashboard timeline rendering"
+
+### What I did
+
+- Updated `internal/dashboard/frame_mapper.go` to read tool call `args` and `partialResult` fields.
+- Added `TestMapRPCFrameToolStartUsesArgsObject`.
+- Changed `ThinkingCard` to default expanded and render markdown via `MarkdownRenderer`.
+- Added date/time rendering support to `Timestamp` and used it in message, tool, bash, and raw-frame headers where timestamps exist.
+- Renamed the raw-frame toggle to `Developer: show unmapped RPC frames` / `Hide unmapped RPC frames`.
+- Changed `ToolCard` labels from `Input` to `Arguments` and formatted tool result content arrays as readable text.
+- Updated code block CSS to remove underline styling and improve line height/max-width behavior.
+- Added `web/src/App.css` grid layout so the debug pane takes space instead of overlaying the timeline.
+- Updated `DebugPane` CSS from fixed positioning to normal layout participation.
+- Added `min-width: 0` to dashboard layout containers to allow long code blocks to shrink/scroll within available space.
+
+### Why
+
+- The real inventory reorder RPC frames used `args`, so the mapper had to preserve that field before the UI could display it.
+- Thinking often contains markdown-like structure and should not be hidden by default.
+- The debug pane overlap was caused by fixed positioning; the main app layout needed to reserve space for it.
+
+### What worked
+
+- `go test ./internal/dashboard ./internal/api` passed.
+- `cd web && pnpm typecheck` passed.
+- `cd web && pnpm test -- src/ws` passed.
+- Full validation later passed with `go test ./...`, `pnpm typecheck`, `pnpm test -- src/ws`, and `pnpm build`.
+
+### What didn't work
+
+- Full “date/time in every header” is only complete for entity types that already carry timestamp fields. `ClawThinkingEntity` currently lacks a timestamp field, so thinking headers still need either protobuf schema support or a frontend wrapper-level timestamp to show a real time.
+
+### What I learned
+
+- Some visual issues were actually data mapping issues. Tool arguments could not be fixed only in React because the Go mapper was discarding the real `args` object.
+- Layout overlap required both changing the debug pane positioning and ensuring parent grid/flex children have `min-width: 0`.
+
+### What was tricky to build
+
+- The tool result shape can be raw text, JSON, or an RPC content array. `ToolCard` now extracts text blocks from `{content:[{type:"text", text:"..."}]}` but falls back to pretty JSON for other shapes.
+
+### What warrants a second pair of eyes
+
+- Review `formatToolResult` to ensure it does not hide useful non-text result blocks.
+- Review the CSS changes in a real browser with long SQL output and the debug pane open.
+- Decide whether to add timestamp fields to `ClawThinkingEntity` so thinking headers can show date/time too.
+
+### What should be done in the future
+
+- Add Storybook fixtures for long code, markdown thinking, and interleaved timelines.
+- Add a real browser smoke test against `inventory-reorder-v1` or a replay fixture.
+
+### Code review instructions
+
+- Review `internal/dashboard/frame_mapper.go` for `args` parsing.
+- Review `ThinkingCard`, `ToolCard`, `CollapsibleCode.css`, `App.css`, and `DebugPane.css` for visible behavior.
+- Validate with:
+  - `go test ./...`
+  - `cd web && pnpm typecheck`
+  - `cd web && pnpm test -- src/ws`
+  - `cd web && pnpm build`
+
+### Technical details
+
+Validation completed:
+
+```bash
+go test ./...
+cd web && pnpm typecheck
+cd web && pnpm test -- src/ws
+cd web && pnpm build
+```
+
+Vite still reports the pre-existing warnings about `outDir ../static/dist` being outside the web project root and the large bundle chunk.

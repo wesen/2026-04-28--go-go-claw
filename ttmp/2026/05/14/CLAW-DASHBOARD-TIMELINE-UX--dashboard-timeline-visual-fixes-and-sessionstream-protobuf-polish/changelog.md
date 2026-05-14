@@ -44,3 +44,16 @@ Uploaded the sessionstream cleanup guide bundle to reMarkable at /ai/2026/05/14/
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX--dashboard-timeline-visual-fixes-and-sessionstream-protobuf-polish/design/02-sessionstream-cleanup-and-legacy-removal-implementation-guide.md — Uploaded cleanup guide source
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX--dashboard-timeline-visual-fixes-and-sessionstream-protobuf-polish/reference/01-diary.md — Records upload step
 
+
+## 2026-05-14
+
+Implemented sessionstream cleanup and timeline rendering fixes: generic WS transport, removed legacy polling routes/UI, mandatory dashboard service, ordinal ordering, markdown thinking, tool arguments, code CSS, and layout fixes.
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/server.go — Legacy polling API and inline UI removed
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/service.go — Now uses generic sessionstream websocket transport
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX--dashboard-timeline-visual-fixes-and-sessionstream-protobuf-polish/reference/01-diary.md — Diary records implementation commits
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/App.tsx — Timeline now sorts selected-run entities by sessionstream ordinals
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/molecules/ToolCard/ToolCard.tsx — Tool arguments/results rendering polished
+

@@ -13,29 +13,44 @@ Intent: long-term
 Owners: []
 RelatedFiles:
     - Path: internal/dashboard/frame_mapper.go
-      Note: RPC tool frame mapper likely needs args extraction for visible tool call arguments
+      Note: |-
+        RPC tool frame mapper likely needs args extraction for visible tool call arguments
+        Maps tool args/partialResult from real RPC frames (commit 5202fd2)
     - Path: internal/dashboard/projector.go
       Note: Shared projector groups tool events by toolCallId and emits timeline/UI entity upserts
     - Path: internal/dashboard/ws_proto.go
       Note: Protobuf WebSocket adapter provides UI event ordinals needed for ordering
+    - Path: web/src/App.css
+      Note: Grid layout reserves debug pane space (commit 5202fd2)
     - Path: web/src/App.tsx
-      Note: Selected-run timeline derivation currently groups entities by kind instead of true event order
+      Note: |-
+        Selected-run timeline derivation currently groups entities by kind instead of true event order
+        Implemented ordinal-based selected-run timeline sorting (commit f730a9e)
     - Path: web/src/components/molecules/ThinkingCard/ThinkingCard.tsx
-      Note: Thinking card should render markdown and default expanded
+      Note: |-
+        Thinking card should render markdown and default expanded
+        Thinking markdown rendering and default-expanded behavior (commit 5202fd2)
     - Path: web/src/components/molecules/ToolCard/ToolCard.tsx
-      Note: Tool card should show arguments and grouped results
+      Note: |-
+        Tool card should show arguments and grouped results
+        Tool arguments and grouped result rendering (commit 5202fd2)
     - Path: web/src/components/organisms/DebugPane/DebugPane.css
       Note: Fixed debug pane currently overlaps timeline instead of reserving layout space
     - Path: web/src/store/dashboardSlice.ts
-      Note: Normalized entity storage needs first/last ordinal metadata to preserve transcript ordering
+      Note: |-
+        Normalized entity storage needs first/last ordinal metadata to preserve transcript ordering
+        Preserves first/last ordinals across entity upserts (commit f730a9e)
     - Path: web/src/types/dashboard.ts
       Note: Frontend TimelineEntity type should carry ordering metadata separate from protobuf wire types
+    - Path: web/src/ws/snapshotMapping.ts
+      Note: Maps snapshot ordinals and sort timestamps into view entities (commit f730a9e)
 ExternalSources: []
 Summary: Implementation guide for fixing dashboard timeline ordering, markdown rendering, tool grouping, timestamps, raw-frame UX, code CSS, and layout overlap after the protobuf WebSocket/RPC streaming cutover.
 LastUpdated: 2026-05-14T16:30:00-04:00
 WhatFor: Use this when implementing or reviewing the next dashboard UX pass for interleaved RPC events and sessionstream protobuf timeline entities.
 WhenToUse: Before changing timeline rendering, frame mapping, dashboard protobuf entities, or the WebSocket/sessionstream hydration path.
 ---
+
 
 
 # Timeline UX and Sessionstream Protobuf Implementation Guide

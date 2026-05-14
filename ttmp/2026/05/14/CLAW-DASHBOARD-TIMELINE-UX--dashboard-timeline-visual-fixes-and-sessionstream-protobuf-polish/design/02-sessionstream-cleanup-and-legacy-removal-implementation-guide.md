@@ -21,13 +21,21 @@ RelatedFiles:
     - Path: ../../../../../../../sessionstream/proto/sessionstream/v1/transport.proto
       Note: Generic sessionstream transport schema with ClientFrame/ServerFrame
     - Path: internal/api/dashboard.go
-      Note: REST dashboard snapshot encoding must use real sessionstream snapshot/entity ordinals if retained
+      Note: |-
+        REST dashboard snapshot encoding must use real sessionstream snapshot/entity ordinals if retained
+        Dashboard snapshots now encode real sessionstream ordinals and require configured dashboard service (commits ee2a829
     - Path: internal/api/server.go
-      Note: Contains old inline polling UI and /v1/runs legacy REST routes targeted for removal
+      Note: |-
+        Contains old inline polling UI and /v1/runs legacy REST routes targeted for removal
+        Removed legacy polling API and inline UI (commit 0d1a44f)
     - Path: internal/commands/root.go
-      Note: Serve command still exposes --disable-dashboard legacy-only mode targeted for removal
+      Note: |-
+        Serve command still exposes --disable-dashboard legacy-only mode targeted for removal
+        Removed --disable-dashboard and made serve construct dashboard/preset services (commit 0d1a44f)
     - Path: internal/dashboard/service.go
-      Note: Dashboard service should wire sessionstream/transport/ws.NewServer directly
+      Note: |-
+        Dashboard service should wire sessionstream/transport/ws.NewServer directly
+        Implemented generic sessionstream websocket transport replacement (commit ee2a829)
     - Path: internal/dashboard/ws_proto.go
       Note: Claw-local protobuf WebSocket adapter to delete after switching to generic sessionstream transport
 ExternalSources: []
@@ -36,6 +44,7 @@ LastUpdated: 2026-05-14T17:55:00-04:00
 WhatFor: Use this to remove Claw-local legacy adapters, old JSON/polling paths, and duplicated WebSocket/hydration code now that sessionstream provides the generic protobuf transport.
 WhenToUse: Before implementing cleanup after updating the local sessionstream workspace or module version.
 ---
+
 
 
 # Sessionstream Cleanup and Legacy Removal Implementation Guide
