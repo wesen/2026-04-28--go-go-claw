@@ -135,6 +135,9 @@ func mapMessageUpdate(runID string, sid sessionstream.SessionId, frame pirpc.Fra
 	msg := parseMessageFrame(frame.Raw)
 	messageID := rpcMessageID(runID, frame.Type, frame.ID, msg)
 	role := firstNonEmpty(msg.Role, "assistant")
+	if normalizedRole(role) == "toolresult" {
+		return nil, nil
+	}
 	text, thinking, bashExecutions := extractMessageContent(msg.Content)
 	if msg.Role == "bashExecution" {
 		bashExecutions = append(bashExecutions, &dashboardv1.ClawBashExecution{RunId: runID, ExecutionId: messageID, Command: msg.Command, Output: msg.Output})
@@ -154,6 +157,15 @@ func mapMessageUpdate(runID string, sid sessionstream.SessionId, frame pirpc.Fra
 		return rawFrame(runID, frame.Type, frame.Raw), nil
 	}
 	return events, nil
+}
+
+func normalizedRole(role string) string {
+	return strings.ToLower(strings.Map(func(r rune) rune {
+		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' {
+			return r
+		}
+		return -1
+	}, role))
 }
 
 func parseMessageFrame(raw json.RawMessage) messageFrame {

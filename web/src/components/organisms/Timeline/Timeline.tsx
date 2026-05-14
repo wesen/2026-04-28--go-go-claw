@@ -17,6 +17,7 @@ export interface TimelineProps {
 export function Timeline({ entities, showRawFrames = false, showEntityIds = false }: TimelineProps) {
   const visible = entities.filter((e) => {
     if (e.kind === 'ClawRawFrame' && !showRawFrames) return false;
+    if (isDuplicateToolResultMessage(e)) return false;
     return true;
   });
 
@@ -31,6 +32,12 @@ export function Timeline({ entities, showRawFrames = false, showEntityIds = fals
       ))}
     </div>
   );
+}
+
+function isDuplicateToolResultMessage(entity: TimelineEntity): boolean {
+  if (entity.kind !== 'ClawMessage') return false;
+  const role = entity.payload?.role;
+  return typeof role === 'string' && role.toLowerCase().replace(/[^a-z]/g, '') === 'toolresult';
 }
 
 function TimelineItem({ entity }: { entity: TimelineEntity }) {
