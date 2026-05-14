@@ -17,4 +17,4 @@
 - [x] Phase 13: Redesign ToolCard around command preview, arguments, result text, raw JSON, and metadata sections.
 - [x] Phase 14: Add frontend stream debug recording and downloadable frontend event exports.
 - [x] Phase 15: Add backend dashboard exports for timeline JSON/YAML, session JSONL, runtime/RPC events, SQLite artifacts, and full ZIP bundles.
-- [ ] Phase 16: Add export menu UI and validate with inventory reorder run.
+- [x] Phase 16: Add export menu UI and validate with inventory reorder run.

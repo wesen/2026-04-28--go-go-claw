@@ -133,3 +133,16 @@ Phase 15: Added backend dashboard export endpoints for timeline JSON/YAML, sessi
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/server.go — Mounts dashboard export routes
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/service.go — Exposes configured hydration SQLite path for export
 
+
+## 2026-05-14
+
+Phase 16: Added run export menu, validated exports with inventory reorder run, migrated legacy hydration DB schema, and hid duplicate tool-result messages (commits 786e544, d2879ff, f20face).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/frame_mapper.go — Suppresses future duplicate toolResult messages
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/service.go — Legacy hydration DB schema migration
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/molecules/RunExportMenu/RunExportMenu.tsx — Run export menu UI
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/organisms/Timeline/Timeline.tsx — Hides persisted duplicate toolResult message cards
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/services/exportUrls.ts — Dashboard export URL builder
+

@@ -1492,3 +1492,120 @@ prompt
 preset-json
 hydration-db
 ```
+
+## Step 18: Add export menu UI, validate exports, and suppress duplicate tool-result messages
+
+This step completed the user-facing export phase and tightened the tool timeline after browser validation. The run header now has an `Export` menu with links for timeline JSON/YAML, session JSONL, RPC events, input/output SQLite databases, prompt/preset artifacts, hydration DB, frontend event JSON, and a full debug ZIP.
+
+While validating against the real inventory reorder run, I also saw the remaining confusing `TOOLRESULT` message duplicates the user had complained about. The redesigned `ToolCard` made actual tool executions clearer, but old and future tool-result message entities could still render as separate assistant/message cards. I added frontend filtering for tool-result messages and backend mapper filtering for future RPC frames so tool output is represented by the coherent tool card rather than a duplicate prose-like message block.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 14)
+
+**Assistant interpretation:** Implement Phase 16: wire the export UI, validate it against the inventory reorder run, and fix any obvious timeline/debuggability defects found during validation.
+
+**Inferred user intent:** The user wants the new debug/export features to be reachable in the actual dashboard and wants tool-result readability improved in practice, not only in isolated components.
+
+**Commit (code):** `786e544` — "Add dashboard run export menu"
+
+**Commit (code):** `d2879ff` — "Migrate legacy dashboard hydration schema"
+
+**Commit (code):** `f20face` — "Hide duplicate tool result messages"
+
+### What I did
+
+- Added `web/src/services/exportUrls.ts` and tests.
+- Added `RunExportMenu` with macOS1 styling.
+- Wired the export menu into `RunHeader`.
+- The menu exposes:
+  - Timeline JSON;
+  - Timeline YAML;
+  - Session JSONL;
+  - RPC Events JSON;
+  - RPC Events JSONL;
+  - Input DB;
+  - Output DB;
+  - Prompt Markdown;
+  - Preset JSON;
+  - Hydration DB;
+  - Frontend Events JSON;
+  - Full Debug ZIP.
+- Added a legacy hydration DB migration in `dashboard.Service` for local/older `sessionstream` SQLite files missing ordinal columns.
+- Hid duplicate `toolResult` message cards in the frontend timeline.
+- Updated `frame_mapper.go` so future RPC `toolResult` message updates are ignored in favor of `tool_execution_*` entities.
+- Validated backend export endpoints with the real inventory reorder run:
+  - timeline JSON returned 62 entities;
+  - RPC event export returned 2191 rows;
+  - ZIP bundle downloaded and contained 13 files including `manifest.json`.
+- Browser-smoked the dashboard and confirmed the selected run shows:
+  - Export menu;
+  - `TOOL CALL` cards;
+  - entity ID toggle;
+  - frontend stream recording controls.
+
+### Why
+
+- The user asked for download buttons and ZIP evidence so debugging no longer depends on screenshots.
+- Duplicate `TOOLRESULT` cards were a major source of the weird formatting and confusion in the screenshots.
+
+### What worked
+
+- Full validation passed:
+  - `go test ./...`
+  - `cd web && pnpm typecheck`
+  - `cd web && pnpm test -- src/ws ToolCard exportUrls`
+  - `cd web && pnpm build`
+- `devctl up --force --timeout 900s` completed after the stale process/schema issue was addressed.
+- Export endpoints worked against `inventory-reorder-v1-20260514T194913.819471434`.
+
+### What didn't work
+
+- `devctl up` initially appeared successful while the dashboard backend had actually failed because an old stale `claw-agent serve` process still held port `8787`.
+- Before killing that stale process, `curl` hit the old backend and returned the removed inline HTML UI instead of export JSON.
+- After the stale process was killed, the current backend initially failed on the existing hydration DB with:
+  - `Error: no such column: created_ordinal`
+  - later, timeline export showed: `no such column: snapshot_ordinal`
+- I manually migrated the local DB to validate the run, then added code-level migration in `dashboard.Service` so older dashboard hydration DBs are upgraded on startup.
+- Vite still emits the known outDir and large chunk warnings.
+- Browser still shows known dev warnings: initial WebSocket close warning and favicon 404.
+
+### What I learned
+
+- The old sessionstream hydration DB schema can survive across dashboard versions and break startup/export unless migrated.
+- The inventory reorder run still contained historical duplicate `toolResult` message entities, so UI filtering is needed even if the backend mapper is fixed for future runs.
+
+### What was tricky to build
+
+- The export menu itself was straightforward; the tricky part was validating against a real run because local process state and old SQLite schema state made the first backend requests misleading.
+- Tool-result duplication lives at two layers: old persisted frontend-visible message entities and future RPC frame mapping. The fix therefore needed both a frontend filter and a backend mapper guard.
+
+### What warrants a second pair of eyes
+
+- Review the legacy SQLite migration in `internal/dashboard/service.go`; it intentionally targets only known old sessionstream columns.
+- Review the decision to hide all `toolResult` role messages. If print mode ever has tool results without tool execution entities, this may need a more nuanced fallback.
+- Review export menu information architecture; it is complete but dense.
+
+### What should be done in the future
+
+- Add backend tests that create an old hydration DB schema and verify startup migration.
+- Add Playwright assertions for export menu items and downloaded ZIP contents.
+- Move frontend stream recording controls into the export menu/debug pane once the layout is finalized.
+
+### Code review instructions
+
+- Review `web/src/components/molecules/RunExportMenu/RunExportMenu.tsx` and `web/src/services/exportUrls.ts` first.
+- Review `internal/dashboard/service.go` migration code separately.
+- Review `internal/dashboard/frame_mapper.go` and `web/src/components/organisms/Timeline/Timeline.tsx` for duplicate tool-result filtering.
+- Validate with the full command sequence and the inventory reorder run export curls.
+
+### Technical details
+
+Export endpoint validation used:
+
+```bash
+run_id='inventory-reorder-v1-20260514T194913.819471434'
+curl -fsS "http://127.0.0.1:8787/api/dashboard/sessions/$run_id/export/timeline?format=json"
+curl -fsS "http://127.0.0.1:8787/api/dashboard/sessions/$run_id/export/rpc-events?format=json"
+curl -fsS -o /tmp/claw-debug-test.zip "http://127.0.0.1:8787/api/dashboard/sessions/$run_id/export/bundle.zip"
+```
