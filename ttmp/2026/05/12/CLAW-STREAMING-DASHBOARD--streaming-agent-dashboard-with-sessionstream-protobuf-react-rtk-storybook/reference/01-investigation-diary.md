@@ -1887,3 +1887,116 @@ Output database contract (mandatory):
 - You MUST write your final results into the required result tables using exactly the provided columns.
 - Do NOT DROP, CREATE OR RECREATE, ALTER, RENAME, TRUNCATE, or otherwise change the schema of the required result tables.
 ```
+
+## Step 21: Fix devctl Build Step Deadline Fallback
+
+`devctl up` was still failing during the Docker image build even after `go test ./...` completed successfully. The plugin was using `ctx.deadline_ms` as an absolute Unix-millisecond deadline, but the value arriving from devctl was effectively already expired for later build steps; the helper collapsed the subprocess timeout to one second, so `make docker-build` failed immediately.
+
+I changed the plugin deadline helper to use the normal per-step timeout whenever the incoming deadline is missing or already nearly expired. devctl can still enforce its outer operation timeout, but the plugin no longer turns expected long-running build steps into one-second subprocesses.
+
+### Prompt Context
+
+**User prompt (verbatim):** "❯ devctl up
+2026-05-14T15:43:41.244605822-04:00 INF [claw-agent-runtime] go-test: go test ./... (cwd=/home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw) plugin=claw-agent-runtime
+2026-05-14T15:43:41.507645121-04:00 INF [claw-agent-runtime] ?       github.com/go-go-golems/claw-agent-runtime/cmd/claw-agent    [no test files] plugin=claw-agent-runtime
+2026-05-14T15:43:41.507703691-04:00 INF ok      github.com/go-go-golems/claw-agent-runtime/internal/api    (cached) plugin=claw-agent-runtime
+2026-05-14T15:43:41.507723614-04:00 INF ?       github.com/go-go-golems/claw-agent-runtime/internal/commands    [no test files] plugin=claw-agent-runtime
+2026-05-14T15:43:41.507735945-04:00 INF ok      github.com/go-go-golems/claw-agent-runtime/internal/dashboard    (cached) plugin=claw-agent-runtime
+2026-05-14T15:43:41.507749537-04:00 INF ?       github.com/go-go-golems/claw-agent-runtime/internal/pb/proto/claw/dashboard/v1    [no test files] plugin=claw-agent-runtime
+2026-05-14T15:43:41.507773731-04:00 INF ?       github.com/go-go-golems/claw-agent-runtime/internal/pb/proto/claw/presets/v1    [no test files] plugin=claw-agent-runtime
+2026-05-14T15:43:41.507788345-04:00 INF ok      github.com/go-go-golems/claw-agent-runtime/internal/pi    (cached) plugin=claw-agent-runtime
+2026-05-14T15:43:41.507803376-04:00 INF ok      github.com/go-go-golems/claw-agent-runtime/internal/presets    (cached) plugin=claw-agent-runtime
+2026-05-14T15:43:41.507909438-04:00 INF ok      github.com/go-go-golems/claw-agent-runtime/internal/runtime    (cached) plugin=claw-agent-runtime
+2026-05-14T15:43:41.507939637-04:00 INF ?       github.com/go-go-golems/claw-agent-runtime/internal/session    [no test files] plugin=claw-agent-runtime
+2026-05-14T15:43:41.507956138-04:00 INF ok      github.com/go-go-golems/claw-agent-runtime/internal/store    (cached) plugin=claw-agent-runtime
+2026-05-14T15:43:41.507975336-04:00 INF [claw-agent-runtime] docker-build: make docker-build (cwd=/home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw) plugin=claw-agent-runtime
+Error: E_BUILD_FAILED: plugin=\"claw-agent-runtime\" op=\"build.run\": Command '['make', 'docker-build']' timed out after 1 seconds
+
+  # up - Start the dev environment (config.mutate + validate.run + launch.plan + supervise)                                                                                                               
+                                                                                                                                                                                                          
+  --------                                                                                                                                                                                                
+                                                                                                                                                                                                          
+  **No examples found!**                                                                                                                                                                                  
+                                                                                                                                                                                                          
+  Showing a list of alternatives:                                                                                                                                                                         
+                                                                                                                                                                                                          
+  For more help, run: devctl help up                                                                                                                                                                      
+                                                                                                                                                                                                          
+  Run devctl help --ui to open the interactive help TUI.                                                                                                                                                  
+                                                                                                                                                                                                          
+  ## General topics                                                                                                                                                                                       
+                                                                                                                                                                                                          
+  Run devctl help <topic> to view a topic's page.                                                                                                                                                         
+                                                                                                                                                                                                          
+  • profiles-guide - Profiles and Local Overrides                                                                                                                                                          ?"
+
+**Assistant interpretation:** Fix the devctl plugin timeout bug that makes Docker builds time out after one second.
+
+**Inferred user intent:** Make the normal `devctl up` workflow reliable without needing manual backend/frontend startup.
+
+**Commit (code):** 07272b69a74f3dc39308f98ac3ddb6b126ee34f0 — "Fix devctl build step deadline fallback"
+
+### What I did
+
+- Updated `scripts/devctl-plugin.py` `deadline_timeout()`.
+- If devctl supplies no deadline, the helper still uses the normal step timeout.
+- If devctl supplies a deadline with five seconds or less remaining, the helper now logs a warning and uses the step's normal timeout instead of returning `1` second.
+- Validated plugin syntax with `python3 -m py_compile scripts/devctl-plugin.py`.
+- Validated planning with `devctl plan --timeout 60s`.
+- Stopped my manually started backend on port 8787 to avoid conflicts.
+- Ran `devctl up --force --timeout 900s`; it completed successfully, including `make docker-build`, `pnpm typecheck`, `pnpm install`, and service startup.
+
+### Why
+
+A one-second timeout is never a useful fallback for Docker builds. If the plugin receives a stale or nearly expired deadline, devctl's outer timeout can still terminate the operation; the subprocess should not fail immediately because of a derived one-second budget.
+
+### What worked
+
+- `make docker-build` ran to completion instead of timing out after one second.
+- `devctl up --force --timeout 900s` finished with `up complete services=2`.
+- The log explicitly shows the fallback path:
+
+```text
+[claw-agent-runtime] deadline nearly expired (...s remaining); using step timeout 600s
+```
+
+### What didn't work
+
+N/A. The reported failure mode was reproduced and fixed.
+
+### What I learned
+
+The `deadline_ms` value observed by this plugin can be stale or use a convention that does not match the helper's absolute-deadline assumption. The safest plugin behavior is to avoid converting a dubious deadline into a tiny subprocess timeout.
+
+### What was tricky to build
+
+The subtlety is that the helper is shared by multiple steps. It should still respect healthy deadlines, but it must not punish later build steps when the received deadline is already expired. The five-second threshold keeps normal bounded behavior while preventing immediate false failures.
+
+### What warrants a second pair of eyes
+
+- Whether devctl's `deadline_ms` semantics should be documented or whether the plugin should ignore it completely.
+- Whether per-step timeouts should be configurable via env vars for slow machines.
+
+### What should be done in the future
+
+- Consider adding `CLAW_DEVCTL_GO_TEST_TIMEOUT`, `CLAW_DEVCTL_DOCKER_BUILD_TIMEOUT`, and `CLAW_DEVCTL_WEB_TYPECHECK_TIMEOUT` env overrides.
+- Consider making Docker build optional by default once the image is current enough for local smoke testing.
+
+### Code review instructions
+
+- Review `scripts/devctl-plugin.py`, especially `deadline_timeout()`.
+- Validate with:
+  - `python3 -m py_compile scripts/devctl-plugin.py`
+  - `devctl plan --timeout 60s`
+  - `devctl up --force --timeout 900s`
+
+### Technical details
+
+The successful validation ended with:
+
+```text
+service started pid=241552 service=claw-dashboard
+service started pid=241565 service=claw-web
+up complete services=2
+ok
+```
