@@ -122,3 +122,14 @@ Phase 14: Added opt-in frontend stream debug recording and JSON download control
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/ws/streamDebug.ts — Frontend stream recorder and JSON export
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/ws/wsManager.ts — Records lifecycle
 
+
+## 2026-05-14
+
+Phase 15: Added backend dashboard export endpoints for timeline JSON/YAML, session JSONL, RPC events, artifacts, and full ZIP bundles (commit 9b618fb).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/dashboard_exports.go — Dashboard timeline/artifact/RPC/ZIP export API
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/api/server.go — Mounts dashboard export routes
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/service.go — Exposes configured hydration SQLite path for export
+

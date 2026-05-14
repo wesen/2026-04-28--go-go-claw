@@ -1389,3 +1389,106 @@ The frontend JSON export schema starts with:
   "entries": []
 }
 ```
+
+## Step 17: Add backend dashboard run export endpoints
+
+This step added the backend export surface for run debugging. The API can now export timeline snapshots as JSON/YAML, serve inferred run artifacts such as input/output SQLite databases and prompt/preset files, export `rpc_events` from the output database, and produce a ZIP bundle with a manifest and all available evidence.
+
+The implementation deliberately uses enum-style artifact names instead of arbitrary file paths. Artifact resolution starts from the projected run entity and known preset-run sibling files, which is safer and makes the export behavior easier to review.
+
+### Prompt Context
+
+**User prompt (verbatim):** (same as Step 14)
+
+**Assistant interpretation:** Implement Phase 15 from the ticket: backend exports for timeline, session JSONL, runtime/RPC data, SQLite artifacts, and a full ZIP bundle.
+
+**Inferred user intent:** The user wants one-click backend evidence for debugging confusing timeline rendering and agent execution outcomes.
+
+**Commit (code):** `9b618fb` — "Add dashboard run export endpoints"
+
+### What I did
+
+- Added `internal/api/dashboard_exports.go`.
+- Mounted export routes in `internal/api/server.go`:
+  - `GET /api/dashboard/sessions/{id}/export/timeline?format=json|yaml&download=true`
+  - `GET /api/dashboard/sessions/{id}/export/session-jsonl`
+  - `GET /api/dashboard/sessions/{id}/export/rpc-events?format=json|jsonl&download=true`
+  - `GET /api/dashboard/sessions/{id}/export/artifact/{name}`
+  - `GET /api/dashboard/sessions/{id}/export/bundle.zip`
+- Added timeline export structures with entity kind, ID, created/last ordinals, payload type, and protojson payload.
+- Added safe artifact resolution for:
+  - `input-db`
+  - `output-db`
+  - `session-jsonl`
+  - `prompt`
+  - `preset-json`
+  - `hydration-db`
+- Added output DB `rpc_events` export as JSON or JSONL.
+- Added ZIP bundle generation with:
+  - `manifest.json`
+  - `README.md`
+  - timeline JSON/YAML/entities JSONL
+  - session JSONL when available
+  - input/output DBs when available
+  - prompt/preset artifacts when available
+  - dashboard hydration DB when configured by path
+  - RPC events when available
+- Added `dashboard.Service.SQLitePath()` so export code can include the hydration DB when the dashboard was configured with `WithSQLitePath`.
+- Ran:
+  - `gofmt`
+  - `go test ./internal/api ./internal/dashboard`
+  - `go test ./...`
+
+### Why
+
+- The user explicitly requested JSON/YAML timeline export, session JSONL, SQLite DB downloads, and a full ZIP with everything useful for debugging.
+- Backend exports are needed before the frontend export menu can link to real artifacts.
+
+### What worked
+
+- All Go tests passed.
+- The endpoint implementation compiles across the full repo.
+
+### What didn't work
+
+- I initially assumed `ClawRunEntity` exposed `SessionPath`. It does not. The compile error was:
+  - `internal/api/dashboard_exports.go:227:64: run.SessionPath undefined (type *dashboardv1.ClawRunEntity has no field or method SessionPath)`
+- I fixed this by inferring `session.jsonl`, `prompt.md`, and `preset.json` from the output DB directory for preset runs.
+
+### What I learned
+
+- `ClawRunEntity` has input/output DB paths and prompt but not the session JSONL path. For preset runs, sibling inference is practical; for manually created runs, a future protobuf field may be cleaner.
+
+### What was tricky to build
+
+- The export surface needs to be useful without becoming an arbitrary file downloader. Restricting downloads to named artifacts and resolving them from run metadata preserves a safer boundary.
+
+### What warrants a second pair of eyes
+
+- Review artifact resolution and path safety.
+- Review whether `ClawRunEntity` should grow an explicit `session_path` field instead of relying on sibling inference.
+- Review whether ZIP generation should stream instead of buffering if run artifacts become large.
+
+### What should be done in the future
+
+- Add backend unit tests for each export endpoint and ZIP manifest contents.
+- Add frontend upload/reconciliation SQLite endpoint for frontend debug records.
+
+### Code review instructions
+
+- Start with route mounting in `internal/api/server.go`.
+- Review `internal/api/dashboard_exports.go` top-to-bottom, especially `resolveRunArtifacts`, `artifactByName`, and `exportDashboardBundle`.
+- Validate with `go test ./...`.
+
+### Technical details
+
+Artifact names accepted by `/export/artifact/{name}`:
+
+```text
+input-db
+output-db
+session-jsonl
+prompt
+preset-json
+hydration-db
+```
