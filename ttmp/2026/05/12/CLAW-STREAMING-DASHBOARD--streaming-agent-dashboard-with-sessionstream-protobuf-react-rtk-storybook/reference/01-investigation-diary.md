@@ -1564,3 +1564,118 @@ devctl up --profile storybook --force --timeout 300s
 devctl logs --service claw-web --follow
 devctl logs --service claw-storybook --follow
 ```
+
+## Step 18: Full-Stack Smoke Test Process Output Forwarding
+
+A real `invoice-audit-v1` smoke run exposed that the dashboard could show run status transitions but very little task activity. The root cause was that print-mode process output was recorded in the run SQLite database, but `ClawProcessOutput` events were intentionally ignored by the dashboard projector, so the selected run session had no visible timeline cards until richer RPC events existed.
+
+I added a pragmatic print-mode projection path: stdout and stderr process lines now accumulate into per-source `ClawMessageEntity` cards, and the backend logs observer and WebSocket publish/subscription activity so the forwarding path can be traced from runtime observer to WS subscribers. I also fixed frontend preset default-value unwrapping so generated `google.protobuf.Value` defaults render as plain strings/numbers/booleans instead of `[object Object]` or `NaN`.
+
+### Prompt Context
+
+**User prompt (verbatim):** "potentially we might want more logging / you can also track what is going on in the session itself, to see if it properly getes forwarded to the frontend, because I'm not seeing much in terms of events...
+
+continue"
+
+**Assistant interpretation:** Continue the full-stack smoke test, add enough observability to understand whether runtime/session activity is being forwarded, and fix the missing event visibility if needed.
+
+**Inferred user intent:** Verify that a real preset run is not just executing in the backend but is visibly traceable in the dashboard UI.
+
+**Commit (code):** 5bf231449a301e4d4392c0350175dc9175aae451 — "Show process output in dashboard stream"
+
+### What I did
+
+- Reproduced a real `invoice-audit-v1` run through the browser and confirmed the run executed while the UI mostly showed only `ClawRunUpsert` events.
+- Inspected the generated `session.jsonl` and output SQLite database for the run; the agent was active and wrote assistant/tool/user messages plus run-log rows.
+- Added dashboard observer logs for run registration, run creation, status changes, and process output line forwarding.
+- Added protobuf WebSocket logs for connect/disconnect, subscribe snapshots, and UI event publish fanout counts.
+- Changed `ProjectClawEvent` so `ClawProcessOutput` accumulates into per-source `ClawMessageEntity` timeline/UI upserts.
+- Added a projector unit test for stdout accumulation.
+- Fixed `buildInitialValues()` to unwrap generated protobuf `Value` defaults into plain JS values.
+- Validated with `go test ./internal/dashboard ./internal/api` and `cd web && pnpm typecheck`.
+
+### Why
+
+- Print-mode runs emit useful progress through process stdout/stderr and later through `session.jsonl`, but the dashboard projector was dropping `ClawProcessOutput` on the floor.
+- A smoke-test operator needs visible activity while a run executes, even before the richer RPC-mode event stream is available.
+- Generated protobuf defaults must be converted at the UI boundary; form controls should not receive protobuf wrapper objects.
+
+### What worked
+
+- Backend logs now show the exact path from observer to WebSocket fanout, including subscriber counts.
+- Selecting the live run after process output had arrived loaded a snapshot with stderr/stdout message cards.
+- Subsequent stdout chunks arrived as live `ClawMessageUpsert` debug events and rendered in the timeline.
+- The final run status changed to `succeeded`, and the output DB contained findings, recommended actions, email drafts, agent notes, and imported session messages.
+
+### What didn't work
+
+- `devctl up --force --timeout 900s` still failed earlier because the devctl plugin received an almost-expired deadline and reduced `go test ./...` to a 1-second timeout.
+- The first manual restart attempt did not replace the existing backend process; the new `go run` failed with:
+
+```text
+Error: listen tcp :8787: bind: address already in use
+exit status 1
+```
+
+I killed the old compiled `claw-agent` process with `kill -9` and restarted the backend manually.
+
+- The first browser form interaction exposed protobuf default-value leakage: the task textbox rendered `[object Object]`, the numeric input emitted a React `NaN` warning, and the preview request sent protobuf `Value` objects for unchanged boolean/select defaults.
+
+### What I learned
+
+- The agent session itself was healthy; the missing UI activity was a projection gap, not a runtime execution failure.
+- The dashboard only subscribes to a run session once the run is selected; dashboard aggregate session updates alone are not enough to see per-run stdout/stderr cards.
+- Snapshot hydration is important: process output published before the selected-run subscription was still visible once the run session was selected.
+- Generated protobuf `Value` defaults are not valid React form values or preset API parameter values without unwrapping.
+
+### What was tricky to build
+
+The main sharp edge was distinguishing transport health from projection health. WebSocket hello/snapshot/subscribed and run-status events proved the transport was alive, while SQLite/session artifacts proved the agent was active. The missing piece was specifically that `ClawProcessOutput` returned no projected entity/UI event. Adding observer and WebSocket logs made that obvious because publish attempts had ordinals but zero subscribers until run selection, and later snapshots contained only the projected entities.
+
+### What warrants a second pair of eyes
+
+- Whether process stdout/stderr should remain represented as `ClawMessageEntity` cards or get dedicated process-output entity/card types later.
+- Whether process-output messages should be marked non-streaming automatically when a run reaches a terminal status.
+- Whether the backend logs should be gated behind a debug flag before production use, since stdout-heavy runs can produce many log lines.
+
+### What should be done in the future
+
+- Add a dedicated full-stack smoke command or script that starts a preset, selects/subscribes to the run session, and asserts at least one non-run UI event appears.
+- Consider live tailing/parsing `session.jsonl` for print mode so assistant/tool/user session messages appear as richer cards, not just stdout/stderr text.
+- Fix the devctl deadline propagation issue so `devctl up --timeout 900s` does not collapse build steps to a 1-second timeout.
+
+### Code review instructions
+
+- Start with `internal/dashboard/projector.go` and `TestProjectProcessOutputAccumulatesBySource` in `internal/dashboard/projector_test.go`.
+- Review `internal/dashboard/observer.go` and `internal/dashboard/ws_proto.go` for the new tracing logs and whether their volume is acceptable.
+- Review `web/src/types/presets.ts` to confirm protobuf `Value` defaults are unwrapped at the form boundary.
+- Validate with:
+  - `go test ./internal/dashboard ./internal/api`
+  - `cd web && pnpm typecheck`
+  - Browser smoke: start/select `invoice-audit-v1`, verify `ClawMessageUpsert` debug events and stdout/stderr cards render.
+
+### Technical details
+
+The successful smoke run after the fix was:
+
+```text
+invoice-audit-v1-20260514T183309.875741107
+```
+
+The run produced:
+
+```text
+status=succeeded
+assistant=16
+process_stderr=9
+process_stdout=21
+toolResult=22
+user=1
+```
+
+The key backend trace pattern is now:
+
+```text
+dashboard observer: process output run_id=... source=stdout bytes=67
+dashboard ws: publish ui session_id=... ordinal=12 events=1 subscribers=1
+```
