@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StreamingCursor } from '../../atoms';
+import { MarkdownRenderer } from '../MarkdownRenderer';
 import type { ClawThinkingEntity } from '@/types';
 import './ThinkingCard.css';
 
@@ -8,7 +9,7 @@ export interface ThinkingCardProps {
   defaultCollapsed?: boolean;
 }
 
-export function ThinkingCard({ payload, defaultCollapsed = true }: ThinkingCardProps) {
+export function ThinkingCard({ payload, defaultCollapsed = false }: ThinkingCardProps) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const isStreaming = payload.streaming === true;
   const text = payload.text ?? '';
@@ -22,7 +23,7 @@ export function ThinkingCard({ payload, defaultCollapsed = true }: ThinkingCardP
       </div>
       {!collapsed && (
         <div className="thinking-card__body">
-          {text || (isStreaming ? '...' : '')}
+          {text ? <MarkdownRenderer content={text} /> : isStreaming ? '...' : null}
         </div>
       )}
     </div>

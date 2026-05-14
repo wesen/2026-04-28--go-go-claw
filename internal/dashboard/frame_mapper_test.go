@@ -108,6 +108,16 @@ func TestMapRPCFrameToolLifecycle(t *testing.T) {
 	require.Equal(t, "ok", endPayload.GetResult())
 }
 
+func TestMapRPCFrameToolStartUsesArgsObject(t *testing.T) {
+	start, err := MapRPCFrame("run-1", frame(`{"type":"tool_execution_start","toolCallId":"call-1","toolName":"bash","args":{"command":"sqlite3 /data/input.db \".schema\""}}`), FrameMapOptions{})
+	require.NoError(t, err)
+	require.Len(t, start, 1)
+	payload := requirePayload[*dashboardv1.ClawToolExecutionStarted](t, start[0].Payload)
+	require.Equal(t, "call-1", payload.GetToolCallId())
+	require.Equal(t, "bash", payload.GetToolName())
+	require.Contains(t, payload.GetInput(), "sqlite3 /data/input.db")
+}
+
 func TestMapRPCFrameExtensionUIRequestIsIgnored(t *testing.T) {
 	events, err := MapRPCFrame("run-1", frame(`{"type":"extension_ui_request","method":"setWidget"}`), FrameMapOptions{})
 	require.NoError(t, err)

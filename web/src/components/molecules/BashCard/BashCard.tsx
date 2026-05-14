@@ -1,4 +1,4 @@
-import { CollapsibleCode } from '../../atoms';
+import { CollapsibleCode, Timestamp } from '../../atoms';
 import type { ClawBashExecutionEntity } from '@/types';
 import './BashCard.css';
 
@@ -13,6 +13,7 @@ export function BashCard({ payload }: BashCardProps) {
     <div className="bash-card">
       <div className="bash-card__header">
         <span className="bash-card__label">Bash</span>
+        {payload.executedAtMs ? <Timestamp ms={payload.executedAtMs} format="datetime" /> : null}
         {payload.exitCode !== undefined && payload.exitCode !== 0 && (
           <span className="bash-card__exit" data-err>exit {payload.exitCode}</span>
         )}

@@ -185,7 +185,7 @@ export function DashboardShell({
               onClick={onToggleRawFrames}
               className="dashboard-shell__toggle-raw"
             >
-              {showRawFrames ? 'Hide raw frames' : 'Show raw frames'}
+              {showRawFrames ? 'Hide unmapped RPC frames' : 'Developer: show unmapped RPC frames'}
             </button>
           </>
         ) : showPresetForm ? (

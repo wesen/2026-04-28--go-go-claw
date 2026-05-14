@@ -5,6 +5,7 @@
   color: var(--hc-color-fg, #000);
   font-family: var(--hc-font-family, "Geneva", "Chicago", "Monaco", monospace);
   font-size: var(--hc-font-size, 11px);
+  min-width: 0;
 }
 .dashboard-shell__sidebar {
   width: 260px;
@@ -32,6 +33,7 @@
   overflow-y: auto;
   padding: 12px;
   background: var(--hc-color-bg, #fff);
+  min-width: 0;
 }
 .dashboard-shell__empty {
   flex: 1;

@@ -8,6 +8,7 @@ import { wsManager, buildDashboardWsUrl } from './ws/wsManager';
 import { dashboardSlice } from './store/dashboardSlice';
 import { useGetPresetsQuery, usePreviewPresetMutation, useStartPresetRunMutation } from './services/dashboardApi';
 import type { ClawRunEntity, TimelineEntity, StartRunRequest, PresetPreviewResponse } from './types';
+import './App.css';
 
 const TIE_BREAK_KIND_ORDER: Record<string, number> = {
   ClawThinking: 10,
@@ -134,8 +135,10 @@ function DashboardApp() {
     [startPresetRunMut, dispatch],
   );
 
+  const debugOpen = process.env.NODE_ENV === 'development' && debugEvents && debugEvents.length > 0;
+
   return (
-    <>
+    <div className="dashboard-app-layout" data-debug-open={debugOpen || undefined}>
       <DashboardShell
         runs={runs}
         selectedRunId={selectedRunId}
@@ -151,10 +154,10 @@ function DashboardApp() {
         onStartPresetRun={handleStartPresetRun}
         onToggleRawFrames={handleToggleRawFrames}
       />
-      {process.env.NODE_ENV === 'development' && debugEvents && debugEvents.length > 0 && (
+      {debugOpen && (
         <DebugPane events={debugEvents} />
       )}
-    </>
+    </div>
   );
 }
 

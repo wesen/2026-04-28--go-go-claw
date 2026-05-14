@@ -11,7 +11,7 @@ export function RawFrameCard({ payload }: RawFrameCardProps) {
     <div className="raw-frame-card">
       <div className="raw-frame-card__header">
         <span className="raw-frame-card__type">{payload.frameType || 'unknown'}</span>
-        {payload.observedAtMs ? <Timestamp ms={payload.observedAtMs} /> : null}
+        {payload.observedAtMs ? <Timestamp ms={payload.observedAtMs} format="datetime" /> : null}
       </div>
       {payload.rawJson && <CollapsibleCode code={formatRaw(payload.rawJson)} />}
     </div>

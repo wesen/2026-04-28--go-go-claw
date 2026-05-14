@@ -19,9 +19,12 @@
 .thinking-card__arrow { font-size: 10px; }
 .thinking-card__body {
   font-size: 11px;
-  color: var(--hc-color-muted, #777);
+  color: var(--hc-color-fg, #000);
   line-height: 1.4;
-  font-style: italic;
+  font-style: normal;
+}
+.thinking-card__body .markdown-renderer {
+  color: inherit;
 }
 .thinking-card[data-collapsed] .thinking-card__body { display: none; }
 

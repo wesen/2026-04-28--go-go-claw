@@ -8,9 +8,10 @@
   cursor: pointer;
   background: none;
   border: none;
+  border-bottom: 1px solid var(--hc-color-border, #000);
   padding: 2px 0;
   margin-top: 4px;
-  text-decoration: underline;
+  text-decoration: none;
 }
 .collapsible-code pre {
   margin: 0;
@@ -22,6 +23,17 @@
   color: var(--hc-color-fg, #000);
   overflow-x: auto;
   max-height: 200px;
+  max-width: 100%;
+  white-space: pre;
+  line-height: 1.45;
+  text-decoration: none;
+}
+.collapsible-code pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  line-height: inherit;
+  text-decoration: none;
 }
 .collapsible-code[data-expanded] pre {
   max-height: none;

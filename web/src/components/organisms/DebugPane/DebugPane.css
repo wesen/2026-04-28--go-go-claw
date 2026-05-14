@@ -1,10 +1,9 @@
 .debug-pane {
-  position: fixed;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  width: 380px;
-  max-width: 48vw;
+  position: static;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  height: 100vh;
   background: var(--hc-color-bg, #fff);
   border-left: 2px solid var(--hc-color-border, #000);
   display: flex;
@@ -12,7 +11,7 @@
   font-size: 10px;
   color: var(--hc-color-fg, #000);
   font-family: var(--hc-font-family, monospace);
-  z-index: 100;
+  z-index: 1;
 }
 .debug-pane__header {
   padding: 6px 8px;
@@ -74,7 +73,8 @@
 
 @media (max-width: 840px) {
   .debug-pane {
-    width: 100vw;
-    max-width: 100vw;
+    width: 100%;
+    max-width: 100%;
+    height: 40vh;
   }
 }

@@ -1,4 +1,4 @@
-import { StreamingCursor } from '../../atoms';
+import { StreamingCursor, Timestamp } from '../../atoms';
 import { MarkdownRenderer } from '../MarkdownRenderer';
 import type { ClawMessageEntity } from '@/types';
 import './MessageCard.css';
@@ -15,6 +15,7 @@ export function MessageCard({ payload }: MessageCardProps) {
     <div className="message-card" data-role={payload.role || 'assistant'}>
       <div className="message-card__role">
         <span>{payload.role || 'assistant'}</span>
+        {payload.createdAtMs ? <Timestamp ms={payload.createdAtMs} format="datetime" /> : null}
         {isStreaming && <StreamingCursor />}
       </div>
       <div className="message-card__body">
