@@ -1,4 +1,4 @@
-import { RunStatusPill } from '../../molecules';
+import { RunExportMenu, RunStatusPill } from '../../molecules';
 import { Timestamp } from '../../atoms';
 import type { ClawRunEntity } from '@/types';
 import './RunHeader.css';
@@ -10,7 +10,10 @@ export interface RunHeaderProps {
 export function RunHeader({ run }: RunHeaderProps) {
   return (
     <div className="run-header">
-      <div className="run-header__prompt">{(run.prompt || run.runId).slice(0, 120)}</div>
+      <div className="run-header__topline">
+        <div className="run-header__prompt">{(run.prompt || run.runId).slice(0, 120)}</div>
+        <RunExportMenu runId={run.runId} />
+      </div>
       <div className="run-header__meta">
         <RunStatusPill status={run.status || 'idle'} />
         {run.inputDbPath && <span>Input: {run.inputDbPath}</span>}

@@ -3,11 +3,18 @@
   padding-bottom: 6px;
   border-bottom: 2px solid var(--hc-color-border, #000);
 }
+.run-header__topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 4px;
+}
 .run-header__prompt {
   font-size: 12px;
   font-weight: bold;
   color: var(--hc-color-fg, #000);
-  margin-bottom: 4px;
+  min-width: 0;
 }
 .run-header__meta {
   font-size: 10px;
@@ -22,6 +29,9 @@
 }
 
 @media (max-width: 640px) {
+  .run-header__topline {
+    flex-direction: column;
+  }
   .run-header__meta {
     flex-wrap: wrap;
     gap: 6px 10px;
