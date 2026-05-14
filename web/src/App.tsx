@@ -7,9 +7,29 @@ import { DebugPane } from './components/organisms/DebugPane';
 import { wsManager, buildDashboardWsUrl } from './ws/wsManager';
 import { dashboardSlice } from './store/dashboardSlice';
 import { useGetPresetsQuery, usePreviewPresetMutation, useStartPresetRunMutation } from './services/dashboardApi';
-import type { ClawRunEntity, TimelineEntity, EntityKind, StartRunRequest, PresetPreviewResponse } from './types';
+import type { ClawRunEntity, TimelineEntity, StartRunRequest, PresetPreviewResponse } from './types';
 
-const RENDER_ORDER: EntityKind[] = ['ClawThinking', 'ClawMessage', 'ClawToolExecution', 'ClawBashExecution', 'ClawRawFrame'];
+const TIE_BREAK_KIND_ORDER: Record<string, number> = {
+  ClawThinking: 10,
+  ClawMessage: 20,
+  ClawToolExecution: 30,
+  ClawBashExecution: 40,
+  ClawRawFrame: 90,
+};
+
+function compareTimelineEntities(a: TimelineEntity, b: TimelineEntity): number {
+  const ao = a.firstOrdinal || a.lastOrdinal || 0;
+  const bo = b.firstOrdinal || b.lastOrdinal || 0;
+  if (ao && bo && ao !== bo) return ao - bo;
+  if (ao && !bo) return -1;
+  if (!ao && bo) return 1;
+
+  const at = a.sortTimeMs || 0;
+  const bt = b.sortTimeMs || 0;
+  if (at !== bt) return at - bt;
+
+  return (TIE_BREAK_KIND_ORDER[String(a.kind)] ?? 50) - (TIE_BREAK_KIND_ORDER[String(b.kind)] ?? 50);
+}
 
 function DashboardApp() {
   const dispatch = useAppDispatch();
@@ -53,15 +73,14 @@ function DashboardApp() {
   // Derive timeline entities for selected run
   const timelineEntities: TimelineEntity[] = [];
   if (selectedRunId) {
-    for (const kind of RENDER_ORDER) {
-      const ids = orderByKind[kind] ?? [];
-      for (const id of ids) {
-        const e = byKind[kind]?.[id];
-        if (e && (e.payload?.runId === selectedRunId || id === selectedRunId)) {
+    for (const entitiesById of Object.values(byKind)) {
+      for (const e of Object.values(entitiesById)) {
+        if (e.kind !== 'ClawRun' && !e.tombstone && (e.payload?.runId === selectedRunId || e.id === selectedRunId)) {
           timelineEntities.push(e);
         }
       }
     }
+    timelineEntities.sort(compareTimelineEntities);
   }
 
   const handleSelectRun = useCallback(

@@ -40,10 +40,11 @@ describe('dashboard protobuf websocket mapping', () => {
     }));
 
     expect(entities).toHaveLength(1);
-    expect(entities[0]).toEqual({
+    expect(entities[0]).toMatchObject({
       kind: 'ClawRun',
       id: 'run-1',
       tombstone: false,
+      sortTimeMs: 1710000000000,
       payload: {
         runId: 'run-1',
         inputDbPath: '/tmp/input.db',
@@ -110,6 +111,9 @@ describe('dashboard protobuf websocket mapping', () => {
       kind: 'ClawMessage',
       id: 'msg-1',
       tombstone: false,
+      firstOrdinal: 7,
+      lastOrdinal: 8,
+      sortTimeMs: 1710000000001,
       payload: {
         messageId: 'msg-1',
         runId: 'run-1',

@@ -82,6 +82,9 @@ export interface TimelineEntity {
   id: string;
   tombstone: boolean;
   payload: Record<string, unknown>;
+  firstOrdinal?: number;
+  lastOrdinal?: number;
+  sortTimeMs?: number;
 }
 
 // ─── UI event names ─────────────────────────────────────────────────────────

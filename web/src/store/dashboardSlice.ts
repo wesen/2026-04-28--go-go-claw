@@ -22,6 +22,14 @@ export type DashboardState = {
   debugEvents: { name: string; ordinal: number; payload: string }[];
 };
 
+function timestampFromPayload(payload: Record<string, unknown>): number {
+  for (const key of ['createdAtMs', 'updatedAtMs', 'startedAtMs', 'finishedAtMs', 'executedAtMs', 'observedAtMs']) {
+    const value = payload[key];
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+  }
+  return 0;
+}
+
 const initialState: DashboardState = {
   byKind: {},
   orderByKind: {},
@@ -44,7 +52,13 @@ function upsertEntity(state: DashboardState, entity: TimelineEntity) {
     state.orderByKind[kind] = [];
   }
 
-  state.byKind[kind][id] = entity;
+  const existing = state.byKind[kind][id];
+  state.byKind[kind][id] = {
+    ...entity,
+    firstOrdinal: existing?.firstOrdinal ?? entity.firstOrdinal,
+    lastOrdinal: entity.lastOrdinal ?? existing?.lastOrdinal,
+    sortTimeMs: entity.sortTimeMs ?? existing?.sortTimeMs ?? timestampFromPayload(entity.payload),
+  };
 
   if (!state.orderByKind[kind].includes(id)) {
     state.orderByKind[kind].push(id);

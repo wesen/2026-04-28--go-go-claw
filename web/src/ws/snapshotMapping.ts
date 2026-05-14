@@ -91,8 +91,23 @@ export function rawFramePayload(rawFrame: ClawRawFrameEntity): Record<string, un
   };
 }
 
-export function entity(kind: EntityKind, id: string, payload: Record<string, unknown>, tombstone = false): TimelineEntity {
-  return { kind, id, tombstone, payload };
+export function timestampFromPayload(payload: Record<string, unknown>): number {
+  for (const key of ['createdAtMs', 'updatedAtMs', 'startedAtMs', 'finishedAtMs', 'executedAtMs', 'observedAtMs']) {
+    const value = payload[key];
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+  }
+  return 0;
+}
+
+export function entity(
+  kind: EntityKind,
+  id: string,
+  payload: Record<string, unknown>,
+  tombstone = false,
+  firstOrdinal?: number,
+  lastOrdinal?: number,
+): TimelineEntity {
+  return { kind, id, tombstone, payload, firstOrdinal, lastOrdinal, sortTimeMs: timestampFromPayload(payload) };
 }
 
 export function runEntity(run: ClawRunEntity, tombstone = false): TimelineEntity {
@@ -120,30 +135,33 @@ export function rawFrameEntity(rawFrame: ClawRawFrameEntity, tombstone = false):
 }
 
 export function parseSnapshotEntity(snapshotEntity: ProtoSnapshotEntity): TimelineEntity | null {
+  const firstOrdinal = numberFromBigInt(snapshotEntity.createdOrdinal);
+  const lastOrdinal = numberFromBigInt(snapshotEntity.lastEventOrdinal);
+  const withOrdinals = (entity: TimelineEntity | null) => entity ? { ...entity, firstOrdinal, lastOrdinal } : null;
   switch (snapshotEntity.kind) {
     case 'ClawRun': {
       const payload = snapshotEntity.payload ? anyUnpack(snapshotEntity.payload, ClawRunEntitySchema) : undefined;
-      return payload ? runEntity(payload, snapshotEntity.tombstone) : null;
+      return withOrdinals(payload ? runEntity(payload, snapshotEntity.tombstone) : null);
     }
     case 'ClawMessage': {
       const payload = snapshotEntity.payload ? anyUnpack(snapshotEntity.payload, ClawMessageEntitySchema) : undefined;
-      return payload ? messageEntity(payload, snapshotEntity.tombstone) : null;
+      return withOrdinals(payload ? messageEntity(payload, snapshotEntity.tombstone) : null);
     }
     case 'ClawToolExecution': {
       const payload = snapshotEntity.payload ? anyUnpack(snapshotEntity.payload, ClawToolExecutionEntitySchema) : undefined;
-      return payload ? toolExecutionEntity(payload, snapshotEntity.tombstone) : null;
+      return withOrdinals(payload ? toolExecutionEntity(payload, snapshotEntity.tombstone) : null);
     }
     case 'ClawBashExecution': {
       const payload = snapshotEntity.payload ? anyUnpack(snapshotEntity.payload, ClawBashExecutionEntitySchema) : undefined;
-      return payload ? bashExecutionEntity(payload, snapshotEntity.tombstone) : null;
+      return withOrdinals(payload ? bashExecutionEntity(payload, snapshotEntity.tombstone) : null);
     }
     case 'ClawThinking': {
       const payload = snapshotEntity.payload ? anyUnpack(snapshotEntity.payload, ClawThinkingEntitySchema) : undefined;
-      return payload ? thinkingEntity(payload, snapshotEntity.tombstone) : null;
+      return withOrdinals(payload ? thinkingEntity(payload, snapshotEntity.tombstone) : null);
     }
     case 'ClawRawFrame': {
       const payload = snapshotEntity.payload ? anyUnpack(snapshotEntity.payload, ClawRawFrameEntitySchema) : undefined;
-      return payload ? rawFrameEntity(payload, snapshotEntity.tombstone) : null;
+      return withOrdinals(payload ? rawFrameEntity(payload, snapshotEntity.tombstone) : null);
     }
     default:
       return null;

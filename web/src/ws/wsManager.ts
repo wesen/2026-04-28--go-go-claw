@@ -168,14 +168,18 @@ export class DashboardWsManager {
   private applyUIEvent(frame: UiEventFrame, dispatch: AppDispatch): void {
     dispatch(dashboardSlice.actions.pushDebugEvent(debugFrameFromUIEvent(frame)));
 
+    const ordinal = numberFromBigInt(frame.eventOrdinal);
     const entities = parseUIEventEntities(frame);
     for (const entity of entities) {
       if (entity.id) {
-        dispatch(dashboardSlice.actions.upsertEntityAction(entity));
+        dispatch(dashboardSlice.actions.upsertEntityAction({
+          ...entity,
+          firstOrdinal: entity.firstOrdinal || ordinal || undefined,
+          lastOrdinal: ordinal || entity.lastOrdinal,
+        }));
       }
     }
 
-    const ordinal = numberFromBigInt(frame.eventOrdinal);
     if (ordinal > 0) {
       dispatch(dashboardSlice.actions.setLastOrdinal(ordinal));
     }
