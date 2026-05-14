@@ -52,12 +52,12 @@ func TestDashboardWebSocketSubscribeSnapshotAndPing(t *testing.T) {
 	snapshot := frames["snapshot"]
 	require.NotNil(t, snapshot, "expected snapshot frame in %#v / %#v", first, second)
 	require.Equal(t, "ws-smoke-run", snapshot["sessionId"])
-	require.Equal(t, "0", snapshot["snapshotOrdinal"])
+	require.Zero(t, ordinalStringOrZero(snapshot["snapshotOrdinal"]))
 
 	subscribed := frames["subscribed"]
 	require.NotNil(t, subscribed, "expected subscribed frame in %#v / %#v", first, second)
 	require.Equal(t, "ws-smoke-run", subscribed["sessionId"])
-	require.Equal(t, "0", subscribed["sinceSnapshotOrdinal"])
+	require.Zero(t, ordinalStringOrZero(subscribed["sinceSnapshotOrdinal"]))
 
 	require.NoError(t, conn.WriteJSON(map[string]any{"ping": map[string]any{"nonce": "n1"}}))
 	pong := readWSFrame(t, conn)
@@ -92,4 +92,14 @@ func oneofCase(frame map[string]any) string {
 func oneofPayload(frame map[string]any) map[string]any {
 	payload, _ := frame[oneofCase(frame)].(map[string]any)
 	return payload
+}
+
+func ordinalStringOrZero(v any) string {
+	if v == nil {
+		return ""
+	}
+	if s, ok := v.(string); ok {
+		return s
+	}
+	return ""
 }

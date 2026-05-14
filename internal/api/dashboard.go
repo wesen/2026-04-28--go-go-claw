@@ -145,15 +145,15 @@ func (s *Server) dashboardWS(w http.ResponseWriter, r *http.Request) {
 func encodeDashboardSnapshot(snap sessionstream.Snapshot) dashboardSnapshotResponse {
 	resp := dashboardSnapshotResponse{
 		SessionID:       string(snap.SessionId),
-		SnapshotOrdinal: fmt.Sprintf("%d", snap.Ordinal),
+		SnapshotOrdinal: fmt.Sprintf("%d", snap.SnapshotOrdinal),
 		Entities:        make([]dashboardSnapshotEntity, 0, len(snap.Entities)),
 	}
 	for _, entity := range snap.Entities {
 		resp.Entities = append(resp.Entities, dashboardSnapshotEntity{
 			Kind:             entity.Kind,
 			ID:               entity.Id,
-			CreatedOrdinal:   "0",
-			LastEventOrdinal: "0",
+			CreatedOrdinal:   fmt.Sprintf("%d", entity.CreatedOrdinal),
+			LastEventOrdinal: fmt.Sprintf("%d", entity.LastEventOrdinal),
 			Tombstone:        entity.Tombstone,
 			Payload:          encodeProtoJSON(entity.Payload),
 		})
