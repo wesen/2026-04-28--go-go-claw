@@ -1801,3 +1801,84 @@ ClawMessage entities=16
 ClawThinking entities=6
 ClawToolExecution entities=11
 ```
+
+## Step 20: Harden Preset Prompts with Mandatory Output Schema Contract
+
+After switching dashboard runs to RPC mode, the agent's behavior became much easier to inspect: it can reason about the task and write SQL successfully, but it may decide to drop/recreate output tables with a schema it prefers. This step keeps the agent flexible for analysis while making the result schema contract explicit in every rendered preset prompt.
+
+I added a generated contract block to `RenderPrompt`. The block tells the model it may create and use additional scratch/work tables, but it must write final results into the backend-provided output tables, using the provided columns, and it must not drop, recreate, alter, rename, truncate, or otherwise change those required result tables.
+
+### Prompt Context
+
+**User prompt (verbatim):** "1. add prompt hardening, tell the model it can create and work with any table it wants, but that it _NEEDS_ to output its results in the provided schema and tables, and is not allowed to modify them."
+
+**Assistant interpretation:** Add prompt-level guardrails so the agent can use scratch tables freely but must preserve and populate the initialized preset output schema.
+
+**Inferred user intent:** Prevent future runs from breaking expected output tables while preserving agent flexibility for intermediate SQL analysis.
+
+**Commit (code):** 8c9f448b79b10b67fc21438515611052afee272a — "Harden preset output schema prompts"
+
+### What I did
+
+- Updated `internal/presets/preview.go` so `RenderPrompt` appends an `Output database contract (mandatory)` section to every preset prompt with an output schema.
+- The contract explicitly allows scratch/work tables.
+- The contract explicitly requires final results in the provided result tables and columns.
+- The contract explicitly forbids mutating the required result table schemas.
+- The contract includes a generated table/column listing from `Preset.OutputSchema`, including purpose, primary-key markers, required markers, and foreign-key references.
+- Updated `internal/presets/preview_test.go` to assert the invoice prompt includes the contract, scratch-table allowance, schema mutation prohibition, and key output columns.
+- Validated with:
+  - `go test ./internal/presets ./internal/api`
+  - `cd web && pnpm typecheck`
+  - `go test ./...`
+
+### Why
+
+Natural-language instructions like "write structured results to output tables" were too weak. The agent interpreted them as permission to redesign the output schema. The prompt now distinguishes between flexible intermediate work and mandatory final-output compatibility.
+
+### What worked
+
+- Prompt hardening is centralized in `RenderPrompt`, so it applies to invoice, support, inventory, and future presets without duplicating boilerplate in each scenario template.
+- Tests verify the concrete contract text and generated schema details for the invoice preset.
+- Existing preview/materialization flow continues to work because the rendered prompt is still just text.
+
+### What didn't work
+
+N/A for this step. This is prompt-level hardening only; it does not yet enforce the contract at the SQLite permission or post-run validation layer.
+
+### What I learned
+
+The right wording is not "do not create tables" because scratch tables can be useful. The critical invariant is narrower: required result tables are backend-owned schema contracts and must remain readable by downstream code.
+
+### What was tricky to build
+
+The main trick was making this generic instead of editing only `invoice-audit-v1`. Since all presets already carry a structured `OutputSchema`, prompt rendering can derive the contract from the same source of truth used to initialize output databases.
+
+### What warrants a second pair of eyes
+
+- Whether the wording should also forbid creating triggers/views on required result tables.
+- Whether `DELETE` should be completely forbidden for required result tables rather than allowed only to correct rows inserted during the current run.
+- Whether scratch table names should be constrained to a prefix like `_scratch_` for easier validation later.
+
+### What should be done in the future
+
+- Add post-run schema validation to detect if required output tables were modified anyway.
+- Add minimum row-count/content validation per preset.
+- Consider adding a guarded SQL/output writer so the contract is enforced mechanically, not just via prompt.
+
+### Code review instructions
+
+- Review `internal/presets/preview.go`, especially `outputSchemaContract`.
+- Review `internal/presets/preview_test.go` for expected contract coverage.
+- Validate with `go test ./internal/presets ./internal/api`, `go test ./...`, and `cd web && pnpm typecheck`.
+
+### Technical details
+
+The generated contract starts with:
+
+```text
+Output database contract (mandatory):
+- /data/output.db has already been initialized with the required result tables listed below.
+- You may create and use additional scratch/work tables if helpful.
+- You MUST write your final results into the required result tables using exactly the provided columns.
+- Do NOT DROP, CREATE OR RECREATE, ALTER, RENAME, TRUNCATE, or otherwise change the schema of the required result tables.
+```
