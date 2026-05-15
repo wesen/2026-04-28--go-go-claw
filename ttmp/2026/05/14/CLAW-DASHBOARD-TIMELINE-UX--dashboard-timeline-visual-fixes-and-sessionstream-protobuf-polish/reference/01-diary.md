@@ -1609,3 +1609,85 @@ curl -fsS "http://127.0.0.1:8787/api/dashboard/sessions/$run_id/export/timeline?
 curl -fsS "http://127.0.0.1:8787/api/dashboard/sessions/$run_id/export/rpc-events?format=json"
 curl -fsS -o /tmp/claw-debug-test.zip "http://127.0.0.1:8787/api/dashboard/sessions/$run_id/export/bundle.zip"
 ```
+
+## Step 19: Remove Claw-local hydration DB migration and recreate the local DB
+
+This step reverted the Claw-local schema migration for old dashboard hydration databases. The user clarified that the correct policy is to delete stale local hydration DBs and let `sessionstream` create a fresh database with its current schema, rather than keeping application-level compatibility code for an old development artifact.
+
+I removed the migration helper from `internal/dashboard/service.go`, deleted the local `.claw-runs/devctl/dashboard-sessionstream.db` files, restarted the dev stack, and confirmed that `sessionstream` recreated the SQLite tables with the new ordinal-aware schema.
+
+### Prompt Context
+
+**User prompt (verbatim):** "just delete the old db and recreate it with the new sessionstream schema (which i guess sessionsteram does on its own)."
+
+**Assistant interpretation:** Remove the migration code I added, delete the stale local dashboard hydration DB, and validate that sessionstream recreates the DB itself.
+
+**Inferred user intent:** Avoid unnecessary backwards-compatibility/migration code for local scratch state; keep Claw simpler and let sessionstream own its schema.
+
+**Commit (code):** `264420b` — "Remove dashboard hydration schema migration"
+
+### What I did
+
+- Removed `migrateLegacySessionstreamSQLite` and helper functions from `internal/dashboard/service.go`.
+- Removed no-longer-needed imports:
+  - `database/sql`
+  - `os`
+  - blank `modernc.org/sqlite` import.
+- Restored `WithSQLitePath` to simply construct a sessionstream SQLite DSN and call `storesqlite.New`.
+- Deleted local stale DB artifacts:
+  - `.claw-runs/devctl/dashboard-sessionstream.db`
+  - `.claw-runs/devctl/dashboard-sessionstream.db-shm`
+  - `.claw-runs/devctl/dashboard-sessionstream.db-wal`
+  - `.claw-runs/devctl/dashboard-sessionstream.db.pre-ordinal-migration`
+- Restarted with `CLAW_DEVCTL_DOCKER_BUILD=0 devctl up --force --timeout 900s`.
+- Confirmed the recreated DB has the new schema, including:
+  - `sessionstream_sessions.snapshot_ordinal`
+  - `sessionstream_entities.created_ordinal`
+  - `sessionstream_entities.last_event_ordinal`.
+
+### Why
+
+- The old DB is scratch/dev hydration state, not user data.
+- Keeping migration logic in Claw for a sessionstream-owned schema is unnecessary complexity.
+- This matches the project preference to avoid backwards-compatibility shims unless explicitly required.
+
+### What worked
+
+- `go test ./internal/dashboard ./internal/api` passed after removing the migration.
+- `devctl up --force --timeout 900s` passed after deleting the stale DB.
+- `sessionstream` recreated `.claw-runs/devctl/dashboard-sessionstream.db` with the expected current schema.
+
+### What didn't work
+
+- N/A
+
+### What I learned
+
+- Fresh `sessionstream` SQLite initialization does create the correct schema automatically. The only issue was the stale local DB file.
+
+### What was tricky to build
+
+- The important part was not code but policy: this DB is disposable hydration/cache state, so deleting it is preferable to maintaining Claw-local migrations.
+
+### What warrants a second pair of eyes
+
+- Review whether the devctl profile should explicitly remove/recreate dashboard hydration DBs when the schema changes, or whether this should remain a manual developer action.
+
+### What should be done in the future
+
+- Document that deleting `.claw-runs/devctl/dashboard-sessionstream.db` is the intended recovery path for local schema drift.
+
+### Code review instructions
+
+- Review `internal/dashboard/service.go` to confirm the Claw-local migration code is gone.
+- Validate by deleting the local dashboard DB and running `CLAW_DEVCTL_DOCKER_BUILD=0 devctl up --force --timeout 900s`.
+
+### Technical details
+
+Validation schema check:
+
+```bash
+sqlite3 .claw-runs/devctl/dashboard-sessionstream.db '.schema sessionstream_sessions' '.schema sessionstream_entities'
+```
+
+Expected current schema includes `snapshot_ordinal`, `created_ordinal`, and `last_event_ordinal`.

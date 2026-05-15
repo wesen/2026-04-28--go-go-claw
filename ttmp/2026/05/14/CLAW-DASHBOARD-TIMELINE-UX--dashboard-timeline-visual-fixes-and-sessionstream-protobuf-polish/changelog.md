@@ -146,3 +146,13 @@ Phase 16: Added run export menu, validated exports with inventory reorder run, m
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/components/organisms/Timeline/Timeline.tsx — Hides persisted duplicate toolResult message cards
 - /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/web/src/services/exportUrls.ts — Dashboard export URL builder
 
+
+## 2026-05-15
+
+Removed Claw-local hydration DB migration, deleted the stale local dashboard-sessionstream.db, and validated sessionstream recreates the current schema (commit 264420b).
+
+### Related Files
+
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/internal/dashboard/service.go — Removed legacy hydration schema migration
+- /home/manuel/workspaces/2026-05-12/pi-agent-dashboard/2026-04-28--go-go-claw/ttmp/2026/05/14/CLAW-DASHBOARD-TIMELINE-UX--dashboard-timeline-visual-fixes-and-sessionstream-protobuf-polish/reference/01-diary.md — Records deletion-and-recreate policy for stale local hydration DBs
+
