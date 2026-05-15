@@ -25,18 +25,30 @@ type Service struct {
 	Observer        Observer
 }
 
+type Mount struct {
+	HostPath      string `json:"host_path"`
+	ContainerPath string `json:"container_path"`
+	ReadOnly      bool   `json:"read_only"`
+}
+
 type StartRequest struct {
-	RunID          string `json:"run_id"`
-	InputDBPath    string `json:"input_db_path"`
-	OutputDBPath   string `json:"output_db_path"`
-	AgentImage     string `json:"agent_image"`
-	Prompt         string `json:"prompt"`
-	SessionPath    string `json:"session_path"`
-	PiHomePath     string `json:"pi_home_path"`
-	PiHomeReadOnly bool   `json:"pi_home_read_only"`
-	NoDocker       bool   `json:"no_docker"`
-	PiMode         string `json:"pi_mode"`
-	Wait           bool   `json:"wait"`
+	RunID          string   `json:"run_id"`
+	InputDBPath    string   `json:"input_db_path"`
+	OutputDBPath   string   `json:"output_db_path"`
+	AgentImage     string   `json:"agent_image"`
+	Prompt         string   `json:"prompt"`
+	SessionPath    string   `json:"session_path"`
+	PiHomePath     string   `json:"pi_home_path"`
+	PiHomeReadOnly bool     `json:"pi_home_read_only"`
+	NoDocker       bool     `json:"no_docker"`
+	PiMode         string   `json:"pi_mode"`
+	Wait           bool     `json:"wait"`
+	Provider       string   `json:"provider"`
+	Model          string   `json:"model"`
+	NoExtensions   bool     `json:"no_extensions"`
+	Extensions     []string `json:"extensions"`
+	ExtraPiArgs    []string `json:"extra_pi_args"`
+	Mounts         []Mount  `json:"mounts"`
 }
 
 func New(runsDir string) *Service {
@@ -243,7 +255,7 @@ func (s *Service) executeRPC(ctx context.Context, st *store.Store, req StartRequ
 
 func (s *Service) buildRPCCommandArgs(req StartRequest) (string, []string) {
 	if req.NoDocker {
-		return "pi", []string{"--mode", "rpc", "--session", req.SessionPath}
+		return "pi", appendPiArgs([]string{"--mode", "rpc", "--session", req.SessionPath}, req)
 	}
 	absIn, _ := filepath.Abs(req.InputDBPath)
 	absOut, _ := filepath.Abs(req.OutputDBPath)
@@ -263,8 +275,39 @@ func (s *Service) buildRPCCommandArgs(req StartRequest) (string, []string) {
 		}
 		args = append(args, "--mount", piMount)
 	}
-	args = append(args, req.AgentImage, "--mode", "rpc", "--session", "/session/"+filepath.Base(absSess))
+	for _, mount := range req.Mounts {
+		if strings.TrimSpace(mount.HostPath) == "" || strings.TrimSpace(mount.ContainerPath) == "" {
+			continue
+		}
+		absHost, _ := filepath.Abs(mount.HostPath)
+		spec := "type=bind,src=" + absHost + ",dst=" + mount.ContainerPath
+		if mount.ReadOnly {
+			spec += ",readonly"
+		}
+		args = append(args, "--mount", spec)
+	}
+	args = append(args, req.AgentImage)
+	args = append(args, appendPiArgs([]string{"--mode", "rpc", "--session", "/session/" + filepath.Base(absSess)}, req)...)
 	return "docker", args
+}
+
+func appendPiArgs(args []string, req StartRequest) []string {
+	if req.Provider != "" {
+		args = append(args, "--provider", req.Provider)
+	}
+	if req.Model != "" {
+		args = append(args, "--model", req.Model)
+	}
+	if req.NoExtensions {
+		args = append(args, "--no-extensions")
+	}
+	for _, extension := range req.Extensions {
+		if strings.TrimSpace(extension) != "" {
+			args = append(args, "--extension", extension)
+		}
+	}
+	args = append(args, req.ExtraPiArgs...)
+	return args
 }
 
 func (s *Service) handleRPCFrame(ctx context.Context, st *store.Store, runID string, frame pirpc.Frame) {
