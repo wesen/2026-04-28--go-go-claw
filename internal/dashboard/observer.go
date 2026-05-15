@@ -7,8 +7,8 @@ import (
 	"time"
 
 	dashboardv1 "github.com/go-go-golems/claw-agent-runtime/internal/pb/proto/claw/dashboard/v1"
-	pirpc "github.com/go-go-golems/claw-agent-runtime/internal/pi"
 	"github.com/go-go-golems/claw-agent-runtime/internal/store"
+	pirpc "github.com/go-go-golems/claw-agent-runtime/pkg/pirpc"
 	sessionstream "github.com/go-go-golems/sessionstream/pkg/sessionstream"
 	"google.golang.org/protobuf/proto"
 )

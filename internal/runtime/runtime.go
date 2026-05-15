@@ -12,9 +12,9 @@ import (
 	"sync"
 	"time"
 
-	pirpc "github.com/go-go-golems/claw-agent-runtime/internal/pi"
 	"github.com/go-go-golems/claw-agent-runtime/internal/session"
 	"github.com/go-go-golems/claw-agent-runtime/internal/store"
+	pirpc "github.com/go-go-golems/claw-agent-runtime/pkg/pirpc"
 )
 
 const DefaultPiMode = "rpc"

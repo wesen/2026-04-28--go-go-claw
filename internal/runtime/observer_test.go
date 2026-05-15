@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	pirpc "github.com/go-go-golems/claw-agent-runtime/internal/pi"
 	"github.com/go-go-golems/claw-agent-runtime/internal/store"
+	pirpc "github.com/go-go-golems/claw-agent-runtime/pkg/pirpc"
 	"github.com/stretchr/testify/require"
 )
 

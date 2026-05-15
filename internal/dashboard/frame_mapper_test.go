@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	dashboardv1 "github.com/go-go-golems/claw-agent-runtime/internal/pb/proto/claw/dashboard/v1"
-	pirpc "github.com/go-go-golems/claw-agent-runtime/internal/pi"
+	pirpc "github.com/go-go-golems/claw-agent-runtime/pkg/pirpc"
 	"github.com/stretchr/testify/require"
 )
 

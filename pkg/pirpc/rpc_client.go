@@ -1,8 +1,9 @@
-package pi
+package pirpc
 
 import (
 	"bufio"
 	"context"
+	"fmt"
 	"io"
 	"os/exec"
 	"sync"
@@ -72,20 +73,42 @@ func (c *RPCClient) Start() error {
 func (c *RPCClient) Send(cmd Command) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if !c.started || c.stdin == nil {
+		return fmt.Errorf("pi rpc client is not started")
+	}
 	return WriteCommand(c.stdin, cmd)
 }
 
-func (c *RPCClient) Close() error {
+// CloseStdin closes the command stream without killing the process. Use this
+// when the caller wants pi to exit naturally after all accepted work is done.
+func (c *RPCClient) CloseStdin() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.stdin == nil {
+		return nil
+	}
+	err := c.stdin.Close()
+	c.stdin = nil
+	return err
+}
+
+// Kill terminates the subprocess immediately.
+func (c *RPCClient) Kill() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.stdin != nil {
 		_ = c.stdin.Close()
+		c.stdin = nil
 	}
 	if c.cmd != nil && c.cmd.Process != nil {
 		return c.cmd.Process.Kill()
 	}
 	return nil
 }
+
+// Close preserves the historical behavior of terminating the process. Prefer
+// CloseStdin for graceful shutdown after a successful agent_end.
+func (c *RPCClient) Close() error { return c.Kill() }
 
 func (c *RPCClient) readStdout() {
 	r := bufio.NewReaderSize(c.stdout, 1024*1024)

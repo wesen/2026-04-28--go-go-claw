@@ -3,8 +3,8 @@ package runtime
 import (
 	"context"
 
-	pirpc "github.com/go-go-golems/claw-agent-runtime/internal/pi"
 	"github.com/go-go-golems/claw-agent-runtime/internal/store"
+	pirpc "github.com/go-go-golems/claw-agent-runtime/pkg/pirpc"
 )
 
 // Observer receives best-effort runtime lifecycle notifications. Implementations
