@@ -1,0 +1,236 @@
+syntax = "proto3";
+
+package claw.dashboard.v1;
+
+option go_package = "github.com/go-go-golems/claw-agent-runtime/internal/pb/proto/claw/dashboard/v1;dashboardv1";
+
+// StartRunCommand requests creation of a streaming pi agent run.
+// V1 invariant: run_id is also the sessionstream SessionId. The HTTP layer may
+// generate it before calling Hub.Submit; command handlers must reject a mismatch
+// between command.run_id and the session id they were invoked with.
+message StartRunCommand {
+  string run_id = 1;
+  string input_db_path = 2;
+  string output_db_path = 3;
+  string agent_image = 4;
+  string prompt = 5;
+  string session_path = 6;
+  string pi_home_path = 7;
+  bool pi_home_read_only = 8;
+  bool no_docker = 9;
+  string pi_mode = 10;
+}
+
+message StopRunCommand {
+  string run_id = 1;
+}
+
+message AbortRunCommand {
+  string run_id = 1;
+}
+
+message GetRunStateCommand {
+  string run_id = 1;
+}
+
+message ClawRunCreated {
+  string run_id = 1;
+  string input_db_path = 2;
+  string output_db_path = 3;
+  string agent_image = 4;
+  string prompt = 5;
+  int64 started_at_ms = 6;
+}
+
+message ClawRunStatusChanged {
+  string run_id = 1;
+  string status = 2;
+  string error = 3;
+  int64 finished_at_ms = 4;
+  int64 duration_ms = 5;
+}
+
+message ClawAgentStarted {
+  string run_id = 1;
+}
+
+message ClawAgentEnded {
+  string run_id = 1;
+  string status = 2;
+}
+
+message ClawAgentTextDelta {
+  string run_id = 1;
+  string message_id = 2;
+  string role = 3;
+  string chunk = 4;
+  string accumulated_text = 5;
+  bool streaming = 6;
+}
+
+message ClawAgentTextFinished {
+  string run_id = 1;
+  string message_id = 2;
+  string role = 3;
+  string text = 4;
+  string finish_reason = 5;
+}
+
+message ClawAgentThinkingDelta {
+  string run_id = 1;
+  string message_id = 2;
+  string chunk = 3;
+  string accumulated_text = 4;
+  bool streaming = 5;
+}
+
+message ClawAgentThinkingFinished {
+  string run_id = 1;
+  string message_id = 2;
+  string text = 3;
+}
+
+message ClawToolExecutionStarted {
+  string run_id = 1;
+  string tool_call_id = 2;
+  string tool_name = 3;
+  string input = 4;
+}
+
+message ClawToolExecutionUpdate {
+  string run_id = 1;
+  string tool_call_id = 2;
+  string output_delta = 3;
+  string accumulated_output = 4;
+}
+
+message ClawToolExecutionFinished {
+  string run_id = 1;
+  string tool_call_id = 2;
+  string tool_name = 3;
+  string result = 4;
+  string status = 5;
+  int64 duration_ms = 6;
+}
+
+message ClawTurnStarted {
+  string run_id = 1;
+  string turn_id = 2;
+}
+
+message ClawTurnFinished {
+  string run_id = 1;
+  string turn_id = 2;
+}
+
+message ClawBashExecution {
+  string run_id = 1;
+  string execution_id = 2;
+  string command = 3;
+  string output = 4;
+  int32 exit_code = 5;
+}
+
+message ClawProcessOutput {
+  string run_id = 1;
+  string source = 2;
+  string line = 3;
+}
+
+message ClawRawFrameEvent {
+  string run_id = 1;
+  string frame_type = 2;
+  string raw_json = 3;
+}
+
+message ClawRunEntity {
+  string run_id = 1;
+  string input_db_path = 2;
+  string output_db_path = 3;
+  string agent_image = 4;
+  string status = 5;
+  string error = 6;
+  int64 started_at_ms = 7;
+  int64 finished_at_ms = 8;
+  int64 duration_ms = 9;
+  string prompt = 10;
+}
+
+message ClawMessageEntity {
+  string message_id = 1;
+  string run_id = 2;
+  string role = 3;
+  string text = 4;
+  bool streaming = 5;
+  string finish_reason = 6;
+  string parent_message_id = 7;
+  int64 created_at_ms = 8;
+  int64 updated_at_ms = 9;
+}
+
+message ClawToolExecutionEntity {
+  string tool_call_id = 1;
+  string run_id = 2;
+  string tool_name = 3;
+  string input = 4;
+  string result = 5;
+  string status = 6;
+  int64 started_at_ms = 7;
+  int64 finished_at_ms = 8;
+  int64 duration_ms = 9;
+}
+
+message ClawBashExecutionEntity {
+  string execution_id = 1;
+  string run_id = 2;
+  string command = 3;
+  string output = 4;
+  int32 exit_code = 5;
+  int64 executed_at_ms = 6;
+}
+
+message ClawThinkingEntity {
+  string message_id = 1;
+  string run_id = 2;
+  string text = 3;
+  bool streaming = 4;
+  string parent_message_id = 5;
+  int64 created_at_ms = 6;
+  int64 updated_at_ms = 7;
+}
+
+message ClawRawFrameEntity {
+  string frame_id = 1;
+  string run_id = 2;
+  string frame_type = 3;
+  string raw_json = 4;
+  int64 observed_at_ms = 5;
+}
+
+message ClawRunUpsert {
+  ClawRunEntity run = 1;
+}
+
+message ClawMessageUpsert {
+  ClawMessageEntity message = 1;
+}
+
+message ClawToolExecutionUpsert {
+  ClawToolExecutionEntity tool_execution = 1;
+}
+
+message ClawBashExecutionUpsert {
+  ClawBashExecutionEntity bash_execution = 1;
+}
+
+message ClawThinkingUpsert {
+  ClawThinkingEntity thinking = 1;
+}
+
+message ClawRawFrameUpsert {
+  ClawRawFrameEntity raw_frame = 1;
+}
+
+message ClawRunListChanged {
+  repeated ClawRunEntity runs = 1;
+}

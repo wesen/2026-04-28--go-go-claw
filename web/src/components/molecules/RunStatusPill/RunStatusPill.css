@@ -1,0 +1,27 @@
+.run-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 6px;
+  border-radius: 0;
+  border: 1px solid var(--hc-color-border, #000);
+  font-family: var(--hc-font-family, monospace);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0.03em;
+  color: var(--hc-color-fg, #000);
+  background: var(--hc-color-bg, #fff);
+}
+.run-status-pill[data-tone='running'] {
+  background: var(--hc-color-fg, #000);
+  color: var(--hc-color-bg, #fff);
+}
+.run-status-pill[data-tone='completed'] {
+  color: var(--hc-color-success, #060);
+  border-color: var(--hc-color-success, #060);
+}
+.run-status-pill[data-tone='failed'] {
+  color: var(--hc-color-error, #a00);
+  border-color: var(--hc-color-error, #a00);
+}

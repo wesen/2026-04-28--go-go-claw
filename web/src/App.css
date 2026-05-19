@@ -1,0 +1,26 @@
+.dashboard-app-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100vh;
+  min-width: 0;
+}
+
+.dashboard-app-layout[data-debug-open] {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 380px);
+}
+
+.dashboard-app-layout > .dashboard-shell,
+.dashboard-app-layout .dashboard-shell__main,
+.dashboard-app-layout .timeline {
+  min-width: 0;
+}
+
+@media (max-width: 840px) {
+  .dashboard-app-layout,
+  .dashboard-app-layout[data-debug-open] {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    height: auto;
+    min-height: 100vh;
+  }
+}

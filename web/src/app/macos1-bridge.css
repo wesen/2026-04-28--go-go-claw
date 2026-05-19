@@ -1,0 +1,332 @@
+/* Claw Dashboard macos1 theme bridge.
+   Adapts @go-go-golems/os-core HyperCard theme tokens for the
+   streaming agent dashboard. Overrides only what the OS desktop
+   shell expects but the dashboard needs differently (scroll, layout). */
+
+/* ── Root shell overrides ── */
+[data-widget="hypercard"].theme-macos1 {
+  --hc-color-desktop-bg: #fff;
+  min-height: 100vh;
+  background: #fff;
+  color: var(--hc-color-fg);
+  --claw-font-xs: 10px;
+  --claw-font-sm: 11px;
+  --claw-font-md: 12px;
+  --claw-font-lg: 14px;
+  --claw-font-code: 11px;
+  font-family: var(--hc-font-family);
+  font-size: var(--claw-font-sm);
+  /* The dashboard is a scrollable document, not a fixed-viewport desktop */
+  overflow: visible !important;
+  height: auto !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+}
+
+/* Allow scroll in icon-layer */
+[data-widget="hypercard"].theme-macos1 [data-part="windowing-icon-layer"] {
+  overflow: visible !important;
+  position: relative !important;
+  inset: auto !important;
+  height: auto !important;
+}
+
+/* Allow natural flow for window layer */
+[data-widget="hypercard"].theme-macos1 [data-part="windowing-window-layer"] {
+  position: relative !important;
+  inset: auto !important;
+  pointer-events: auto !important;
+}
+
+/* Windows flow in document order */
+[data-widget="hypercard"].theme-macos1 [data-part="windowing-window"] {
+  position: relative !important;
+  overflow: visible !important;
+  height: auto !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+}
+
+/* ── Dashboard shell ── */
+[data-widget="hypercard"].theme-macos1 .dashboard-shell {
+  display: flex;
+  height: 100vh;
+  background: var(--hc-color-desktop-bg);
+  color: var(--hc-color-fg);
+  font-family: var(--hc-font-family);
+}
+
+[data-widget="hypercard"].theme-macos1 .dashboard-shell__sidebar {
+  width: 260px;
+  border-right: 2px solid var(--hc-color-border);
+  background: var(--hc-color-bg);
+  padding: 8px;
+  overflow-y: auto;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+[data-widget="hypercard"].theme-macos1 .dashboard-shell__heading {
+  margin: 0;
+  font-size: var(--claw-font-sm);
+  font-weight: bold;
+  color: var(--hc-color-fg);
+  letter-spacing: 0.02em;
+}
+
+[data-widget="hypercard"].theme-macos1 .dashboard-shell__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 12px;
+  background: var(--hc-color-bg);
+}
+
+[data-widget="hypercard"].theme-macos1 .dashboard-shell__empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--hc-color-muted);
+}
+
+[data-widget="hypercard"].theme-macos1 .dashboard-shell__statusbar {
+  padding: 4px 8px;
+  border-top: 2px solid var(--hc-color-border);
+  font-size: var(--claw-font-xs);
+  color: var(--hc-color-muted);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-shrink: 0;
+  background: var(--hc-color-bg);
+}
+
+/* ── Menu bar ── */
+[data-widget="hypercard"].theme-macos1 .dashboard-menubar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  min-height: var(--hc-desktop-menubar-height);
+  background: var(--hc-color-bg);
+  border-bottom: 2px solid var(--hc-color-border);
+  flex-shrink: 0;
+}
+
+[data-widget="hypercard"].theme-macos1 .dashboard-menubar strong {
+  font-size: var(--claw-font-sm);
+  letter-spacing: 0.02em;
+}
+
+/* ── Run card ── */
+[data-widget="hypercard"].theme-macos1 .run-card {
+  background: var(--hc-color-bg);
+  color: var(--hc-color-fg);
+  border: 2px solid var(--hc-color-border);
+  padding: 6px 8px;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--hc-color-border);
+  font-size: var(--claw-font-sm);
+}
+
+[data-widget="hypercard"].theme-macos1 .run-card:hover {
+  background: var(--hc-color-row-hover);
+}
+
+[data-widget="hypercard"].theme-macos1 .run-card--selected {
+  background: var(--hc-color-fg);
+  color: var(--hc-color-bg);
+}
+
+[data-widget="hypercard"].theme-macos1 .run-card--selected:hover {
+  background: var(--hc-color-fg);
+  color: var(--hc-color-bg);
+}
+
+/* ── Status pill ── */
+[data-widget="hypercard"].theme-macos1 .run-status-pill {
+  border: 1px solid var(--hc-color-border);
+  background: var(--hc-color-bg);
+  color: var(--hc-color-fg);
+  font-family: var(--hc-font-family);
+  font-size: var(--claw-font-xs);
+  text-transform: none;
+  border-radius: 0;
+  padding: 1px 6px;
+}
+
+[data-widget="hypercard"].theme-macos1 .run-status-pill--running {
+  background: var(--hc-color-fg);
+  color: var(--hc-color-bg);
+}
+
+[data-widget="hypercard"].theme-macos1 .run-status-pill--failed {
+  color: var(--hc-color-error);
+  border-color: var(--hc-color-error);
+}
+
+/* ── Status dot ── */
+[data-widget="hypercard"].theme-macos1 .status-dot {
+  border-radius: 0;
+  box-shadow: none;
+  outline: 1px solid var(--hc-color-border);
+}
+
+/* ── Card molecules ── */
+[data-widget="hypercard"].theme-macos1 .message-card,
+[data-widget="hypercard"].theme-macos1 .thinking-card,
+[data-widget="hypercard"].theme-macos1 .tool-card,
+[data-widget="hypercard"].theme-macos1 .bash-card,
+[data-widget="hypercard"].theme-macos1 .raw-frame-card {
+  background: var(--hc-color-bg);
+  color: var(--hc-color-fg);
+  border: 1px solid var(--hc-color-border);
+  padding: 6px 8px;
+  font-size: var(--claw-font-sm);
+}
+
+/* ── Code blocks ── */
+[data-widget="hypercard"].theme-macos1 .collapsible-code pre,
+[data-widget="hypercard"].theme-macos1 .collapsible-code code {
+  font-family: "Monaco", "Courier New", monospace;
+  font-size: var(--claw-font-code);
+  background: var(--hc-color-alt);
+  border: 1px solid var(--hc-color-border);
+  padding: 4px 6px;
+}
+
+/* ── Start run form ── */
+[data-widget="hypercard"].theme-macos1 .start-run-form {
+  background: var(--hc-color-alt);
+  border: 2px solid var(--hc-color-border);
+  padding: 8px;
+}
+
+[data-widget="hypercard"].theme-macos1 .start-run-form__input {
+  border: 2px solid var(--hc-color-border);
+  background: var(--hc-color-bg);
+  color: var(--hc-color-fg);
+  padding: 3px 6px;
+  font-family: "Monaco", "Courier New", monospace;
+  font-size: var(--claw-font-code);
+  box-shadow: 1px 1px 0 var(--hc-color-border);
+}
+
+[data-widget="hypercard"].theme-macos1 .start-run-form__input:focus {
+  outline: none;
+  border-color: var(--hc-color-fg);
+}
+
+[data-widget="hypercard"].theme-macos1 .start-run-form__submit {
+  font-family: var(--hc-font-family);
+  background: var(--hc-btn-primary-bg);
+  color: var(--hc-btn-primary-fg);
+  border: var(--hc-btn-border);
+  padding: var(--hc-btn-padding);
+  cursor: pointer;
+  font-size: var(--claw-font-sm);
+  box-shadow: var(--hc-btn-shadow);
+}
+
+[data-widget="hypercard"].theme-macos1 .start-run-form__submit:hover {
+  background: var(--hc-btn-hover-bg);
+  color: var(--hc-btn-fg);
+}
+
+[data-widget="hypercard"].theme-macos1 .start-run-form__submit:disabled {
+  opacity: var(--hc-confirm-disabled-opacity);
+  cursor: not-allowed;
+}
+
+/* ── Run header ── */
+[data-widget="hypercard"].theme-macos1 .run-header {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--hc-color-border);
+}
+
+[data-widget="hypercard"].theme-macos1 .run-header__prompt {
+  font-size: var(--claw-font-md);
+  font-weight: bold;
+}
+
+[data-widget="hypercard"].theme-macos1 .run-header__error {
+  color: var(--hc-color-error);
+}
+
+/* ── Debug pane ── */
+[data-widget="hypercard"].theme-macos1 .debug-pane {
+  background: var(--hc-color-bg);
+  border-left: 2px solid var(--hc-color-border);
+}
+
+[data-widget="hypercard"].theme-macos1 .debug-pane__event {
+  background: var(--hc-color-alt);
+  border: 1px solid var(--hc-color-border);
+  font-family: "Monaco", "Courier New", monospace;
+  font-size: var(--claw-font-xs);
+}
+
+/* ── Streaming cursor ── */
+[data-widget="hypercard"].theme-macos1 .streaming-cursor {
+  background: var(--hc-color-fg);
+}
+
+/* ── Markdown renderer ── */
+[data-widget="hypercard"].theme-macos1 .markdown-renderer table {
+  border-collapse: collapse;
+  border: 2px solid var(--hc-color-border);
+}
+
+[data-widget="hypercard"].theme-macos1 .markdown-renderer th {
+  background: var(--hc-color-fg);
+  color: var(--hc-color-bg);
+  border: 1px solid var(--hc-color-border);
+  padding: 2px 6px;
+  font-size: var(--claw-font-xs);
+}
+
+[data-widget="hypercard"].theme-macos1 .markdown-renderer td {
+  border: 1px solid var(--hc-color-border);
+  padding: 2px 6px;
+  font-size: var(--claw-font-xs);
+}
+
+[data-widget="hypercard"].theme-macos1 .markdown-renderer code {
+  font-family: "Monaco", "Courier New", monospace;
+  font-size: var(--claw-font-code);
+  background: var(--hc-color-alt);
+  border: 1px solid var(--hc-color-border);
+  padding: 0 3px;
+}
+
+[data-widget="hypercard"].theme-macos1 .markdown-renderer pre {
+  background: var(--hc-color-alt);
+  border: 2px solid var(--hc-color-border);
+  padding: 6px;
+}
+
+[data-widget="hypercard"].theme-macos1 .markdown-renderer pre code {
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+/* ── Global form resets ── */
+[data-widget="hypercard"].theme-macos1 button,
+[data-widget="hypercard"].theme-macos1 select,
+[data-widget="hypercard"].theme-macos1 input,
+[data-widget="hypercard"].theme-macos1 textarea {
+  font-family: var(--hc-font-family);
+  font-size: var(--claw-font-sm);
+}
+
+[data-widget="hypercard"].theme-macos1 a {
+  color: var(--hc-color-fg);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}

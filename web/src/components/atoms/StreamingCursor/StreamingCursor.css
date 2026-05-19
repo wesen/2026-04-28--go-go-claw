@@ -1,0 +1,13 @@
+@keyframes streaming-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.streaming-cursor {
+  display: inline-block;
+  width: 6px;
+  height: 14px;
+  background: var(--hc-color-fg, #000);
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: streaming-pulse 1.2s ease-in-out infinite;
+}

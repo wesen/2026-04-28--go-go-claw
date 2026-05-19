@@ -1,0 +1,90 @@
+.scenario-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border: 2px solid var(--hc-color-border, #000);
+  background: var(--hc-color-bg, #fff);
+  color: var(--hc-color-fg, #000);
+  font-family: var(--hc-font-family, monospace);
+  font-size: 12px;
+  box-shadow: 1px 1px 0 var(--hc-color-border, #000);
+  border-radius: 0;
+  cursor: pointer;
+  transition: background 0.1s, box-shadow 0.1s;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+.scenario-card:hover:not(:disabled) {
+  background: var(--hc-color-bg-hover, #f0f0f0);
+}
+
+.scenario-card--selected {
+  background: var(--hc-color-border, #000);
+  color: var(--hc-color-bg, #fff);
+  border-color: var(--hc-color-border, #000);
+}
+
+.scenario-card--selected:hover {
+  background: #222;
+  color: #fff;
+}
+
+.scenario-card--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.scenario-card__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.scenario-card__title {
+  font-weight: bold;
+  font-size: 13px;
+  white-space: normal;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.scenario-card__difficulty {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.7;
+}
+
+.scenario-card__summary {
+  margin: 3px 0 0;
+  font-size: 11px;
+  line-height: 1.3;
+  opacity: 0.85;
+  white-space: normal;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.scenario-card--selected .scenario-card__summary {
+  opacity: 0.85;
+}
+
+.scenario-card__meta {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 10px;
+  opacity: 0.6;
+}
+
+.scenario-card__selected-indicator {
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 10px;
+}

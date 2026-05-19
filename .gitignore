@@ -1,5 +1,14 @@
 tmp/
 .claw-runs/
 .devctl/
+.devctl.override.yaml
 *.db-shm
 *.db-wal
+web/node_modules/
+web/dist/
+static/dist/
+__pycache__/
+*.pyc
+
+# Storybook build output
+web/storybook-static/

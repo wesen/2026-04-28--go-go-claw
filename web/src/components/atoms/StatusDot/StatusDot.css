@@ -1,0 +1,14 @@
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 0;
+  outline: 1px solid var(--hc-color-border, #000);
+}
+.status-dot[data-tone='idle']     { background: var(--hc-color-muted, #6b7280); }
+.status-dot[data-tone='starting'] { background: #f59e0b; }
+.status-dot[data-tone='running']  { background: var(--hc-color-fg, #000); }
+.status-dot[data-tone='completed']{ background: var(--hc-color-success, #22c55e); }
+.status-dot[data-tone='failed']   { background: var(--hc-color-error, #ef4444); }
+.status-dot[data-tone='canceled'] { background: var(--hc-color-muted, #9ca3af); }

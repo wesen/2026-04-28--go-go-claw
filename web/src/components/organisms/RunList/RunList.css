@@ -1,0 +1,23 @@
+.run-list {
+  width: 260px;
+  border-right: 2px solid var(--hc-color-border, #000);
+  padding: 8px;
+  overflow-y: auto;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--hc-color-bg, #fff);
+}
+.run-list__heading {
+  margin: 0 0 8px 0;
+  font-size: 11px;
+  color: var(--hc-color-muted, #777);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: bold;
+}
+.run-list__empty {
+  color: var(--hc-color-muted, #777);
+  font-size: 11px;
+}

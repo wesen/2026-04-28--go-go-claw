@@ -1,0 +1,35 @@
+.thinking-card {
+  margin-bottom: 12px;
+  padding: 6px 8px;
+  background: var(--hc-color-alt, #f5f4ed);
+  border: 1px solid var(--hc-color-border, #000);
+  border-left: 3px solid var(--hc-color-muted, #777);
+}
+.thinking-card__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 10px;
+  color: var(--hc-color-muted, #777);
+  text-transform: uppercase;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.thinking-card__arrow { font-size: 10px; }
+.thinking-card__body {
+  font-size: 11px;
+  color: var(--hc-color-fg, #000);
+  line-height: 1.4;
+  font-style: normal;
+}
+.thinking-card__body .markdown-renderer {
+  color: inherit;
+}
+.thinking-card[data-collapsed] .thinking-card__body { display: none; }
+
+@media (max-width: 840px) {
+  .thinking-card__header {
+    min-height: 32px;
+  }
+}

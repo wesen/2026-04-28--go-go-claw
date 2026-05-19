@@ -1,0 +1,25 @@
+.raw-frame-card {
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  background: var(--hc-color-alt, #f5f4ed);
+  border: 1px solid var(--hc-color-border, #000);
+  border-left: 3px solid var(--hc-color-muted, #777);
+}
+.raw-frame-card__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.raw-frame-card__type {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--hc-color-muted, #777);
+  font-family: "Monaco", "Courier New", monospace;
+  text-transform: uppercase;
+}
+.raw-frame-card__time {
+  font-size: 10px;
+  color: var(--hc-color-muted, #777);
+  margin-left: auto;
+}

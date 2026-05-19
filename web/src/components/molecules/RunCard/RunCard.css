@@ -1,0 +1,50 @@
+.run-card {
+  padding: 6px 8px;
+  margin-bottom: 4px;
+  border: 2px solid var(--hc-color-border, #000);
+  background: var(--hc-color-bg, #fff);
+  color: var(--hc-color-fg, #000);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--hc-color-border, #000);
+  font-family: var(--hc-font-family, monospace);
+  font-size: 11px;
+}
+.run-card:hover { background: var(--hc-color-row-hover, #e0e0e0); }
+.run-card[data-selected] {
+  background: var(--hc-color-fg, #000);
+  color: var(--hc-color-bg, #fff);
+}
+.run-card[data-selected]:hover {
+  background: var(--hc-color-fg, #000);
+  color: var(--hc-color-bg, #fff);
+}
+.run-card__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.run-card__prompt {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.run-card__duration {
+  font-size: 10px;
+  color: var(--hc-color-muted, #777);
+  margin-left: auto;
+}
+.run-card__status {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+@media (max-width: 840px) {
+  .run-card {
+    min-height: 36px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}

@@ -1,0 +1,67 @@
+version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: internal/pb
+    opt:
+      - paths=source_relative
+  - remote: buf.build/bufbuild/es
+    out: web/src/pb
+    opt:
+      - target=ts
+      - import_extension=none
+    types:
+      - claw.presets.v1.ParameterType
+      - claw.presets.v1.Difficulty
+      - claw.presets.v1.ParameterOption
+      - claw.presets.v1.ParameterSpec
+      - claw.presets.v1.ColumnSpec
+      - claw.presets.v1.TableSpec
+      - claw.presets.v1.IndexSpec
+      - claw.presets.v1.ViewSpec
+      - claw.presets.v1.DbSchema
+      - claw.presets.v1.TableSummary
+      - claw.presets.v1.SchemaSummary
+      - claw.presets.v1.Preset
+      - claw.presets.v1.PresetSummary
+      - claw.presets.v1.PresetListResponse
+      - claw.presets.v1.PresetDetailResponse
+      - claw.presets.v1.PreviewRequest
+      - claw.presets.v1.FieldError
+      - claw.presets.v1.PreviewResult
+      - claw.presets.v1.MaterializeSummary
+      - claw.presets.v1.StartPresetRunRequest
+      - claw.presets.v1.StartPresetRunResponse
+      - claw.presets.v1.PresetApiError
+      - claw.dashboard.v1.StartRunCommand
+      - claw.dashboard.v1.StopRunCommand
+      - claw.dashboard.v1.AbortRunCommand
+      - claw.dashboard.v1.GetRunStateCommand
+      - claw.dashboard.v1.ClawRunCreated
+      - claw.dashboard.v1.ClawRunStatusChanged
+      - claw.dashboard.v1.ClawAgentStarted
+      - claw.dashboard.v1.ClawAgentEnded
+      - claw.dashboard.v1.ClawAgentTextDelta
+      - claw.dashboard.v1.ClawAgentTextFinished
+      - claw.dashboard.v1.ClawAgentThinkingDelta
+      - claw.dashboard.v1.ClawAgentThinkingFinished
+      - claw.dashboard.v1.ClawToolExecutionStarted
+      - claw.dashboard.v1.ClawToolExecutionUpdate
+      - claw.dashboard.v1.ClawToolExecutionFinished
+      - claw.dashboard.v1.ClawTurnStarted
+      - claw.dashboard.v1.ClawTurnFinished
+      - claw.dashboard.v1.ClawBashExecution
+      - claw.dashboard.v1.ClawProcessOutput
+      - claw.dashboard.v1.ClawRawFrameEvent
+      - claw.dashboard.v1.ClawRunEntity
+      - claw.dashboard.v1.ClawMessageEntity
+      - claw.dashboard.v1.ClawToolExecutionEntity
+      - claw.dashboard.v1.ClawBashExecutionEntity
+      - claw.dashboard.v1.ClawThinkingEntity
+      - claw.dashboard.v1.ClawRawFrameEntity
+      - claw.dashboard.v1.ClawRunUpsert
+      - claw.dashboard.v1.ClawMessageUpsert
+      - claw.dashboard.v1.ClawToolExecutionUpsert
+      - claw.dashboard.v1.ClawBashExecutionUpsert
+      - claw.dashboard.v1.ClawThinkingUpsert
+      - claw.dashboard.v1.ClawRawFrameUpsert
+      - claw.dashboard.v1.ClawRunListChanged

@@ -1,0 +1,192 @@
+syntax = "proto3";
+
+package claw.presets.v1;
+
+import "google/protobuf/struct.proto";
+
+option go_package = "github.com/go-go-golems/claw-agent-runtime/internal/pb/proto/claw/presets/v1;presetv1";
+
+// ParameterType describes the UI/control type used to collect a preset parameter.
+enum ParameterType {
+  PARAMETER_TYPE_UNSPECIFIED = 0;
+  PARAMETER_TYPE_STRING = 1;
+  PARAMETER_TYPE_TEXTAREA = 2;
+  PARAMETER_TYPE_NUMBER = 3;
+  PARAMETER_TYPE_BOOLEAN = 4;
+  PARAMETER_TYPE_SELECT = 5;
+  PARAMETER_TYPE_MULTI_SELECT = 6;
+  PARAMETER_TYPE_DATE = 7;
+}
+
+// Difficulty is a coarse display hint for catalog cards.
+enum Difficulty {
+  DIFFICULTY_UNSPECIFIED = 0;
+  DIFFICULTY_EASY = 1;
+  DIFFICULTY_MEDIUM = 2;
+  DIFFICULTY_HARD = 3;
+}
+
+message ParameterOption {
+  string value = 1;
+  string label = 2;
+  string help = 3;
+}
+
+message ParameterSpec {
+  string name = 1;
+  string label = 2;
+  ParameterType type = 3;
+  bool required = 4;
+  google.protobuf.Value default_value = 5;
+  string help = 6;
+  string placeholder = 7;
+  repeated ParameterOption options = 8;
+  optional double min = 9;
+  optional double max = 10;
+  string pattern = 11;
+}
+
+message ColumnSpec {
+  string name = 1;
+  string type = 2;
+  bool required = 3;
+  bool primary_key = 4;
+  string references = 5;
+  string description = 6;
+}
+
+message TableSpec {
+  string name = 1;
+  string purpose = 2;
+  repeated ColumnSpec columns = 3;
+  repeated google.protobuf.Struct sample_rows = 4;
+  int32 estimated_rows = 5;
+}
+
+message IndexSpec {
+  string name = 1;
+  string table = 2;
+  repeated string columns = 3;
+  bool unique = 4;
+}
+
+message ViewSpec {
+  string name = 1;
+  string purpose = 2;
+  string description = 3;
+}
+
+message DbSchema {
+  repeated TableSpec tables = 1;
+  repeated IndexSpec indexes = 2;
+  repeated ViewSpec views = 3;
+}
+
+message TableSummary {
+  string name = 1;
+  int32 rows = 2;
+}
+
+message SchemaSummary {
+  repeated TableSummary tables = 1;
+}
+
+message Preset {
+  uint32 schema_version = 1;
+  string id = 2;
+  string version = 3;
+  string title = 4;
+  string summary = 5;
+  string category = 6;
+  Difficulty difficulty = 7;
+  repeated ParameterSpec parameters = 8;
+  DbSchema input_schema = 9;
+  DbSchema output_schema = 10;
+  string prompt_template = 11;
+  int32 estimated_rows = 12;
+  repeated string tags = 13;
+}
+
+message PresetSummary {
+  uint32 schema_version = 1;
+  string id = 2;
+  string version = 3;
+  string title = 4;
+  string summary = 5;
+  string category = 6;
+  Difficulty difficulty = 7;
+  int32 estimated_rows = 8;
+  repeated ParameterSpec parameters = 9;
+  repeated string output_tables = 10;
+  repeated string tags = 11;
+}
+
+message PresetListResponse {
+  uint32 schema_version = 1;
+  repeated PresetSummary presets = 2;
+}
+
+message PresetDetailResponse {
+  uint32 schema_version = 1;
+  Preset preset = 2;
+}
+
+message PreviewRequest {
+  uint32 schema_version = 1;
+  string preset_id = 2;
+  google.protobuf.Struct parameters = 3;
+}
+
+message FieldError {
+  string field = 1;
+  string code = 2;
+  string message = 3;
+}
+
+message PreviewResult {
+  uint32 schema_version = 1;
+  string preset_id = 2;
+  string preset_version = 3;
+  bool valid = 4;
+  repeated string warnings = 5;
+  repeated FieldError field_errors = 6;
+  string rendered_prompt = 7;
+  SchemaSummary input_summary = 8;
+  SchemaSummary output_summary = 9;
+}
+
+message MaterializeSummary {
+  uint32 schema_version = 1;
+  string id = 2;
+  string version = 3;
+  string input_db_path = 4;
+  string output_db_path = 5;
+  string preset_json_path = 6;
+  string prompt_path = 7;
+}
+
+message StartPresetRunRequest {
+  uint32 schema_version = 1;
+  string run_id = 2;
+  google.protobuf.Struct parameters = 3;
+  string agent_image = 4;
+  string pi_mode = 5;
+  bool no_docker = 6;
+  string pi_home_path = 7;
+  bool pi_home_read_only = 8;
+}
+
+message StartPresetRunResponse {
+  uint32 schema_version = 1;
+  string session_id = 2;
+  string run_id = 3;
+  bool accepted = 4;
+  string status = 5;
+  MaterializeSummary preset = 6;
+}
+
+message PresetApiError {
+  uint32 schema_version = 1;
+  string error = 2;
+  repeated FieldError field_errors = 3;
+}

@@ -1,0 +1,33 @@
+.bash-card {
+  margin-bottom: 12px;
+  padding: 6px 8px;
+  background: var(--hc-color-bg, #fff);
+  border: 1px solid var(--hc-color-border, #000);
+  border-left: 3px solid var(--hc-color-border, #000);
+}
+.bash-card__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.bash-card__label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--hc-color-muted, #777);
+  text-transform: uppercase;
+}
+.bash-card__exit {
+  font-size: 10px;
+  padding: 0 4px;
+  border: 1px solid var(--hc-color-border, #000);
+  font-weight: 600;
+}
+.bash-card__exit[data-ok]   { color: var(--hc-color-success, #060); border-color: var(--hc-color-success, #060); }
+.bash-card__exit[data-err] { color: var(--hc-color-error, #a00); border-color: var(--hc-color-error, #a00); }
+.bash-card__command {
+  font-family: "Monaco", "Courier New", monospace;
+  font-size: 11px;
+  color: var(--hc-color-fg, #000);
+  margin-bottom: 4px;
+}
